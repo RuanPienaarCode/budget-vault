@@ -629,4 +629,9 @@ function buildApi(plugin) {
   };
 }
 
-module.exports = { buildApi, DEFAULT_STATE_SETTINGS };
+/* buildCtx is exported for scripts/headless.cjs — the same five-module ctx,
+   assembled by the one function that knows the order, so a process outside
+   Obsidian (the Pienaar MCP) reads figures through the wiring the plugin's own
+   API does and cannot be left holding a copy that misses the sixth module the
+   day one is added. Nothing in the plugin calls it from outside this file. */
+module.exports = { buildApi, buildCtx, DEFAULT_STATE_SETTINGS };

@@ -46,10 +46,17 @@ class TFolder {
 }
 
 let stubbed = false;
+/* Kept at module scope so the stub can be TAKEN OFF again. Every suite in this
+   repo wants it on for the life of its process and never asks otherwise, but
+   scripts/headless.cjs is a library an MCP server loads into a process that
+   has an `obsidian` of its own to keep honest — it must leave Module._load as
+   it found it (unstubObsidian, below). */
+let origLoad = null;
+let stubLoad = null;
 function stubObsidian() {
   if (stubbed) return { TFile, TFolder };
-  const origLoad = Module._load;
-  Module._load = function (request, ...rest) {
+  origLoad = Module._load;
+  stubLoad = function (request, ...rest) {
     if (request === 'obsidian') {
       return {
         setIcon() {},
@@ -79,8 +86,22 @@ function stubObsidian() {
     }
     return origLoad.call(this, request, ...rest);
   };
+  Module._load = stubLoad;
   stubbed = true;
   return { TFile, TFolder };
+}
+function isObsidianStubbed() { return stubbed; }
+/* Puts Module._load back — but only if it is still OURS. A later wrapper
+   (a coverage hook, another suite's interceptor) sits on top of the stub and
+   calls through it; restoring underneath that would knock it out as well. In
+   that case nothing is changed and false comes back, so the caller can say so
+   rather than claim a clean process it does not have. */
+function unstubObsidian() {
+  if (!stubbed) return true;
+  if (Module._load !== stubLoad) return false;
+  Module._load = origLoad;
+  stubbed = false; origLoad = null; stubLoad = null;
+  return true;
 }
 
 /* ------------------------------ fake vault ------------------------------- */
@@ -292,4 +313,4 @@ async function loadInto(ctx) {
   return ctx.S;
 }
 
-module.exports = { stubObsidian, makeVault, makeCtx, loadInto, DATA_LAYER, bookSeam, TFile, TFolder };
+module.exports = { stubObsidian, unstubObsidian, isObsidianStubbed, makeVault, makeCtx, loadInto, DATA_LAYER, bookSeam, TFile, TFolder };
