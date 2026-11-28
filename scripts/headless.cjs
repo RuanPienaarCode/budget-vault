@@ -73,6 +73,10 @@
      - Date and process.env.TZ: never held between calls (above), so close()
        has nothing to put back there, and tests/headless-openbook.test.cjs
        asserts that rather than assuming it.
+   Opens are SERIALISED (openBook's queue): an open holds the pin across its
+   load and rewrites the cache, and two overlapping ones left the process on
+   the pinned Date for good. Callers may still Promise.all them; they simply
+   run one after the other.
    A closed Book throws on every method: a figure from a Book whose process
    state has been given back would be computed against modules that no longer
    exist as far as the host can tell. */
@@ -90,13 +94,19 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /* ---- process state, shared by every open Book -------------------------- */
 const open = new Set();
 let host = null;     // { cache: Map(path -> module), hadStub: bool } captured by the FIRST open Book
+/* True from the moment THIS module puts the obsidian stub on until it has
+   taken it off. It outlives `host` on purpose: when unstubObsidian() is
+   refused (a wrapper sits on top of the stub) the stub is still ours, and the
+   next open must not read it as the host's own — it would then never try to
+   remove it, and the process would keep a stub nobody is answerable for. */
+let ownsStub = false;
 
 const srcKeys = () => Object.keys(require.cache).filter(k => k.startsWith(SRC));
 
 function acquire() {
   if (!open.size) {
-    host = { cache: new Map(srcKeys().map(k => [k, require.cache[k]])), hadStub: isObsidianStubbed() };
-    stubObsidian();
+    host = { cache: new Map(srcKeys().map(k => [k, require.cache[k]])), hadStub: isObsidianStubbed() && !ownsStub };
+    if (!isObsidianStubbed()) { stubObsidian(); ownsStub = true; }
   }
   /* Fresh src/ for THIS Book, every time — two Books in one process must not
      share i18n's language or any other module-level state a load sets. */
@@ -108,15 +118,18 @@ function release(book) {
   if (open.size) return;
   for (const k of srcKeys()) delete require.cache[k];
   for (const [k, m] of host.cache) require.cache[k] = m;
-  if (!host.hadStub) {
+  /* State is reset BEFORE anything can throw: the Book is out of `open`, the
+     cache is back, `host` is gone. Only `ownsStub` survives a refusal, and
+     that is the truth — the stub is still on and still ours. */
+  host = null;
+  if (ownsStub && unstubObsidian()) ownsStub = false;
+  else if (ownsStub) {
     /* Refused when something wrapped Module._load after us (unstubObsidian).
        Said out loud: a close() that claims a clean process it does not have is
-       the failure this function exists to prevent. */
-    if (!unstubObsidian()) {
-      throw new Error('openBook.close(): Module._load was wrapped after the obsidian stub went on, so it cannot be removed without removing that wrapper too.');
-    }
+       the failure this function exists to prevent. The next open that comes
+       and goes retries the removal. */
+    throw new Error('openBook.close(): Module._load was wrapped after the obsidian stub went on, so it cannot be removed without removing that wrapper too.');
   }
-  host = null;
 }
 
 function readBook(vaultRoot, budgetFolder) {
@@ -132,7 +145,27 @@ function readBook(vaultRoot, budgetFolder) {
   return { files, folder };
 }
 
-async function openBook({ vaultRoot, budgetFolder, today } = {}) {
+/* ONE open at a time. An open holds the pin across `await ctx.loadVault()` and
+   rewrites the require cache, so a second one started in the same tick would
+   capture the first's pinned Date as "the host's" and TZ='UTC' as the host's
+   zone, and the unpins — run in the order the loads finish — would leave the
+   process on the pinned clock for good (found in review of 1f9f526: two
+   Promise.all'd opens ended with Date pinned to 2 September and TZ=UTC, and
+   close() did not repair it). Serialised here, a load and its acquire/release
+   never overlap another's. A Book that is already open is unaffected: its
+   methods are synchronous and pin/unpin LIFO inside the open's own pin, and
+   closing one never waits for an open (the `open` set already counts a Book
+   that is mid-load, so it cannot be the "last" close and tear the cache down
+   under it). The queue survives a failed open: each link swallows the
+   previous one's rejection, and the caller still gets its own. */
+let queue = Promise.resolve();
+function openBook(opts) {
+  const run = queue.then(() => openOne(opts));
+  queue = run.then(() => {}, () => {});
+  return run;
+}
+
+async function openOne({ vaultRoot, budgetFolder, today } = {}) {
   if (!vaultRoot || !path.isAbsolute(vaultRoot)) throw new Error('openBook: vaultRoot must be an absolute path');
   if (typeof budgetFolder !== 'string') throw new Error('openBook: budgetFolder must be a string (vault-relative; "" for the vault root)');
   if (!ISO.test(String(today || ''))) throw new Error('openBook: today must be YYYY-MM-DD');
@@ -225,7 +258,9 @@ async function openBook({ vaultRoot, budgetFolder, today } = {}) {
     });
     return book;
   } catch (e) {
-    release(book);
+    /* The open's own failure is what the caller needs; a refused stub removal
+       on the way out must not replace it (it is retried by the next open). */
+    try { release(book); } catch (_) { /* original error wins */ }
     throw e;
   }
 }

@@ -122,6 +122,82 @@ const FIXTURES = [
     }
     delete process.env.TZ;
 
+    /* ---- concurrent opens (review of 1f9f526) --------------------------- */
+    /* Two opens started in the same tick used to hold the pin across their
+       loads at once: the second captured the first's pinned Date as "the
+       host's" and TZ='UTC' as the host's zone, and the process finished on the
+       pinned clock with close() unable to repair it. Both TZ cases, and both
+       close orders, because the unpins used to run in load order. */
+    for (const [tz, order] of [['Africa/Johannesburg', 'ab'], [undefined, 'ba']]) {
+      if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+      const loadBefore = Module._load, cacheBefore = srcCache();
+      const [a, c] = await Promise.all([
+        openBook({ vaultRoot: dir0, budgetFolder: H0.B, today: H0.TODAY }),
+        openBook({ vaultRoot: dir0, budgetFolder: H0.B, today: H0.TODAY }),
+      ]);
+      const tag = `concurrent opens, TZ ${tz || 'unset'}`;
+      ok(Date === RealDate, `${tag}: Date is the host's own once both have opened`);
+      eq(process.env.TZ, tz, `${tag}: TZ is the host's own once both have opened`);
+      ok('TZ' in process.env === (tz !== undefined), `${tag}: and no TZ was invented`);
+      eq(a.currentPeriod, H0.PERIOD, `${tag}: the first Book is as of its own today`);
+      eq(a.periodFigures(a.currentPeriod).summary.asOf, H0.TODAY, `${tag}: and its figures are measured from it`);
+      eq(a.periodFigures(a.currentPeriod), c.periodFigures(c.currentPeriod), `${tag}: both Books give identical periodFigures`);
+      eq(plainBook(a.bookFigures()), plainBook(c.bookFigures()), `${tag}: identical bookFigures`);
+      eq(a.netWorth(), c.netWorth(), `${tag}: identical netWorth`);
+      for (const which of order) (which === 'a' ? a : c).close();
+      ok(Date === RealDate, `${tag}: Date is the host's own after both close`);
+      eq(process.env.TZ, tz, `${tag}: TZ is the host's own after both close`);
+      ok('TZ' in process.env === (tz !== undefined), `${tag}: no TZ left behind where there was none`);
+      ok(Module._load === loadBefore && !harness.isObsidianStubbed(), `${tag}: the stub is gone`);
+      const after = srcCache();
+      eq([...after.keys()].sort(), [...cacheBefore.keys()].sort(), `${tag}: the require cache holds the same modules`);
+      ok([...cacheBefore].every(([k, m]) => after.get(k) === m), `${tag}: and they are the host's own`);
+    }
+    delete process.env.TZ;
+
+    /* A refused open in the middle of a queue does not poison it or the process. */
+    {
+      const loadBefore = Module._load;
+      const [good, bad, good2] = await Promise.allSettled([
+        openBook({ vaultRoot: dir0, budgetFolder: H0.B, today: H0.TODAY }),
+        openBook({ vaultRoot: dir0, budgetFolder: 'No such folder', today: H0.TODAY }),
+        openBook({ vaultRoot: dir0, budgetFolder: H0.B, today: H0.TODAY }),
+      ]);
+      eq([good.status, bad.status, good2.status], ['fulfilled', 'rejected', 'fulfilled'], 'a failed open in a queue rejects only itself');
+      ok(Date === RealDate, 'and leaves Date alone');
+      good.value.close();
+      ok(harness.isObsidianStubbed(), 'the stub stays while a queued Book is still open');
+      good2.value.close();
+      ok(Module._load === loadBefore && !harness.isObsidianStubbed(), 'and goes when the last one closes');
+    }
+
+    /* ---- a refused stub removal resets the state (review of 1f9f526) ----- */
+    /* Something wraps Module._load on top of the stub — a coverage hook, say —
+       so close() cannot remove the stub without removing that wrapper. It says
+       so, but it must have reset FIRST: the Book is out of the open set, the
+       cache is back, and the stub it could not remove is still recorded as
+       ours, so the next open/close retries instead of taking it for the host's. */
+    {
+      const loadBefore = Module._load, cacheBefore = srcCache();
+      const b = await openBook({ vaultRoot: dir0, budgetFolder: H0.B, today: H0.TODAY });
+      const ours = Module._load;
+      const wrapper = function (...a) { return ours.apply(this, a); };
+      Module._load = wrapper;
+      assert.throws(() => b.close(), /wrapped/); checks++;
+      eq([...srcCache().keys()].sort(), [...cacheBefore.keys()].sort(), 'a refused close has already put the require cache back');
+      assert.throws(() => b.periodFigures(b.currentPeriod), /closed/, 'and the Book is closed regardless'); checks++;
+      b.close();   // a second close neither throws nor re-releases
+      ok(harness.isObsidianStubbed() && Module._load === wrapper, 'the stub (and the wrapper over it) are still there, as reported');
+
+      Module._load = ours;   // the wrapper is gone: the stub can now come off
+      const again = await openBook({ vaultRoot: dir0, budgetFolder: H0.B, today: H0.TODAY });
+      eq(again.periodFigures(again.currentPeriod).summary.asOf, H0.TODAY, 'the next open works over the leftover stub');
+      again.close();
+      ok(Module._load === loadBefore && !harness.isObsidianStubbed(),
+        'and its close removes the leftover stub — it was not mistaken for the host\'s own');
+      eq([...srcCache().keys()].sort(), [...cacheBefore.keys()].sort(), 'with the cache as the host had it');
+    }
+
     /* A failed open takes nothing with it. */
     {
       const loadBefore = Module._load, cacheBefore = srcCache();
