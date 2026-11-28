@@ -3,6 +3,23 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.63.0 — 2026-11-28
+
+The app's own figures can now be read outside Obsidian. Nothing changes
+inside the plugin: this release adds a headless entry point so other tools on
+the same Mac (the Pienaar MCP server, scripts, tests) get exactly the numbers
+the Budget pages show, computed by the same code rather than re-derived.
+
+### Added
+
+- **`openBook()` in `scripts/headless.cjs`.** Given a vault folder, the
+  budget folder and a day, it loads the book through the plugin's real loader
+  and returns its currency, current period, every period with data, a
+  period's figures, the whole-book figures, net worth, the ledger rows under
+  the budget or account lens, and the tally. Opens are serialised and the
+  clock is pinned for each call, so two overlapping opens cannot leave the
+  date or time zone of the other behind; `close()` releases it. (#195)
+
 ## 1.62.0 — 2026-11-28
 
 Subcategories arrive: a transaction can carry one optional label under its
