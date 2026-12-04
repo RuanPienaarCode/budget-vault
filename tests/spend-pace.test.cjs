@@ -22,7 +22,7 @@
 
 const assert = require('assert');
 const {
-  mean, paceVerdict, paceBar, comparePeriods, sameDayIn, usualLine, LEVEL_BAND, AHEAD_MARGIN,
+  mean, paceVerdict, paceBar, pageScale, comparePeriods, sameDayIn, usualLine, LEVEL_BAND, AHEAD_MARGIN,
 } = require('../src/spend-pace');
 
 let checks = 0;
@@ -80,6 +80,21 @@ eq(AHEAD_MARGIN, 0.1, 'ahead = more than 10% over the usual-by-today');
   const v = paceVerdict({ cur: 75, hist: [663, 663, 663], pace: null, running: true });
   eq(v.state, 'left', 'no pace figure: left before average');
   near(v.diff, 588, 'R 588 left (Household, 4 Dec 2026)');
+}
+
+/* ---- one rand scale across the page (Ruan, 4 Dec 2026) ---- */
+{
+  const scale = pageScale([{ cur: 13038, avg: 13038 }, { cur: 75, avg: 663 }, { cur: 150, avg: 100 }]);
+  near(scale, 13038 * 1.12, 'the page scale is the largest figure on it, plus the headroom');
+  const rent = paceBar({ cur: 13038, avg: 13038, scale });
+  const small = paceBar({ cur: 75, avg: 663, scale });
+  near(rent.avgAt, 100 / 1.12, 'rent at its average runs nearly the full width');
+  near(small.avgAt, (663 / scale) * 100, 'a R663 average sits where R663 falls on the same scale');
+  ok(small.fill < 1 && small.avgAt < 6, 'so R75 of R663 is a stub beside rent, not half a bar');
+  near(paceBar({ cur: 75, avg: 663 }).avgAt, 100 / 1.12, 'left without a scale, a bar is still scaled to itself');
+  near(paceBar({ cur: 500, avg: 100, scale: 200 }).over.left + paceBar({ cur: 500, avg: 100, scale: 200 }).over.width, 100 / 1.12,
+    'a scale smaller than the bar\'s own figures is never used — nothing runs off the end');
+  eq(pageScale([]), 0, 'no bars, no scale');
 }
 
 /* ---- paceBar ---- */

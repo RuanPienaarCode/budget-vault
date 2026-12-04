@@ -20,7 +20,7 @@ const { el, refocus } = require('../dom');
 const i18n = require('../i18n');
 const { todayIso } = require('../dates');
 const C = require('../chart');
-const { mean, paceVerdict, paceBar, comparePeriods, sameDayIn, usualLine } = require('../spend-pace');
+const { mean, paceVerdict, paceBar, pageScale, comparePeriods, sameDayIn, usualLine } = require('../spend-pace');
 
 /* The choices offered for "usual": how many earlier periods it averages. */
 const TREND_RANGES = ['3m', '6m', '1y'];
@@ -94,17 +94,20 @@ function createBudgetPace(ctx) {
       const verdict = paceVerdict({ cur, hist, pace, running: ck.running, fixed });
       if (verdict) figures.set(cat, { cur, hist, pace, verdict });
     }
+    /* One rand scale for every bar on the page: lengths compare across
+       categories, not only within one (spend-pace.js pageScale). */
+    const scale = pageScale([...figures.values()].map(f => ({ cur: f.cur, avg: f.verdict.avg })));
     /* A fresh element per call: the desktop row and the phone card each hold
        their own copy (only one is ever shown — see budget.css). */
     return cat => {
       const f = figures.get(cat);
-      return f ? bar(f, span, ck) : null;
+      return f ? bar(f, span, ck, scale) : null;
     };
   }
 
-  function bar({ cur, hist, pace, verdict }, span, ck) {
+  function bar({ cur, hist, pace, verdict }, span, ck, scale) {
     const { state, avg, diff } = verdict;
-    const g = paceBar({ cur, avg, pace, share: ck.share, running: ck.running });
+    const g = paceBar({ cur, avg, pace, share: ck.share, running: ck.running, scale });
     const tone = state === 'over' ? ' is-over' : state === 'ahead' ? ' is-ahead' : '';
     const track = el('div', { class: 'bud-pace-bar', role: 'img', 'aria-label': i18n.t('bud.pace.aria', { spent: whole(cur), avg: whole(avg) }) });
     track.append(el('div', { class: `bud-pace-fill${tone}`, style: `width:${g.fill.toFixed(2)}%` }));

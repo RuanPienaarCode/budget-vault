@@ -48,10 +48,23 @@ function paceVerdict({ cur, hist, pace = null, running = false, fixed = false })
 /* Where to draw, in percent of the bar's width. `over` is the segment past
    the average (null when there is none). The pace tick is left out where it
    would say nothing: on a closed period, on the period's last days (it would
-   sit on the average), within 2% of the average, and at zero. */
-function paceBar({ cur, avg, pace = null, share = 1, running = false }) {
+   sit on the average), within 2% of the average, and at zero.
+
+   `scale` — the rand amount the full bar stands for. The Budget page hands
+   every bar the SAME one (pageScale), so a R13 000 rent runs nearly the whole
+   width and a R150 category is a short stub beside it (Ruan, 4 Dec 2026).
+   Never smaller than this bar's own figures; left out, the bar is scaled to
+   itself. */
+function pageScale(figures) {
+  let top = 0;
+  for (const { cur, avg } of figures) top = Math.max(top, cur || 0, avg || 0);
+  return top * HEADROOM;
+}
+
+function paceBar({ cur, avg, pace = null, share = 1, running = false, scale: shared = null }) {
   const a = Math.max(0, avg || 0), c = Math.max(0, cur || 0);
-  const scale = Math.max(a, c) * HEADROOM || 1;
+  const own = Math.max(a, c) * HEADROOM;
+  const scale = Math.max(own, shared || 0) || 1;
   const pct = v => Math.min(100, (v / scale) * 100);
   const p = pace !== null && pace !== undefined ? Math.max(0, pace) : null;
   const showPace = running && share < 0.98 && p !== null && p > 0 && p < a * (1 - LEVEL_BAND);
@@ -99,4 +112,4 @@ function usualLine(series) {
   return series[0].map((_, k) => mean(series.map(s => s[k])));
 }
 
-module.exports = { mean, paceVerdict, paceBar, comparePeriods, sameDayIn, usualLine, LEVEL_BAND, AHEAD_MARGIN, HEADROOM };
+module.exports = { mean, paceVerdict, paceBar, pageScale, comparePeriods, sameDayIn, usualLine, LEVEL_BAND, AHEAD_MARGIN, HEADROOM };
