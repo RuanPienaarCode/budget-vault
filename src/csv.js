@@ -109,6 +109,14 @@ function sniffDelimiter(text) {
     const cut = Math.max(sample.lastIndexOf('\n'), sample.lastIndexOf('\r'));
     if (cut > 0) sample = sample.slice(0, cut);
   }
+  /* Title lines above the table ("Account 123", a blank line) hold no
+     delimiter at all. They are a preamble, not rows, and left in they break the
+     square test below for every candidate (review of 1.64.0). The last line is
+     always kept, so a one-column file still has something to score. */
+  const lines = sample.split(/\r\n|\n|\r/);
+  let lead = 0;
+  while (lead < lines.length - 1 && !/[,;\t|]/.test(lines[lead])) lead++;
+  if (lead) sample = lines.slice(lead).join('\n');
   let best = ',', bestScore = 0;
   /* First choice: a delimiter that gives EVERY line, header included, the same
      field count above one. On a semicolon file whose descriptions hold

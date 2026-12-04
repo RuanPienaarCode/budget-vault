@@ -3,6 +3,18 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.64.1 — 2026-12-04
+
+Two import fixes found when reviewing 1.64.0.
+
+### Fixed
+
+- **A leading `Db` reads as a debit.** `Db 5` came back as +5, because only
+  a trailing `Db` was read as the debit marker.
+- **A title line above a statement** (an account name, a blank line) no
+  longer stops a semicolon file with commas in its descriptions from being
+  recognised as semicolon-separated.
+
 ## 1.64.0 — 2026-12-04
 
 Fixes from the 4 December 2026 audit. Nothing new to learn: transactions that
