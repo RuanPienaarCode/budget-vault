@@ -337,17 +337,27 @@ const SHELL_HTML = `
               <label class="text-muted tx-whole"><input type="checkbox" id="txWholeHistory"> <span data-i18n="shell.tx.wholeHistory">whole history</span></label>
             </div>
             <div class="row tx-actions">
+              <!-- Phone only (the ledger layout; hidden by the base rule in
+                   src/statement/transactions.css, shown under .tx-phone). Opens the
+                   sheet that holds the account / category / whole-history controls
+                   and the row actions below, which are THE SAME ELEMENTS as on a
+                   desktop (views/tx-phone.js moves them in while it is open and
+                   puts them back), so every id and handler here is unchanged. -->
+              <button type="button" class="tx-phone-only" id="txFilterBtn" aria-haspopup="dialog" aria-label="Filters" data-i18n-aria="tx.ledger.filters"><span class="ico" data-ico="sliders-horizontal|filter"></span><span class="tx-filter-dot" aria-hidden="true"></span></button>
               <span id="txCount" class="count-note"></span>
               <button class="btn-ghost" id="txExport"><span class="ico" data-ico="download|file-down"></span> <span data-i18n="shell.tx.export">Export</span></button>
               <button class="btn-ghost" id="txReport"><span class="ico" data-ico="file-text|file"></span> <span data-i18n="shell.tx.report">Report</span></button>
               <button class="btn-ghost" id="txDeleteFiltered"><span class="ico" data-ico="trash-2|trash"></span> <span data-i18n="shell.tx.deleteFiltered">Delete these rows</span></button>
               <button class="btn-ghost" id="txNewAccount"><span class="ico" data-ico="plus"></span> <span data-i18n="acct.new.title">New account</span></button>
-              <button class="btn-ghost" id="txAdd"><span class="ico" data-ico="plus"></span> <span data-i18n="shell.tx.add">Add transaction</span></button>
+              <button class="btn-ghost" id="txAdd"><span class="ico" data-ico="plus"></span> <span class="tx-add-long" data-i18n="shell.tx.add">Add transaction</span><span class="tx-add-short" aria-hidden="true" data-i18n="tx.ledger.add">Add</span></button>
               <button class="btn-gradient" id="txSave" disabled data-i18n="shell.saveChanges">Save changes</button>
             </div>
           </div>
           <div class="body-pad body-pad-tight">
             <div class="table-responsive"><table class="table table-hover" id="txTable"></table></div>
+            <!-- The phone layout draws the day ledger here instead of the table
+                 (views/tx-phone.js). Empty, and display:none, everywhere else. -->
+            <div class="tx-ledger" id="txLedger"></div>
           </div>
         </div>
       </section>
@@ -1058,7 +1068,7 @@ const SHELL_HTML = `
       <span class="ico" data-ico="target|goal|crosshair"></span><span class="dock-l" data-i18n="nav.plan">Plan</span>
     </button>
     <button type="button" class="dock-btn dock-save" id="dockSave" disabled>
-      <span class="ico" data-ico="save|check"></span><span class="dock-l" data-i18n="dock.save">Save</span>
+      <span class="ico" data-ico="save|check"></span><span class="dock-count hidden" id="dockSaveCount" aria-hidden="true"></span><span class="dock-l" data-i18n="dock.save">Save</span>
     </button>
   </nav>
 
