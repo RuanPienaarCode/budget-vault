@@ -111,8 +111,12 @@ function normalizeAmount(raw, opts) {
      Tested on the cell as written, before the Dr/Cr strip, so "CRC 1 000"
      (colón) is not cut to "C 1 000" and refused. */
   if (/^[dc][\s\u00A0]*[\d.,]/i.test(s)) return null;
-  const leadMarker = s.match(/^(cr|dr)\.?\s*/i);
-  if (leadMarker) { if (leadMarker[1].toLowerCase() === 'dr') neg = true; s = s.slice(leadMarker[0].length).trim(); }
+  /* A leading Db is the debit marker too, as the trailing one is: read as a
+     two-letter currency, "Db 5" came back POSITIVE (review of 1.64.0). Not when
+     a letter follows ("DBX"), which is a word, not a marker; Dr keeps its old
+     reach so "DrR100" still reads -100. */
+  const leadMarker = s.match(/^(cr|dr|db(?![a-z]))\.?\s*/i);
+  if (leadMarker) { if (leadMarker[1].toLowerCase() !== 'cr') neg = true; s = s.slice(leadMarker[0].length).trim(); }
   const marker = s.match(/(cr|dr|db)\.?\s*$/i);
   if (marker && !/[a-z]/i.test(s.charAt(marker.index - 1))) {
     if (marker[1].toLowerCase() !== 'cr') neg = true;
