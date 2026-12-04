@@ -59,6 +59,14 @@
   font-weight: 600;
   color: var(--color-primary);
 }
+/* Money left below zero: the label ("Over by") and the "into the credit card"
+   line take the danger ink with the figure, so the whole card reads as over. */
+.budget-app-root .bud-total-left.is-over .bud-total-l {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-danger-ink);
+}
+.budget-app-root .bud-total-left.is-over .bud-left-after { color: var(--color-danger-ink); }
 .budget-app-root .bud-total-v {
   margin-top: 6px;
   white-space: nowrap;

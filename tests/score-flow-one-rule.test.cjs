@@ -213,7 +213,10 @@ function identity(rows, income, label) {
     const lefts = chips(root).find(c => c.title === i18n.t('score.flow.chip.leftsThree'));
     const beyond = lefts.rows.find(r => r[0] === i18n.t('score.flow.chip.overAllocated'));
     ok(beyond, 'the Score names "Budgeted beyond income"');
-    const budget = budTop[budTop.indexOf('Over-budgeted') + 1];
+    /* The remainder is a line under Total budgeted now ("R x over-allocated"), not a card. */
+    const line = budTop.find(s => /over-allocated/.test(s));
+    ok(line, `the Budget page names the amount over-allocated: ${JSON.stringify(budTop)}`);
+    const budget = line.replace(/over-allocated/, ''); // num() keeps a '-', and the word has one
     eq(Math.abs(num(beyond[1])), num(budget), `the Score (${beyond[1]}) and the Budget page (${budget}) print the same amount for the same label`);
     ok(beyond[1].startsWith('−'), `signed in the one house form, a minus before the symbol (got "${beyond[1]}")`);
     ok(!lefts.rows.some(r => r[0] === i18n.t('score.flow.chip.incomeToCome')), 'income all landed: no "still to come" row');

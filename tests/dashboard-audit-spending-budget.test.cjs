@@ -107,7 +107,10 @@ const files = () => ({
     const tile = name => textOf(find(strip, n => hasClass(n, 'bud-total') && find(n, m => m.attrs && m.attrs['data-fig'] === name).length)[0]);
 
     const budgetedTile = tile('bud-budgeted');
-    const [plan, aside] = moneys(budgetedTile);
+    /* The tile opens with the remainder line ("R x left to allocate") now; the plan and
+       its set-aside are the two figures after it. */
+    const remainderLine = fig('bud-unallocated');
+    const [plan, aside] = moneys(remainderLine ? budgetedTile.replace(textOf(remainderLine), '') : budgetedTile);
     eq(plan, PLAN, 'Total budgeted is the whole plan');
     ok(/for savings/.test(budgetedTile), `and the tile says the set-aside is part of it: ${budgetedTile}`);
     eq(aside, SET_ASIDE, 'naming the set-aside envelopes');

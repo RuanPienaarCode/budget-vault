@@ -21,6 +21,7 @@ const { inferIntervalFromKeys, resliceBudget } = require('../reslice');
 const { ISO_DATE, isoDayNumber } = require('../dates');
 const { sharePercentLabel } = require('../share-percents');
 const { amountUnreadable, printedRemainder, usedToneClass, assumedNoteAmount } = require('../figures');
+const { moneyLeft, printedMoneyLeft, allocationState } = require('../money-left');
 /* Namespace import — this file binds `t` as a local (`const t = $('#budTable')`),
    so a bare `t` from i18n would be shadowed inside renderBudgets(). */
 const i18n = require('../i18n');
@@ -525,6 +526,45 @@ module.exports = function registerBudgets(ctx) {
     return budgetStripGap({ spend: sum.spend, namedNetSpend, uncatSpend: sum.uncatSpend, unknownSpend: sum.unknown.spend });
   }
 
+  /* The third card: what is in the household's transaction accounts, less what
+     is owed on its credit cards (src/money-left.js holds the rule, and why). A
+     BALANCE as of today, read off the same reconcile pass the Accounts page
+     leads with (bookFigures().reconciled -> liveBalance) — not a period figure
+     like every other tile on this strip, and the last line says so.
+
+     Over the line it reads "Over by R x" (the label flips and the figure stays
+     a magnitude, as the Over-budgeted tile it replaces did); an account whose
+     balance cannot be read is named in a note and left out of the sum, never
+     counted as R 0; with no transaction account in the budget there is no
+     figure at all. */
+  function moneyLeftTile() {
+    const ml = moneyLeft(S.accounts, { home: S.settings.currency, verdicts: ctx.bookFigures().reconciled });
+    const p = printedMoneyLeft(ml);
+    const parts = [];
+    const add = (fig, text) => parts.push({ fig, text: (parts.length ? ' · ' : '') + text });
+    if (!ml.hasChecking) add('bud-left-none', i18n.t('bud.left.noAccount'));
+    if (p) {
+      for (const a of p.accounts) add('bud-left-account', i18n.t('bud.left.account', { name: a.name, amount: money(a.amount, p.decimals) }));
+      if (p.owed !== null) {
+        add('bud-left-owed', i18n.t('bud.left.cardsOwed', { amount: money(p.owed, p.decimals) }));
+        add('bud-left-after', i18n.t(p.sign === 'over' ? 'bud.left.intoCard' : 'bud.left.afterCard'));
+      } else if (p.sign === 'over') add('bud-left-after', i18n.t('bud.left.overdrawn'));
+    }
+    if (ml.partial) add('bud-left-unreadable', i18n.t('bud.left.unreadable', { count: ml.unreadable.length }));
+    if (p) add('bud-left-asof', i18n.t('bud.left.asOfToday'));
+    return {
+      label: i18n.t(p && p.sign === 'over' ? 'bud.left.over' : 'bud.left.label'),
+      value: p ? money(p.magnitude, p.decimals) : null,
+      fig: 'bud-money-left',
+      over: !!p && p.sign === 'over',
+      /* The page's statement figure (Statement type, Oct 2026): display size,
+         and the gradient only for money left — zero and over keep their plain
+         and red inks. */
+      left: true, pos: !!p && p.sign === 'left',
+      note: parts.map(x => x.text).join(''), noteParts: parts,
+    };
+  }
+
   /* Totals across the whole draft — budgeted income, budgeted spend, and the
      actual spend so far. Read off the live draft (not S.budgets) so the strips
      move as soon as an amount is edited, before the file is saved. */
@@ -675,24 +715,29 @@ module.exports = function registerBudgets(ctx) {
     }
 
     /* Income minus what's been budgeted — the number that answers "have I given
-       every rand a job yet?". Negative means the plan spends more than it earns,
-       which is the one figure here that deserves red.
+       every rand a job yet?". It used to be a card of its own ("Left to budget");
+       it is now the first line under Total budgeted, with the same figure: the
+       remainder is computed exactly as that card computed it, and only the
+       sentence around it is new. Over the plan is the one state here that
+       deserves red.
 
        Denominator problem, same shape as renderHero's incomeBase (dashboard.js):
        with no income row at all, `income` is 0 by construction, not because
-       nothing was earned — and "budgeted beyond income" then fires against the
+       nothing was earned — and "over-allocated" then fires against the
        WHOLE spend budget, in red, on a vault that never named an income figure
        to compare against. Five of this vault's eight budget files carry no
        income row, so this is the normal case, not the corner. While the period
        is still running there is no honest number to fall back to either — an
-       in-progress period's actual income is a part-period figure — so the tile
+       in-progress period's actual income is a part-period figure — so the line
        is simply omitted. Once the period is FINISHED, actual income is a whole,
-       settled figure and stands in, exactly as renderHero's incomeBase does. */
-    /* `plan.unallocated` is null exactly when this tile has nothing honest
+       settled figure and stands in, exactly as renderHero's incomeBase does.
+       `plan.unallocated` is null exactly when this line has nothing honest
        to say: a running period whose plan names no income row. */
-    let unallocatedTile = null;
+    const budgetedParts = [];
+    /* ' · ' exactly when something already stands to the left, as the Total
+       spent tile's sep() does. */
+    const budgetedSep = () => (budgetedParts.length ? ' · ' : '');
     if (plan.unallocated !== null) {
-      const unallocated = plan.unallocated;
       /* The difference of the two figures this strip prints beside it, as
          printed (2026-10-20 audit, D2-01): the income tile (or, with no income
          row on a finished period, its "received so far" note) less the
@@ -702,26 +747,19 @@ module.exports = function registerBudgets(ctx) {
          24 000,40 against 15 999,60 (made up): the Dashboard hero's own defect
          (L2a-N07), on this page's statement figure. printedRemainder keeps
          that fix's cents rule with it — a real over/left that rounds to R0
-         prints to the cent, because "Over-budgeted R 0" says the plan is over
+         prints to the cent, because "R 0 over-allocated" says the plan is over
          and states no amount — and never flips the sign of the true
-         remainder, so the label still reads `unallocated`. */
+         remainder, so the wording still follows `unallocated`. The figure is
+         a MAGNITUDE and the sentence carries the direction, so a
+         reconciliation must compare it to |unallocated|. */
       const rem = printedRemainder(plan.unallocatedBase, plan.total);
-      unallocatedTile = {
-        label: i18n.t(unallocated < 0 ? 'bud.total.over' : 'bud.total.left'),
-        value: money(Math.abs(rem.value), rem.decimals),
-        /* One name for both branches. The tile prints a MAGNITUDE and the
-           label carries the direction, so a reconciliation must compare it to
-           |unallocated| — reading it as a signed figure is how the check on
-           this tile came to disagree with the page by exactly twice itself. */
-        fig: 'bud-unallocated',
-        over: unallocated < 0,
-        /* The page's statement figure (Statement type, Oct 2026). `pos` is the
-           one state that earns the gradient; zero and over keep their plain and
-           red inks. */
-        left: true, pos: unallocated > 0,
-        note: unallocated < 0 ? i18n.t('bud.total.overNote')
-          : (plan.incomeBase > 0 ? i18n.t('bud.total.leftNote') : ''),
-      };
+      const state = allocationState(rem);
+      const amount = money(Math.abs(rem.value), rem.decimals);
+      budgetedParts.push({ fig: 'bud-unallocated',
+        ...(state === 'left' ? { cls: 'text-success' } : state === 'over' ? { cls: 'text-danger' } : {}),
+        text: state === 'left' ? i18n.t('bud.total.leftToAllocate', { amount })
+          : state === 'over' ? i18n.t('bud.total.overAllocated', { amount })
+            : i18n.t('bud.total.fullyAllocated') });
     }
     /* "Total budgeted" is the WHOLE plan; the percentage on the Total spent
        tile is of the SPENDING budget (ADR-0005), which is the plan less its
@@ -735,8 +773,7 @@ module.exports = function registerBudgets(ctx) {
     const budgetedNote = allocPct === null ? ''
       : plan.hasIncomeRow ? i18n.t('bud.total.budgetedNote', { pct: allocPct })
         : i18n.t('dash.stat.allocated', { pct: allocPct });
-    const budgetedParts = [];
-    if (budgetedNote) budgetedParts.push({ fig: 'bud-budgeted-note', text: budgetedNote });
+    if (budgetedNote) budgetedParts.push({ fig: 'bud-budgeted-note', text: budgetedSep() + budgetedNote });
     /* PLANNED, and worded so (2026-10-07 audit: two rules, one wording).
        "{amount} for savings" is the Dashboard hero's and the Report's words
        for the set-aside PAID this period (budgetUsed's setAside). This tile
@@ -749,19 +786,17 @@ module.exports = function registerBudgets(ctx) {
        already names the same planned Y — so it changes its words instead. */
     if (plan.setAside > 0) {
       budgetedParts.push({ fig: 'bud-budgeted-setaside',
-        text: (budgetedNote ? ' · ' : '') + i18n.t('bud.total.setAsidePlanned', { amount: money(plan.setAside, 0) }) });
+        text: budgetedSep() + i18n.t('bud.total.setAsidePlanned', { amount: money(plan.setAside, 0) }) });
     }
-    /* Every tile names itself. The unallocated one is conditional (a running
-       period with no income row omits it), so addressing any of these by
-       position means the tile after it is read as the tile before it the
-       moment a household differs from the one the reader had in mind. */
+    /* Every tile names itself, so a figure is addressed by name and never by
+       its position among the tiles. */
     return [
       { label: i18n.t('bud.total.income'), value: money(income, 0), grad: true, fig: 'bud-income',
         note: i18n.t('bud.total.incomeNote', { amount: money(sum.income, 0) }) },
       { label: i18n.t('bud.total.budgeted'), value: money(budgeted, 0), fig: 'bud-budgeted',
         note: budgetedParts.map(x => x.text).join(''),
         noteParts: budgetedParts },
-      ...(unallocatedTile ? [unallocatedTile] : []),
+      moneyLeftTile(),
       { label: i18n.t('bud.total.spent'), value: money(spent, 0), over: used.budgeted > 0 && spent > used.budgeted,
         fig: 'bud-spent', note: spentNote + gapText(),
         /* The percentage's tone is the Dashboard hero's, from one rule
@@ -807,9 +842,11 @@ module.exports = function registerBudgets(ctx) {
       if (!host) continue;
       host.empty();
       for (const t of tiles) {
-        host.append(el('div', { class: `bud-total${t.left ? ' bud-total-left' : ''}${t.pos ? ' is-pos' : ''}` },
+        host.append(el('div', { class: `bud-total${t.left ? ' bud-total-left' : ''}${t.pos ? ' is-pos' : ''}${t.left && t.over ? ' is-over' : ''}` },
           el('div', { class: 'bud-total-l' }, t.label),
-          el('div', { class: `bud-total-v${t.grad ? ' is-income' : ''}${t.left ? ' is-left' : ''}${t.pos ? ' is-pos' : ''}${t.over ? ' over' : ''}${longFig(t.value)}`,
+          /* No figure at all (Money left with no transaction account to add up)
+             draws no figure, not an empty one. */
+          t.value === null ? '' : el('div', { class: `bud-total-v${t.grad ? ' is-income' : ''}${t.left ? ' is-left' : ''}${t.pos ? ' is-pos' : ''}${t.over ? ' over' : ''}${longFig(t.value)}`,
             ...(t.fig ? { 'data-fig': t.fig } : {}) }, t.value),
           /* A tile whose note is one plain sentence names the note itself; the
              spent tile's note is many fragments and names each of them. */
