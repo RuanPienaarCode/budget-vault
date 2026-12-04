@@ -3,6 +3,54 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.64.0 — 2026-12-04
+
+Fixes from the 4 December 2026 audit. Nothing new to learn: transactions that
+could go missing without a word are now shown or kept, the Score reads debts
+the way the Debts page does, and exports open cleanly in Excel.
+
+### Fixed
+
+- **Sync-conflict copies are named, not skipped.** A month file such as
+  `Transactions/Cheque/2026-07 2.md` (or a stray file under `Budgets/`) was
+  never read and nothing said so, so its rows were in no figure. The banner now
+  lists it and says it may be a sync conflict copy. Nothing is merged.
+- **A stray quote no longer swallows an import.** A statement line with an
+  opening quote that never closes merged every later line into one cell, and
+  those transactions vanished. The stray quote is now read as a character.
+- **The Score counts a debt's Extra payment.** Instalments now use Payment plus
+  Extra, as the Debts page and the cash forecast do; a debt with only Extra
+  filled in counts too.
+- **Transfers across a period boundary.** An excluded transfer whose two legs
+  fall either side of a period start no longer shows as spending in the Score,
+  and two unrelated excluded amounts that happen to match only cancel when
+  they are at most five days apart.
+- **Exported CSVs start with a UTF-8 marker**, so Excel on Windows shows
+  accented names correctly. The deleted-transactions log is unchanged.
+- **Amounts that flipped sign are refused.** A trailing Unicode minus or dash
+  (`250.00−`) and a lone leading `D` or `C` read as positive; they now go to
+  the column mapper instead.
+- **Semicolon statements with commas in the descriptions** are now recognised
+  as semicolon files.
+- **Empty frontmatter** (`---` straight after `---`) is read, so a save no
+  longer leaves a stray pair of fences in the note.
+- **A hand-typed placeholder row of dashes** in a table is kept instead of
+  being deleted on the next save.
+- **Settings saves made at the same moment** queue instead of overwriting each
+  other.
+- **A hung exchange-rate request** times out after 15 seconds instead of
+  blocking every later refresh until Obsidian restarts.
+- **The SA prime rate fact** was rechecked after the November MPC hold (still
+  10.75%).
+
+### Faster
+
+- **Show more** on Transactions doubles what is shown each press, so 5,000 rows
+  take six presses instead of fifty full rebuilds.
+- The Dashboard builds three row sets in one pass, and dates sort without
+  `localeCompare`.
+- `npm test` runs suites several at a time and still reports them in order.
+
 ## 1.63.0 — 2026-11-28
 
 The app's own figures can now be read outside Obsidian. Nothing changes
