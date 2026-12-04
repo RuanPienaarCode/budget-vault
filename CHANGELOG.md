@@ -3,6 +3,27 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.66.0 — 2026-12-04
+
+The Budget page now shows how this period's spending compares with your usual.
+
+### Added
+
+- **A bar under every spending category.** It compares what you have spent so
+  far with the average of the three finished periods before, and says "In line
+  with average", "R X over average", "Ahead of pace" (more than you usually
+  had spent by this day), or how much is left before the average. Every bar is
+  drawn on the same rand scale, so rent runs nearly the full width and a small
+  subscription is a short stub beside it. Income, transfers and savings or
+  investment envelopes get no bar, and neither does a period that has not
+  started yet.
+- **"Spending this period" chart** after the top cards: the Total spent figure
+  day by day, against your usual and against last period. 3M, 6M and 1Y choose
+  how many earlier periods "usual" averages. Months with no imported
+  statements are left out of the average rather than counted as R 0.
+- **"Where it went"** at the bottom of the Budget page — the same donut card as
+  the Dashboard.
+
 ## 1.65.0 — 2026-12-04
 
 Transactions are much easier to read on a phone, and the Budget page now shows
