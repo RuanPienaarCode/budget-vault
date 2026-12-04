@@ -469,6 +469,27 @@ function globals(ctx, S, period, today, ratesText) {
       .map(a => ({ name: a.name, amount: cashOf(a) })),
   };
 
+  /* Money left (the Budget page's third card), spelled from the account list
+     and not by calling src/money-left.js, so the page and the seam each have a
+     second reading to be held to. Its rule: the live (implied) balance of every
+     transaction account that is in the budget, in the household's currency and
+     readable, less what the in-budget credit cards owe (the negative side of
+     their live balance only; a card in credit takes nothing off). Null when no
+     such transaction account exists or none has a readable balance. */
+  const liveOf = a => (isNum(a.implied) ? a.implied : (a.stated || 0));
+  const mlCounts = a => a.inBudget && !a.foreign && a.statedRaw == null;
+  const mlChecking = accounts.filter(a => mlCounts(a) && a.type === 'checking');
+  const mlCards = accounts.filter(a => mlCounts(a) && a.type === 'credit_card');
+  const moneyLeft = {
+    oracle: mlChecking.length
+      ? mlChecking.reduce((t, a) => t + liveOf(a), 0) - mlCards.reduce((t, a) => t + Math.max(0, -liveOf(a)), 0) : null,
+    accounts: mlChecking.map(a => a.name), cards: mlCards.map(a => a.name),
+    seam: (() => {
+      const r = require('../src/money-left').moneyLeft(S.accounts, { home: cur, verdicts: book.reconciled });
+      return r.value;
+    })(),
+  };
+
   /* The rows the Transactions page itself selects for this period — its own
      filteredRows(), before the table's window is applied, in the order the
      table draws them. The page shows the first PAGE (100) of these and says so,
@@ -535,7 +556,7 @@ function globals(ctx, S, period, today, ratesText) {
       byTypeLive: byType(liveHome), byOwnerLive: byOwner(implied.filter(readable), liveHome) },
     book: { drift: book.drift, stale: primitives(book.stale), overdrawn: book.overdrawn,
       unplaced: [...book.unplacedBy.entries()], confirmDay: [...book.confirmDayBy.entries()].map(([k, v]) => [k, v]) },
-    accounts, cash, txPage, fx,
+    accounts, cash, moneyLeft, txPage, fx,
     health: { metrics: primitives(health.metrics), breakdown: health.breakdown, target: health.target,
       debtInterest: health.debtInterest, earmarks: primitives(health.earmarks), empty: health.empty, debtsRecorded: health.debtsRecorded },
     assets: (S.assets || []).map(x => ({ name: x.name, type: x.type, value: x.value, valued: x.valued || x.valued_on || null, foreign: isForeign(x, cur) })),
@@ -837,6 +858,8 @@ function runChecks(G, pages) {
     left: U.used, leftSource: 'budgetUsed(p).used', right: U.budgeted > 0 ? U.spent / U.budgeted : null, rightSource: 'spent / budgetTotals.spend' });
   identity({ name: 'periodDeficit = −net', formula: '0 − periodSummary.net',
     left: G.deficit, leftSource: 'periodDeficit(p)', right: 0 - S.net, rightSource: '0 − periodSummary.net' });
+  identity({ name: 'Money left (money-left.js) = independent reading', formula: 'live in-budget transaction accounts − owed on in-budget credit cards, home currency, readable',
+    left: G.moneyLeft.seam, leftSource: 'moneyLeft(S.accounts, bookFigures().reconciled).value', right: G.moneyLeft.oracle, rightSource: 'Σ accounts[] (this script)' });
   identity({ name: 'Net worth (worth.js) = naive net worth', formula: 'Σ positive implied home balances + assets + owed − Σ negative balances − active home debts',
     left: W.implied.net, leftSource: 'worth(impliedAccounts…).net', right: W.naive.net, rightSource: 'naive sum (this script)' });
   identity({ name: 'Implied − stated account total = reconcile drift', formula: 'Σ(implied) − Σ(stated), home accounts vs Σ delta over accounts in state "drift"',
@@ -1249,10 +1272,22 @@ function runChecks(G, pages) {
       const { printedRemainder } = require('../src/figures');
       const p = F.plan;
       const rem = p && p.unallocated != null ? printedRemainder(p.unallocatedBase, p.total) : null;
-      dom({ page: BP, name: `${strip}: unallocated (left to budget / over-budgeted)`, formula: '|printed income − printed whole plan| (printedRemainder)',
+      /* Now the first line under Total budgeted ("R 32 left to allocate" /
+         "R 120 over-allocated" / "Fully allocated"): the sentence prints the
+         magnitude, and "Fully allocated" prints none — absent by design at 0. */
+      dom({ page: BP, name: `${strip}: unallocated (left to allocate / over-allocated)`, formula: '|printed income − printed whole plan| (printedRemainder)',
         re: new RegExp(`^${strip}/@bud-unallocated$`),
-        globalValue: rem ? Math.abs(rem.value) : null, globalSource: '|printedRemainder(plan.unallocatedBase, plan.total)|' });
+        globalValue: rem ? Math.abs(rem.value) : null, globalSource: '|printedRemainder(plan.unallocatedBase, plan.total)|',
+        renderedFrom: 0.005 });
     }
+    /* Money left. The tile prints a MAGNITUDE (the label flips to "Over by"),
+       so it is compared to |figure|; no figure is drawn when there is no
+       counted transaction account (the seam is null then). */
+    dom({ page: BP, name: `${strip}: money left`, formula: 'Σ live transaction accounts − Σ owed on credit cards (in budget, home currency, readable)',
+      re: new RegExp(`^${strip}/@bud-money-left$`),
+      globalValue: G.moneyLeft.oracle == null ? null : Math.abs(G.moneyLeft.oracle),
+      globalSource: `${G.moneyLeft.accounts.join(' + ') || 'no transaction account'}${G.moneyLeft.cards.length ? ` − owed on ${G.moneyLeft.cards.join(', ')}` : ''}`,
+      renderedFrom: 0 });
     dom({ page: BP, name: `${strip}: total spent`, formula: 'budgetUsed(p).spent', re: new RegExp(`^${strip}/@bud-spent$`), globalValue: U.spent, globalSource: 'budgetUsed.spent' });
     dom({ page: BP, name: `${strip}: % of budget used`, formula: 'budgetUsed(p).used', kind: 'percent', re: new RegExp(`^${strip}/@bud-note-spent$`), globalValue: U.used == null ? null : U.used * 100, globalSource: 'budgetUsed.used' });
     /* RESTORED (ISSUE 96). This used to compare the Budget strip's gap

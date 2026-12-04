@@ -312,9 +312,11 @@ money	R 0,00	0	budTable/tbody/tr[10]/td.num[3]
 money	R 30 000	30000	budTotalsTop/@bud-income
 money	R 30 000	30000	budTotalsTop/@bud-income-note
 money	R 17 500	17500	budTotalsTop/@bud-budgeted
+money	R 12 500	12500	budTotalsTop/@bud-unallocated
 percent	58%	-	budTotalsTop/@bud-budgeted-note
 money	R 2 000	2000	budTotalsTop/@bud-budgeted-setaside
-money	R 12 500	12500	budTotalsTop/@bud-unallocated
+money	R 14 400	14400	budTotalsTop/@bud-money-left
+money	R 14 400	14400	budTotalsTop/@bud-left-account
 money	R 12 100	12100	budTotalsTop/@bud-spent
 percent	78%	-	budTotalsTop/@bud-note-spent
 money	R 500	500	budTotalsTop/@bud-note-spent
@@ -325,9 +327,11 @@ number	1	-	budTotalsTop/@bud-note-funds
 money	R 30 000	30000	budTotalsBottom/@bud-income
 money	R 30 000	30000	budTotalsBottom/@bud-income-note
 money	R 17 500	17500	budTotalsBottom/@bud-budgeted
+money	R 12 500	12500	budTotalsBottom/@bud-unallocated
 percent	58%	-	budTotalsBottom/@bud-budgeted-note
 money	R 2 000	2000	budTotalsBottom/@bud-budgeted-setaside
-money	R 12 500	12500	budTotalsBottom/@bud-unallocated
+money	R 14 400	14400	budTotalsBottom/@bud-money-left
+money	R 14 400	14400	budTotalsBottom/@bud-left-account
 money	R 12 100	12100	budTotalsBottom/@bud-spent
 percent	78%	-	budTotalsBottom/@bud-note-spent
 money	R 500	500	budTotalsBottom/@bud-note-spent

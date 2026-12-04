@@ -1,6 +1,8 @@
 'use strict';
-/* "Over-budgeted · budgeted beyond income" must not fire on a vault that
-   never named an income row at all.
+/* "Over-allocated" (once the "Over-budgeted · budgeted beyond income" tile) must
+   not fire on a vault that never named an income row at all. The remainder is
+   the line under Total budgeted now, and the card it used to be ("Left to
+   budget") is gone; the rule below is unchanged.
 
    `income` in budgetTotalsStrip is BUDGETED income, summed off the draft. With
    no income-typed row present it is 0 by construction — not because nothing
@@ -14,8 +16,9 @@
 
    Two invariants:
 
-     1. running period, no income row: neither "Left to budget" nor
-        "Over-budgeted" is shown at all — there is no honest number
+     1. running period, no income row: no remainder line ("left to allocate",
+        "over-allocated", "Fully allocated") is shown at all — there is no
+        honest number
      2. a FINISHED period with no income row falls back to actual income,
         exactly like renderHero's incomeBase does
 
@@ -81,16 +84,16 @@ async function mount(period) {
 }
 
 (async () => {
-  /* ---- 1. running period: neither tile fires ---- */
+  /* ---- 1. running period: neither line fires ---- */
   {
     const { ctx, S, $ } = await mount(RUNNING);
     ok(S.period === ctx.currentPeriod(), 'sanity: this IS the running period');
     ctx.renderBudgets();
     const totals = $('#budTotalsTop').textContent;
-    ok(!totals.includes('Over-budgeted'),
-      'no income row and a running period: never asserts over-budgeted against a denominator nobody stated');
-    ok(!totals.includes('Left to budget'),
-      'and no false "left to budget" either — there is no honest income figure to measure against yet');
+    ok(!totals.includes('over-allocated'),
+      'no income row and a running period: never asserts over-allocated against a denominator nobody stated');
+    ok(!totals.includes('left to allocate') && !totals.includes('Fully allocated'),
+      'and no false "left to allocate" either — there is no honest income figure to measure against yet');
   }
 
   /* ---- 2. finished period: falls back to actual income ---- */
@@ -102,7 +105,7 @@ async function mount(period) {
     // The fallback income here is the R10 000 Salary-named deposit — real,
     // settled, and known once the period is over, unlike a running period's
     // part-month figure.
-    ok(totals.includes('Left to budget'),
+    ok(/R 6000 left to allocate/.test(totals),
       'a finished period falls back to actual income (10 000) against 4 000 budgeted -> 6 000 left, like renderHero\'s incomeBase');
   }
 

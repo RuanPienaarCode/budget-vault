@@ -91,6 +91,7 @@ const HOST_SIDE = new Map([
   ['health-copy.js',         'requires i18n.js for the sentences the Score page and the Dashboard share'],
   ['figures.js',             'requires owners.js, so i18n.js'],
   ['budget-export.js',       'requires report.js, so i18n.js'],
+  ['money-left.js',          'requires figures.js, so i18n.js'],
 ]);
 
 /* Pure — no DOM, no Obsidian — but not yet checkable: their inferred shapes

@@ -3,6 +3,32 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.65.0 — 2026-12-04
+
+Transactions are much easier to read on a phone, and the Budget page now shows
+how much money is actually left in the bank.
+
+### Added
+
+- **Money left on the Budget page.** The third card shows what is in your
+  transaction accounts that count toward the budget, less what is owed on the
+  credit card, at today's balances (the same balance the Accounts page shows).
+  When the card owes more than the account holds, it reads "Over by" in red
+  and says the difference went onto the credit card. Cash, savings,
+  investments and accounts outside the budget are left out.
+- **Transactions on a phone: a day ledger.** Rows are two short lines
+  (merchant and amount; category, account and a note mark), grouped under
+  sticky day headers with the day's net. Tapping a row opens a sheet with every
+  edit (category, note, Excl. budget, split, copy, delete). Filters, the row
+  count and Export sit behind a filter button, and the dock's Save shows how
+  many rows are unsaved. Computers and tablets look as before.
+
+### Changed
+
+- **Left to budget is now a line under Total budgeted**: "R … left to
+  allocate", "R … over-allocated" or "Fully allocated". The figure is computed
+  exactly as before.
+
 ## 1.64.1 — 2026-12-04
 
 Two import fixes found when reviewing 1.64.0.

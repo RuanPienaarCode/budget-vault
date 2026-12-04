@@ -127,12 +127,16 @@ const tileOf = (nodes, fig) => {
         M.ctx.renderBudgets();
         const top = M.nodes.get('#budTotalsTop');
         const v = fig => textOf(find(top, n => n.attrs && n.attrs['data-fig'] === fig)[0]);
-        return { income: v('bud-income'), budgeted: v('bud-budgeted'), left: v('bud-unallocated'), all: textOf(top) };
+        /* The remainder is the first line under Total budgeted now ("R 8 000 left
+           to allocate"), no longer a card of its own: its AMOUNT is what this
+           section holds to the printed income less the printed plan. */
+        const amount = text => (readable(text).match(/^R [\d ,]*\d/) || [''])[0];
+        return { income: v('bud-income'), budgeted: v('bud-budgeted'), left: amount(v('bud-unallocated')), all: textOf(top) };
       } finally { unpin(); }
     };
     const s = await strip([['Salary', 'income', 24000.40], ['Groceries', 'expense', 8000.30], ['Phone', 'expense', 7999.30]]);
     eq([s.income, s.budgeted], ['R 24 000', 'R 16 000'], 'premise: the two tiles it is the difference of');
-    eq(s.left, 'R 8 000', `Left to budget is 24 000 − 16 000 as printed, not the rounded 8 000,80: ${s.all}`);
+    eq(s.left, 'R 8 000', `Left to allocate is 24 000 − 16 000 as printed, not the rounded 8 000,80: ${s.all}`);
     const c = await strip([['Salary', 'income', 1000.30], ['Groceries', 'expense', 1000.10]]);
     eq(c.left, 'R 0,20', 'a real remainder that rounds to nothing keeps its cents');
   });
