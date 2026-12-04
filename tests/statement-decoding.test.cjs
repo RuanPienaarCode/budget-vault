@@ -161,12 +161,13 @@ function utf16(s, { le = true, bom = false } = {}) {
   ].join('\n');
   eq(parseCsv(rules)[1], ['WOOLWORTHS;SANDTON;ZA', 'Groceries'],
     'parseCsv splits on commas only, whatever the field contents look like');
-  // Not a hypothetical hazard: these patterns carry two semicolons each, which
-  // is a squarer block than the commas produce, so the sniffer genuinely
-  // prefers semicolon here. Run this file through it and every rule in the
-  // vault is silently repartitioned.
-  eq(sniffDelimiter(rules), ';',
-    'sniffing the same text WOULD have chosen semicolon — which is why the app’s own files never sniff');
+  // These patterns carry two semicolons each, so by raw count the semicolons
+  // outscore the commas. Before the 2026-12 audit (A2) the sniffer chose
+  // semicolon here; it now prefers the delimiter that squares the HEADER too,
+  // and only the comma does. parseCsv still never sniffs: the app's own files
+  // must not depend on a guess.
+  eq(sniffDelimiter(rules), ',',
+    'the header squares only under comma, so the sniffer now agrees with parseCsv');
   eq(parseCsv(rules).length, 4, 'parseCsv is unmoved by that and still reads four rows');
 }
 

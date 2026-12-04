@@ -170,10 +170,10 @@ const FACTS = {
   'za.prime.rate': {
     value: 10.75,
     unit: 'percent per year',
-    claim: 'South African prime lending rate, used only as a starting value in the loan calculators. The SARB MPC raised the repo rate 25 bp to 7.25% on 23 September 2026 (effective 25 September), taking prime to 10.75% (Moneyweb, https://www.moneyweb.co.za/news/economy/sarb-ups-repo-rate-to-7-25/, read 2026-11-03). SARB\'s own page is script-rendered and was not read directly, so this is NOT verified and the calculator copy must keep telling the reader to confirm the rate their bank actually offered. Next MPC decision: 19 November 2026.',
+    claim: 'South African prime lending rate, used only as a starting value in the loan calculators. The SARB MPC raised the repo rate 25 bp to 7.25% on 23 September 2026 (effective 25 September), taking prime to 10.75% (Moneyweb, https://www.moneyweb.co.za/news/economy/sarb-ups-repo-rate-to-7-25/, read 2026-11-03). SARB\'s own page is script-rendered and was not read directly, so this is NOT verified and the calculator copy must keep telling the reader to confirm the rate their bank actually offered. On 19 November 2026 the MPC held the repo rate at 7.25% (4-3 vote), so prime stays 10.75% (STBB newsflash https://stbb.co.za/good-news-sarb-keeps-the-repo-rate-unchanged/ and others, found by search 2026-12-04; SARB not read directly). Next MPC decision: 28 January 2027.',
     source: null,
     verified: null,
-    reviewBy: '2026-12-01',
+    reviewBy: '2027-02-05',
     country: 'za',
   },
   'za.conveyancing.anchors': {

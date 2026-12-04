@@ -352,6 +352,7 @@ const UNREADABLE_WHY = {
   missing: 'load.unreadable.why.missing',
   frontmatter: 'load.unreadable.why.frontmatter',
   table: 'load.unreadable.why.table',
+  name: 'load.unreadable.why.name',
 };
 function unreadableSummary(list, t = i18n.t) {
   const items = (Array.isArray(list) ? list : []).filter(x => x && typeof x.rel === 'string' && x.rel);

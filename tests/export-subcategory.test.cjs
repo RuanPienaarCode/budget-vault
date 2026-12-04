@@ -261,17 +261,19 @@ const cellsOfMd = text => parseMdTable(text).slice(1);
       const out = {};
       folders.push('Exports');
       await ctx.exportTransactions();
+      /* written CSVs open with a UTF-8 BOM (D2, 4 Dec 2026); content only here */
+      const nb = t => (typeof t === 'string' ? t.replace(/^\uFEFF/, '') : t);
       const key = ext => [...store.keys()].find(k => k.startsWith('Exports/Transactions') && k.endsWith(ext));
-      out.txCsv = store.get(key('.csv'));
+      out.txCsv = nb(store.get(key('.csv')));
       out.txMd = store.get(key('.md'));
       const { written } = await ctx.runBudgetExport(ANSWER);
       out.written = written;
       out.pdf = store.get(written.find(p => p.endsWith('.pdf')));
       out.xlsx = store.get(written.find(p => p.endsWith('.xlsx')));
-      out.bxCsv = store.get(written.find(p => /Transactions\.csv$/.test(p)));
+      out.bxCsv = nb(store.get(written.find(p => /Transactions\.csv$/.test(p))));
       /* A category filter that leaves no row carrying a subcategory, in a book that has some. */
       const only = await ctx.runBudgetExport({ ...ANSWER, categories: ['Groceries'], formats: ['xlsx', 'csv'] });
-      out.onlyCsv = store.get(only.written.find(p => /Transactions\.csv$/.test(p)));
+      out.onlyCsv = nb(store.get(only.written.find(p => /Transactions\.csv$/.test(p))));
       out.onlyXlsx = store.get(only.written.find(p => p.endsWith('.xlsx')));
       out.report = (await createReport(M, { detail: 'detail', json: true }));
       out.described = ctx.describeBudgetExport(ANSWER).files;

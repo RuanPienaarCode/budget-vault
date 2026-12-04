@@ -1940,6 +1940,7 @@ module.exports = {
   'load.unreadable.why.missing': "ontbreek",
   'load.unreadable.why.frontmatter': "sy openingsblok --- is stukkend",
   'load.unreadable.why.table': "geen tabel wat gelees kan word nie",
+  'load.unreadable.why.name': "nie soos 'n maand genoem nie, dus word sy rye uitgelaat — dalk 'n sinkroniseer-konflikkopie",
   'load.unreadable.why.other': "kon nie gelees word nie",
   'load.unreadable.tail': "Wat hulle bevat word as leeg of as verstekinstellings hanteer, so elke syfer hieronder neem dit aan.",
   'load.misfiled.head': {

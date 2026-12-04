@@ -1941,6 +1941,7 @@ module.exports = {
   'load.unreadable.why.missing': "fehlt",
   'load.unreadable.why.frontmatter': "der einleitende ---Block ist fehlerhaft",
   'load.unreadable.why.table': "keine lesbare Tabelle",
+  'load.unreadable.why.name': "nicht wie ein Monat benannt, daher bleiben seine Zeilen außen vor – vielleicht eine Sync-Konfliktkopie",
   'load.unreadable.why.other': "konnte nicht gelesen werden",
   'load.unreadable.tail': "Was sie enthalten, wird als leer oder als Standardeinstellung behandelt, daher gehen alle Zahlen unten davon aus.",
   'load.misfiled.head': {

@@ -9,7 +9,7 @@ const { patchFrontmatter, yamlStr, parseMdTableWithSeparator } = require('../mar
 const { SCHEMAS, headerLines, rowLine, headerLinesWithExtras, rowLineWithExtras, withByHeaderColumns } = require('../table-schema');
 const { csvCell } = require('../csv');
 const { askFields, askSplit, confirmModal } = require('../modal');
-const { transactionsCsv, categoriesCsv, transactionsMarkdown, categoriesMarkdown, exportPaths, appendTransactionsLog } = require('../exporter');
+const { transactionsCsv, categoriesCsv, transactionsMarkdown, categoriesMarkdown, exportPaths, appendTransactionsLog, withBom } = require('../exporter');
 const { ISO_DATE, todayIso, nowLocalMinute } = require('../dates');
 const { symbolOf, formatSigned } = require('../currency');
 const { localeFor } = require('../locale');
@@ -374,7 +374,7 @@ module.exports = function registerTransactions(ctx) {
        and was then undone by `.reverse()` alone. A single stable sort by date
        here, run on whichever list was built, never touches a tie either
        branch already agreed on. */
-    list.sort((a, b) => b.date.localeCompare(a.date));
+    list.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     const acc = $('#txAccount').value, cat = $('#txCategory').value, q = $('#txSearch').value.trim().toLowerCase();
     /* ADR-0010. Empty unless the reader chose one: the select is hidden, and has
        no options, in a book that uses no subcategory. */
@@ -843,20 +843,23 @@ module.exports = function registerTransactions(ctx) {
     if (!list.length) body.append(el('tr', {}, el('td', { colspan: '8', class: 'text-muted' }, i18n.t('tx.none'))));
     if (total > list.length) {
       const remaining = total - list.length;
+      /* Each press doubles what is on screen (100, 200, 400 …) so 5,000 rows
+         is six presses, not fifty full re-renders. The label names that step. */
+      const step = Math.max(PAGE, shown);
       /* "Show 55 more of 55 remaining" says the same number twice. When what is
          left fits in one page the button takes all of it, so it says that;
          otherwise it still names the page and the pile. */
       const more = el('button', { class: 'btn-ghost', style: 'width:100%;padding:0.6rem', 'data-focus-key': 'more' },
-        remaining <= PAGE
+        remaining <= step
           ? i18n.t('tx.showRest', { remaining, count: remaining })
-          : i18n.t('tx.showMore', { n: PAGE, remaining, count: remaining }));
+          : i18n.t('tx.showMore', { n: step, remaining, count: remaining }));
       /* The press rebuilds the table, this button included, and focus fell to
          <body>: a keyboard reader paging through a long month was returned to
          the top of the page after every hundred rows. They land on the first
          row the press revealed — the next thing to read — and on the button
          itself if somehow nothing new arrived. */
       const revealedFrom = list.length;
-      more.addEventListener('click', () => { shown += PAGE; renderTransactions(); refocus(t, [`row:${revealedFrom}`, 'more']); });
+      more.addEventListener('click', () => { shown += step; renderTransactions(); refocus(t, [`row:${revealedFrom}`, 'more']); });
       body.append(el('tr', {}, el('td', { colspan: '8', style: 'padding:0' }, more)));
     }
     t.append(body);
@@ -2248,7 +2251,7 @@ module.exports = function registerTransactions(ctx) {
          leaves none carrying one must not change the file's shape. One answer
          for both files. */
       const withSub = bookUsesSubcategories(S.categories, allRows());
-      written = await writeVaultFile(paths.txCsv, transactionsCsv(rows, rowSymbol, { subcategory: withSub }));
+      written = await writeVaultFile(paths.txCsv, withBom(transactionsCsv(rows, rowSymbol, { subcategory: withSub })));
       /* The SAME rowSymbol both files resolve through, injected rather than
          stamped onto copies of the rows. It used to be stamped as `_symbol`
          here for the markdown while the CSV called rowSymbol directly — one
@@ -2257,7 +2260,7 @@ module.exports = function registerTransactions(ctx) {
          resolver, handed to both writers. */
       await writeVaultFile(paths.txMd, transactionsMarkdown(rows,
         { range, filters, generated, household: S.settings.currency, env: ctx.ledgerEnv(), subcategory: withSub }, rowMoney, rowSymbol));
-      await writeVaultFile(paths.catCsv, categoriesCsv(S.categories));
+      await writeVaultFile(paths.catCsv, withBom(categoriesCsv(S.categories)));
       await writeVaultFile(paths.catMd, categoriesMarkdown(S.categories, generated));
     } catch (e) {
       console.error('Budget: export failed', e);

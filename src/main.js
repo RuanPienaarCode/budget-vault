@@ -424,6 +424,22 @@ class BudgetPlugin extends Plugin {
   async updateBudgetSettingsMd(key, value, folder) {
     const book = typeof folder === 'string' ? folder : this.activeFolder();
     const mdPath = normalizePath(book + '/Settings.md');
+    /* Read-patch-write is not atomic: two calls overlapping on one Settings.md
+       (the onboarding wizard fires six in a row, the tab debounces ten fields)
+       both read the old text and the second write erased the first's key. They
+       now queue per file, so each one reads what the last one wrote. A queue
+       rather than vault.process(): process() bypasses io.js's own-write stamp,
+       so the watcher would treat our write as someone else's and mark the file
+       stale. A failed call does not poison the ones behind it. */
+    const queues = this._settingsMdQueue || (this._settingsMdQueue = new Map());
+    const prev = queues.get(mdPath) || Promise.resolve();
+    const run = prev.catch(() => {}).then(() => this._patchSettingsMd(key, value, mdPath));
+    const tail = run.catch(() => {});
+    queues.set(mdPath, tail);
+    tail.then(() => { if (queues.get(mdPath) === tail) queues.delete(mdPath); });
+    return run;
+  }
+  async _patchSettingsMd(key, value, mdPath) {
     const f = this.app.vault.getFileByPath(mdPath);
     /* One guarded writer. makeIo's writeVaultFile does the create-or-modify
        split itself, collapses the path and refuses one that leaves the vault,
@@ -450,9 +466,9 @@ class BudgetPlugin extends Plugin {
          patchFrontmatter collapses block→scalar by design and preserves
          unmodeled keys verbatim. It also treats the key as data, where the
          regex interpolated it into a pattern unescaped. */
-      const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      const m = text.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?---/);
       const eol = m && m[0].includes('\r\n') ? '\r\n' : '\n';
-      const block = patchFrontmatter(m ? m[1] : '', { [key]: value });
+      const block = patchFrontmatter(m ? (m[1] || '') : '', { [key]: value });
       text = m
         ? `---${eol}${block}${eol}---` + text.slice(m[0].length)
         : `---\n${block}\n---\n\n` + text;

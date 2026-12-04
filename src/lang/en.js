@@ -2277,6 +2277,7 @@ module.exports = {
   'load.unreadable.why.missing': "missing",
   'load.unreadable.why.frontmatter': "its opening --- block is broken",
   'load.unreadable.why.table': "no table it can read",
+  'load.unreadable.why.name': "not named like a month, so its rows are left out — perhaps a sync conflict copy",
   'load.unreadable.why.other': "could not be read",
   'load.unreadable.tail': "What they hold is treated as empty or as default settings, so every figure below assumes that.",
   'load.misfiled.head': {

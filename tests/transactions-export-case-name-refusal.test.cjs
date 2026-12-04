@@ -97,7 +97,7 @@ const exportInto = async (ctx, folder) => { folders.push(folder); await ctx.expo
       ok(!t.bad, `no failure toast after the reader agreed to replace it: ${JSON.stringify(t.msg)}`);
       eq(confirms.length, 1, 'the dialog still asks first');
       ok(confirms[0].message.includes(MINE), 'and names the file the vault already has, by its own spelling');
-      ok(ctx.vault._store.get(MINE).startsWith('Date,Description'), 'the earlier file now holds the export — replaced, as the dialog said');
+      ok(ctx.vault._store.get(MINE).replace(/^\uFEFF/, '').startsWith('Date,Description'), 'the earlier file now holds the export — replaced, as the dialog said');
       ok(!ctx.vault._store.has('Exports/Transactions Whole history.csv'), 'and no second spelling of it appeared beside it');
       ok(hasFolded(ctx, 'exports/Transactions Whole history.md'), 'the markdown twin was written too (the failure stopped it after the first write)');
       ok([...ctx.vault._store.keys()].some(k => /Categories\.csv$/i.test(k)), 'and the categories files — the export ran to the end');
@@ -107,7 +107,7 @@ const exportInto = async (ctx, folder) => { folders.push(folder); await ctx.expo
       const { ctx } = await mount({ 'Exports/Transactions Whole history.csv': 'earlier\n' }, { insensitive: true });
       ctx.$('#txWholeHistory').checked = true;
       await exportInto(ctx, 'Exports');
-      ok(!lastToast(ctx).bad && ctx.vault._store.get('Exports/Transactions Whole history.csv').startsWith('Date,'), 'control: the exact-case file is replaced where it is');
+      ok(!lastToast(ctx).bad && ctx.vault._store.get('Exports/Transactions Whole history.csv').replace(/^\uFEFF/, '').startsWith('Date,'), 'control: the exact-case file is replaced where it is');
     }
     {
       // A fresh folder asks nothing and writes under the spelling typed.

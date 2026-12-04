@@ -111,6 +111,8 @@ function fakeClock() {
     eq(unreadableSummary(undefined), '', 'no field, no banner');
     eq(unreadableSummary([]), '', 'an empty list, no banner');
     eq(unreadableSummary([{ nothing: 1 }, null]), '', 'junk entries are ignored');
+    // 2026-12 audit C1: a conflict copy ("2026-07 2.md") says WHY its rows are missing.
+    assert.ok(/sync conflict copy/.test(unreadableSummary([{ rel: 'Transactions/Cheque/2026-07 2.md', why: 'name' }])), 'a misnamed month file names the reason');
     i18n.setLanguage('en');
     const one = unreadableSummary([{ rel: 'Settings.md', why: 'frontmatter' }]);
     ok(/Settings\.md/.test(one) && /could not be read/i.test(one), 'names the file and says it could not be read');

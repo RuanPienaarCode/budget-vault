@@ -1968,6 +1968,7 @@ module.exports = {
   'load.unreadable.why.missing': "ayikho",
   'load.unreadable.why.frontmatter': "ibhulokhi yokuqala --- yonakele",
   'load.unreadable.why.table': "ayikho ithebula elifundekayo",
+  'load.unreadable.why.name': "ayinalo igama elifana nenyanga, ngakho imigqa yayo ayibalwanga — mhlawumbe yikhophi yokungqubuzana kokuvumelanisa",
   'load.unreadable.why.other': "ayikwazanga ukufundwa",
   'load.unreadable.tail': "Okuqukethwe yiwo kuphathwa njengokungenalutho noma njengamasethingi asezingeni, ngakho wonke amanani aphansi abheka lokho.",
   'load.misfiled.head': {

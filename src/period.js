@@ -206,7 +206,7 @@ module.exports = function registerPeriod(ctx) {
       if (fileOutsideWindow(f.month, start, end)) continue;
       for (const r of f.rows) if (r.date >= start && r.date <= end) out.push({ ...r, label: f.label, _file: f, _row: r });
     }
-    out.sort((a, b) => a.date.localeCompare(b.date) || a.desc.localeCompare(b.desc));
+    out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || a.desc.localeCompare(b.desc));
     return out;
   }
 
@@ -567,7 +567,25 @@ module.exports = function registerPeriod(ctx) {
   /* ADR-0007 · One stamped ledger per render pass. Outside a pass (the headless
      API, a handler) it stamps afresh; readers share the array and never write. */
   function ledger(start, end) {
-    return renderPass.memo(`ledger|${start}|${end}`, () => stamp(txInRange(start, end), ledgerEnv()));
+    /* B2 (2026-12-04): pair over the window widened by PAIR_LEAD_DAYS each way,
+       then keep only the rows dated inside it, so a pass-through whose legs
+       straddle a period boundary drops from both periods, not neither. */
+    return renderPass.memo(`ledger|${start}|${end}`, () => {
+      /* Sentinel bounds ('', '\uffff', 0000-01-01, 9999-12-31) are already
+         wider than any row: only a real date that stays real is widened. */
+      const widen = (iso, days) => {
+        if (!isRealIsoDate(iso)) return iso;
+        const w = isoFromDayNum(dayNum(iso) + days);
+        return isRealIsoDate(w) ? w : iso;
+      };
+      const from = widen(start, -PAIR_LEAD_DAYS);
+      const to = widen(end, PAIR_LEAD_DAYS);
+      /* The window's own rows are still txInRange(start, end)'s, misfiled-file
+         veto included: a row only the wider read reaches is a pairing partner,
+         never a figure. */
+      const own = new Set(txInRange(start, end).map(r => r._row));
+      return stamp(txInRange(from, to), ledgerEnv()).filter(s => own.has(s.row._row));
+    });
   }
 
   /* ADR-0007 · Monthly income averages calendar months. For the Debt page's 36%

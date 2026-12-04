@@ -1876,6 +1876,7 @@ module.exports = {
   'load.unreadable.why.missing': "tidak ada",
   'load.unreadable.why.frontmatter': "blok pembuka --- rusak",
   'load.unreadable.why.table': "tidak ada tabel yang bisa dibaca",
+  'load.unreadable.why.name': "tidak dinamai seperti bulan, jadi barisnya tidak dihitung — mungkin salinan konflik sinkronisasi",
   'load.unreadable.why.other': "tidak dapat dibaca",
   'load.unreadable.tail': "Isinya diperlakukan sebagai kosong atau pengaturan bawaan, jadi semua angka di bawah mengandaikan hal itu.",
   'load.misfiled.head': {

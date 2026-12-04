@@ -31,6 +31,7 @@ const { isSetAsideType } = require('./vocabulary');
 const { roundCents } = require('./amount');
 const { supersededBySplit, isSplitPart } = require('./tx-role');
 const { subcategoryOf } = require('./subcategories');
+const { isRealIsoDate, isoDayNumber } = require('./dates');
 
 /* ------------------------------------------------------------------------
    Stamps
@@ -45,22 +46,37 @@ const { subcategoryOf } = require('./subcategories');
    written the same way — both vanished when only one of them had an opposite
    leg, and real household spending left the Score's essential and consumption
    figures (audit L2a-09). tests/passthrough-pairs-by-row.test.cjs. */
+/* B3 (2026-12-04): the two legs of one movement land within days of each
+   other; legs further apart are unrelated money that happens to match. */
+const PAIR_MAX_GAP_DAYS = 5;
 function passthroughPairs(rows) {
   const drop = new Set();
   const ex = (rows || []).filter(r => r && r.excluded
     && typeof r.amount === 'number' && r.amount);
   const used = new Array(ex.length).fill(false);
+  /* Days between two legs, or null when either has no real date (then the
+     date cannot veto, as before B3). */
+  const gap = (a, b) => (isRealIsoDate(a.date) && isRealIsoDate(b.date)
+    ? Math.abs(isoDayNumber(a.date) - isoDayNumber(b.date)) : null);
+  /* Every legal pair, closest in date first, so a leg takes its nearest
+     opposite rather than whichever came first in row order; ties keep row
+     order. Unknown dates rank as the widest legal gap. */
+  const cands = [];
   for (let i = 0; i < ex.length; i++) {
-    if (used[i]) { continue; }
     for (let j = i + 1; j < ex.length; j++) {
-      if (used[j]) { continue; }
       const a = ex[i], b = ex[j];
       if (a.label === b.label) { continue; }
       if (Math.abs(a.amount + b.amount) > 0.005) { continue; }
-      used[i] = true; used[j] = true;
-      drop.add(a); drop.add(b);
-      break;
+      const g = gap(a, b);
+      if (g !== null && g > PAIR_MAX_GAP_DAYS) { continue; }
+      cands.push({ i, j, g: g === null ? PAIR_MAX_GAP_DAYS : g });
     }
+  }
+  cands.sort((x, y) => x.g - y.g || x.i - y.i || x.j - y.j);
+  for (const c of cands) {
+    if (used[c.i] || used[c.j]) { continue; }
+    used[c.i] = true; used[c.j] = true;
+    drop.add(ex[c.i]); drop.add(ex[c.j]);
   }
   return drop;
 }
@@ -367,4 +383,4 @@ function lensDifference(stamped, a, b) {
   return out;
 }
 
-module.exports = { stamp, tally, subcategoryTotals, LENSES, lensDifference, passthroughPairs, keeps, dropsAnyOf, isRefund };
+module.exports = { stamp, tally, subcategoryTotals, LENSES, lensDifference, passthroughPairs, PAIR_MAX_GAP_DAYS, keeps, dropsAnyOf, isRefund };

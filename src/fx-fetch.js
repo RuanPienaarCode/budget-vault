@@ -165,16 +165,27 @@ function parseFetchedAt(text) {
    it had none it simply does not convert. Losing rates must degrade to the
    un-converted split that predates this feature, never to a blank page or a
    figure built on a half-read response. */
-async function fetchRates(io, baseCode) {
+const FETCH_TIMEOUT_MS = 15000;
+async function fetchRates(io, baseCode, opts) {
   const base = normalizeCode(baseCode);
   if (!base) return null;
   const requestedAt = Date.now();
   let json = null;
+  /* A request that never settles would hold fx-live's in-flight guard for the
+     whole session, so it is raced against a timer and a timeout reads as the
+     same failed fetch as a dead network (2026-12 audit, A4). */
+  let timer = null;
   try {
-    const res = await requestUrl({ url: endpointFor(base), method: 'GET' });
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('rates request timed out')),
+        (opts && opts.timeoutMs) || FETCH_TIMEOUT_MS);
+    });
+    const res = await Promise.race([requestUrl({ url: endpointFor(base), method: 'GET' }), timeout]);
     json = res && res.json;
   } catch (e) {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
   const table = parseProviderPayload(json);
   if (!table) return null;
@@ -204,11 +215,7 @@ async function readCache(io) {
   return { table, fetchedAt };
 }
 
-async function readCachedRates(io) {
-  return (await readCache(io)).table;
-}
-
 module.exports = {
   RATES_FILE, PROVIDER_NAME, endpointFor,
-  parseProviderPayload, serializeRates, parseRatesFile, parseFetchedAt, fetchRates, readCache, readCachedRates,
+  parseProviderPayload, serializeRates, parseRatesFile, parseFetchedAt, fetchRates, readCache,
 };

@@ -82,7 +82,7 @@ const MINE = 'exports/budget summary june 2026 to july 2026 - summary.csv';
     try { out = await ctx.runBudgetExport(ANSWER); } catch (e) { threw = e; }
     eq(threw, null, 'the click does not stop at "File already exists." (what Obsidian\'s create says on APFS)');
     eq(out.written, d.files, 'it writes exactly the files the preview named');
-    ok(ctx.vault._store.get(MINE).startsWith('Category,Type,Currency,June 2026,July 2026'), 'the existing file now holds the export — replaced, as the preview said');
+    ok(ctx.vault._store.get(MINE).replace(/^\uFEFF/, '').startsWith('Category,Type,Currency,June 2026,July 2026'), 'the existing file now holds the export — replaced, as the preview said');
     ok(!ctx.vault._store.has('Exports/Budget summary June 2026 to July 2026 - Summary.csv'), 'and no second spelling of it appeared beside it');
   }
   {

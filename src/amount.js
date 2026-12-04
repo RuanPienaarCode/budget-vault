@@ -105,6 +105,12 @@ function normalizeAmount(raw, opts) {
      POSITIVE. The letter test is done by hand, not with a lookbehind, which
      iOS WebKit before 16.4 cannot parse at all. The LEADING marker stays as it
      was: "DrR100", a marker glued to the rand sign, must still read -100. */
+  /* A lone leading D or C is no marker this module reads ("250.00 D" is
+     already refused, and Dr/Cr are the markers). The generic currency strip
+     took it as a code and returned +250 for both. Refused for the same reason.
+     Tested on the cell as written, before the Dr/Cr strip, so "CRC 1 000"
+     (colón) is not cut to "C 1 000" and refused. */
+  if (/^[dc][\s\u00A0]*[\d.,]/i.test(s)) return null;
   const leadMarker = s.match(/^(cr|dr)\.?\s*/i);
   if (leadMarker) { if (leadMarker[1].toLowerCase() === 'dr') neg = true; s = s.slice(leadMarker[0].length).trim(); }
   const marker = s.match(/(cr|dr|db)\.?\s*$/i);
@@ -113,6 +119,11 @@ function normalizeAmount(raw, opts) {
     s = s.slice(0, marker.index).trim();
   }
   if (s.endsWith('-')) { neg = true; s = s.slice(0, -1).trim(); }
+  /* A trailing dash of any other kind (U+2010-2015 hyphens and dashes, U+2212
+     minus, U+FE63, U+FF0D) is a negative sign this function does not read. The
+     unit strip below took it for a unit and returned the figure POSITIVE
+     ("250.00\u2212" read +250), so it is refused (2026-12 audit, A3). */
+  if (/[\u2010-\u2015\u2212\uFE63\uFF0D]$/.test(s)) return null;
   /* Sign, symbol, sign - because banks write it both ways round. "-R100" puts
      the minus outside the symbol and "R-100" puts it inside, and a single pass
      can only catch one of them: stripping the sign first leaves "R-100" as

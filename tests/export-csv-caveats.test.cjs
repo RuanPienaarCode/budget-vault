@@ -129,9 +129,13 @@ const lines = f => f.text.trim().split('\n');
   const base = 'Exports/Budget June 2026 to July 2026 (Groceries)';
   eq(written.filter(p => p.endsWith('.csv')), [`${base} - Summary (€ not included).csv`, `${base} - Budget (€ not included).csv`, `${base} - Transactions.csv`],
     'each figure CSV names the held-out currency; the listing does not');
-  const sumCsv = ctx.vault._store.get(`${base} - Summary (€ not included).csv`);
+  /* Written CSVs now open with a UTF-8 BOM (D2, 4 Dec 2026: Excel on Windows).
+     This test is about the CONTENT, so it reads them with the BOM off; the BOM
+     itself is pinned in export-utf8-bom.test.cjs. */
+  const noBom = t => (t.charCodeAt(0) === 0xFEFF ? t.slice(1) : t);
+  const sumCsv = noBom(ctx.vault._store.get(`${base} - Summary (€ not included).csv`));
   eq(sumCsv.split('\n')[0], 'Category,Type,Currency,June 2026,July 2026 (in progress),Total,Average,Budgeted', 'the running July is marked in the Summary CSV header');
-  const budCsv = ctx.vault._store.get(`${base} - Budget (€ not included).csv`);
+  const budCsv = noBom(ctx.vault._store.get(`${base} - Budget (€ not included).csv`));
   ok(budCsv.split('\n').filter(l => l.startsWith('July 2026')).every(l => l.startsWith('July 2026 (in progress),')), 'and on every July row of the Budget CSV');
 
   /* an outside reader: python's csv module — same column count on every row, numbers parse */

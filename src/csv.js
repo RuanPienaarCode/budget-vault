@@ -22,7 +22,16 @@ function parseDelimited(text, delim) {
      to that. */
   let blank = true;
   const add = c => { field += c; if (blank && !/\s/.test(c)) blank = false; };
-  for (let i = 0; i < text.length; i++) {
+  /* An opening quote that never closes (the text ends while still inside it)
+     is not a quoted field: it is a stray quote, e.g. `"BOBS BAR,-20.00`, and
+     reading it as one merged every later line into one cell, which the import
+     counted as a harmless no-money line (2026-12 audit, A1). `snap` remembers
+     the state at the latest opening quote so the text can be re-read from
+     there with that one quote taken as a literal character. */
+  let snap = null;
+  let i = 0;
+  for (;;) {
+  for (; i < text.length; i++) {
     const ch = text[i];
     if (inQ) {
       if (ch === '"') { if (text[i + 1] === '"') { add('"'); i++; } else inQ = false; }
@@ -51,6 +60,7 @@ function parseDelimited(text, delim) {
          the accumulated whitespace in `field` preserves what this function
          already returned for it. */
       inQ = true;
+      snap = { i, rowsLen: rows.length, row: row.slice(), field, blank };
     }
     else if (ch === delim) { row.push(field); field = ''; blank = true; }
     else if (ch === '\n' || ch === '\r') {
@@ -59,6 +69,10 @@ function parseDelimited(text, delim) {
       if (row.length > 1 || row[0] !== '') rows.push(row);
       row = [];
     } else add(ch);
+  }
+  if (!inQ || !snap) break;
+  rows.length = snap.rowsLen; row = snap.row; field = snap.field; blank = snap.blank;
+  inQ = false; add('"'); i = snap.i + 1; snap = null;
   }
   if (field !== '' || row.length) { row.push(field); rows.push(row); }
   return rows;
@@ -88,11 +102,29 @@ const parseCsv = text => parseDelimited(text, ',');
    never be talked out of being an ordinary CSV. */
 const DELIMS = [',', ';', '\t', '|'];
 function sniffDelimiter(text) {
-  const sample = text.slice(0, 65536);
+  let sample = text.slice(0, 65536);
+  /* A sample cut mid-line would end on a short row and spoil the squareness
+     test below, so a truncated sample is trimmed back to its last newline. */
+  if (text.length > sample.length) {
+    const cut = Math.max(sample.lastIndexOf('\n'), sample.lastIndexOf('\r'));
+    if (cut > 0) sample = sample.slice(0, cut);
+  }
   let best = ',', bestScore = 0;
+  /* First choice: a delimiter that gives EVERY line, header included, the same
+     field count above one. On a semicolon file whose descriptions hold
+     commas ("SHOP, A, B;-10,50") the commas can outscore the semicolons by
+     raw count, but only the real delimiter squares the header as well
+     (2026-12 audit, A2). Among square candidates the higher score wins, and
+     comma still wins ties. */
+  let squareBest = null, squareScore = 0;
   for (const d of DELIMS) {
-    const counts = parseDelimited(sample, d).map(r => r.length).filter(n => n > 1);
+    const lens = parseDelimited(sample, d).map(r => r.length);
+    const counts = lens.filter(n => n > 1);
     if (!counts.length) continue;
+    if (counts.length === lens.length && counts.every(n => n === counts[0])) {
+      const sq = counts.length * (counts[0] - 1);
+      if (sq > squareScore) { squareScore = sq; squareBest = d; }
+    }
     // Modal field count, and how many rows agree with it.
     const freq = new Map();
     for (const n of counts) freq.set(n, (freq.get(n) || 0) + 1);
@@ -101,7 +133,7 @@ function sniffDelimiter(text) {
     const score = agree * (mode - 1);
     if (score > bestScore) { bestScore = score; best = d; }
   }
-  return best;
+  return squareBest || best;
 }
 
 /* C0 control characters, except tab, LF and CR (those three are legal inside
