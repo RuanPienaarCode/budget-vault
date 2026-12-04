@@ -79,7 +79,9 @@ eq(val(cat([]), 'display', { width: 1280 }) !== undefined, true, 'desktop: the c
   ok(touching.every(r => !/nth-child\((?:9|1\d)\)/.test(text(r))), 'none addresses a column the table does not have');
   /* The control is rendered inside the category cell, not as a ninth cell of its own. */
   const view = fs.readFileSync(path.join(__dirname, '..', 'src', 'views', 'transactions.js'), 'utf8');
-  ok(/catTd\.append\(subHost\)/.test(view), 'the view appends it to the category cell');
+  /* The append moved into categoryControl().drawSub(host) when the phone ledger's row sheet began sharing the
+     category control with the table; the table passes the category cell (catTd) as that host. */
+  ok(/host\.append\(subHost\)/.test(view) && /cat\.drawSub\(catTd\)/.test(view), 'the view appends it to the category cell');
   eq((view.match(/el\('th', \{ scope: 'col'/g) || []).length, 8, 'and the table still has its eight column headers');
 }
 

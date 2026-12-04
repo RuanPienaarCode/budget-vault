@@ -429,3 +429,321 @@
     color: var(--text-light);
   }
 }
+
+/* ------------------------------------------------------------
+   5. THE PHONE LEDGER (views/tx-phone.js, src/tx-ledger.js)
+   On a phone the table is not drawn: the page shows a day ledger instead —
+   rows under sticky day headers, a compact top bar, and bottom sheets for the
+   row editor and the filters. EVERY rule here hangs from `.tx-phone`, a class
+   views/transactions.js puts on the plugin root from phoneLayout() (chart.js:
+   the same two tests the stacked-card rules above and in phone.css are gated
+   on) on every render. Keying on a class and not on a second copy of the media
+   query means the stylesheet and the render cannot disagree about which layout
+   is up. Desktop and tablet never get the class, so none of this applies.
+
+   Rules of this section
+     - Colour is tokens only (and a neutral scrim). No coloured glows.
+     - Targets are 44px or taller; type in a field is 16px so iOS does not zoom.
+     - Nothing here names #txTable (tests/lane-m-mobile-reach.test.cjs).
+     - Specificity: phone.css rules for this page's rail are
+       `body.is-phone .budget-app-root #view-transactions .tx-actions > #txAdd`
+       (2,3,1); the rules below are written to out-rank them, not to repeat them.
+   ------------------------------------------------------------ */
+
+/* Off everywhere but a phone. */
+.budget-app-root .tx-phone-only,
+.budget-app-root .tx-ledger,
+.budget-app-root .tx-add-short { display: none; }
+
+.budget-app-root.tx-phone { --txm-bar-h: 60px; }
+
+/* The page title, its period line and the page's own Save are not drawn on a
+   phone: the top bar and the dock say the same things. The heading stays in the
+   accessibility tree (clipped, not display:none), as .sr-only does it. */
+.budget-app-root.tx-phone #view-transactions .financial-period-banner {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.budget-app-root.tx-phone #view-transactions .tx-head .tx-actions > #txSave { display: none; }
+
+/* Sticky needs a scroller that scrolls. .main-content carries overflow-x:
+   hidden, which makes it a scroll container that never scrolls, and a sticky
+   box binds to the nearest one (the same trap, and the same answer, as the
+   Accounts inspector: statement/accounts.css). controller.js marks it
+   .is-transactions on this page. On iOS 15 (no `overflow: clip`) it is simply
+   visible, which cannot clip anything on a layout built to fit the width. */
+.budget-app-root.tx-phone .main-content.is-transactions { overflow-x: visible; padding-top: 0; }
+@supports (overflow: clip) {
+  .budget-app-root.tx-phone .main-content.is-transactions { overflow-x: clip; }
+}
+
+/* The page card is a plain band: the rows are the content. */
+.budget-app-root.tx-phone #view-transactions .body-pad { padding: 0; }
+
+/* ---- the top bar: search, filters, Add -------------------------------------- */
+.budget-app-root.tx-phone #view-transactions .tx-head {
+  position: sticky; top: 0; z-index: 4;
+  display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px;
+  height: var(--txm-bar-h); box-sizing: border-box; padding: 0 12px;
+  background: var(--surface); border-bottom: 1px solid var(--border-color);
+}
+.budget-app-root.tx-phone #view-transactions .tx-head .tx-filters {
+  flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; gap: 0; flex-wrap: nowrap;
+}
+.budget-app-root.tx-phone #view-transactions .tx-head .tx-filters > :not(#txSearch) { display: none; }
+.budget-app-root.tx-phone #view-transactions .tx-head .tx-filters #txSearch {
+  flex: 1 1 auto; width: 100%; min-width: 0; height: 44px; box-sizing: border-box;
+  padding: 0 12px 0 40px; border-radius: 22px; font-size: 16px;
+  border: 1px solid var(--control-border); color: var(--text-primary);
+  -webkit-appearance: none; appearance: none;
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a91a8' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 14px center; background-size: 18px;
+}
+.budget-app-root.tx-phone #view-transactions .tx-head .tx-actions {
+  flex: none; flex-wrap: nowrap; overflow: visible; margin: 0; padding: 0; gap: 8px;
+  -webkit-mask-image: none; mask-image: none;
+}
+.budget-app-root.tx-phone #view-transactions .tx-head .tx-actions::after { content: none; }
+.budget-app-root.tx-phone #view-transactions .tx-head .tx-actions > :not(#txFilterBtn):not(#txAdd) { display: none; }
+
+.budget-app-root.tx-phone #view-transactions .tx-head .tx-actions > #txFilterBtn {
+  order: 0; position: relative; display: grid; place-items: center; flex: none;
+  width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0; box-sizing: border-box;
+  border: 1px solid var(--control-border); border-radius: 14px; box-shadow: none;
+  background: var(--surface); color: var(--text-primary); cursor: pointer;
+}
+.budget-app-root.tx-phone #view-transactions .tx-head #txFilterBtn .ico svg { width: 20px; height: 20px; }
+.budget-app-root.tx-phone #view-transactions .tx-filter-dot { display: none; }
+.budget-app-root.tx-phone #view-transactions #txFilterBtn.has-filter .tx-filter-dot {
+  display: block; position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; box-sizing: border-box;
+  border-radius: 50%; background: var(--color-primary); border: 2px solid var(--surface);
+}
+.budget-app-root.tx-phone #view-transactions .tx-head .tx-actions > #txAdd,
+.budget-app-root.tx-phone #view-transactions .tx-head .tx-actions > #txAdd:hover {
+  order: 1; display: flex; align-items: center; gap: 4px; flex: none;
+  height: 44px; min-height: 44px; padding: 0 14px 0 10px; margin: 0; box-sizing: border-box;
+  border: 0; border-radius: 22px; box-shadow: none;
+  background: var(--color-primary); color: var(--ink-on-accent);
+  font-size: 15px; font-weight: 600; white-space: nowrap;
+}
+.budget-app-root.tx-phone #view-transactions #txAdd .tx-add-short { display: inline; }
+.budget-app-root.tx-phone #view-transactions #txAdd .tx-add-long {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
+}
+
+/* ---- the ledger ------------------------------------------------------------- */
+.budget-app-root.tx-phone #view-transactions .table-responsive { display: none; }
+.budget-app-root.tx-phone #view-transactions .tx-ledger { display: block; background: var(--surface); }
+
+.budget-app-root.tx-phone .txm-day { display: block; }
+
+/* The day header sticks under the top bar. Its box is each day's own wrapper,
+   so the next day's header pushes it up instead of stacking on it. Opaque: rows
+   scroll beneath it. */
+.budget-app-root.tx-phone .txm-dayh {
+  position: sticky; top: var(--txm-bar-h); z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: 32px; box-sizing: border-box; padding: 0 14px;
+  background: var(--body-bg);
+  border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);
+  font-size: 13px; font-weight: 600; color: var(--text-primary);
+}
+.budget-app-root.tx-phone .txm-dayh-d { flex: none; white-space: nowrap; }
+.budget-app-root.tx-phone .txm-dayh-n {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* A row: two lines, about 46px. Host button styles (height, shadow, padding) are
+   reset explicitly, and every state restates the fill so a host :hover cannot
+   paint over it. */
+.budget-app-root.tx-phone .txm-row,
+.budget-app-root.tx-phone .txm-row:hover {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  width: 100%; height: auto; min-height: 46px; box-sizing: border-box; margin: 0; padding: 6px 14px;
+  border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; box-shadow: none;
+  background: var(--surface); color: var(--text-primary);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.budget-app-root.tx-phone .txm-row:active { background: var(--line-soft); }
+.budget-app-root.tx-phone .txm-mid { flex: 1 1 auto; min-width: 0; display: block; }
+.budget-app-root.tx-phone .txm-l1 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.budget-app-root.tx-phone .txm-m {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 15px; line-height: 19px; font-weight: 600;
+}
+.budget-app-root.tx-phone .txm-amt {
+  flex: none; font-size: 15px; line-height: 19px; font-weight: 600; letter-spacing: -.01em;
+  white-space: nowrap; color: var(--text-primary); font-variant-numeric: tabular-nums lining-nums;
+}
+.budget-app-root.tx-phone .txm-fig { display: inline; }
+.budget-app-root.tx-phone .txm-sg { font-size: .8em; line-height: 1; font-weight: 500; color: var(--text-muted); }
+.budget-app-root.tx-phone .txm-amt.is-credit,
+.budget-app-root.tx-phone .txm-amt.is-credit .txm-sg { color: var(--color-primary); }
+.budget-app-root.tx-phone .txm-amt.is-unread { color: var(--color-warning-ink); }
+/* The currency symbol, small and muted, as on the table's figures: its own span
+   (views/tx-phone.js figureNode), added only when the symbol the row prints is one
+   character. Line-height 1 with the sign's: a smaller inline box inside a 19px
+   line otherwise grows the row. */
+.budget-app-root .txm-cur { font-size: .8em; line-height: 1; font-weight: 400; letter-spacing: 0; color: var(--text-light); }
+
+.budget-app-root.tx-phone .txm-l2 {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  font-size: 12px; line-height: 15px; color: var(--text-muted);
+}
+.budget-app-root.tx-phone .txm-dot {
+  flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cat-dot);
+}
+.budget-app-root.tx-phone .txm-t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.budget-app-root.tx-phone .txm-tag {
+  flex: none; padding: 0 6px; border-radius: 6px; border: 1px solid var(--text-light);
+  font-size: 12px; line-height: 13px; color: var(--text-muted);   /* 13 + 2 border = line 2's own 15px, so a tag never grows the row */
+}
+.budget-app-root.tx-phone .txm-tag.is-warn { border-color: var(--color-warning); color: var(--color-warning-ink); }
+.budget-app-root.tx-phone .txm-note { flex: none; display: inline-flex; align-items: center; color: var(--text-muted); }
+.budget-app-root.tx-phone .txm-note .ico,
+.budget-app-root.tx-phone .txm-note svg { width: 13px; height: 13px; }
+
+/* Out of the budget: muted, and tagged "Excl." (never hidden — the money moved).
+   A split parent is out of the totals by construction; its figure is muted too. */
+.budget-app-root.tx-phone .txm-row.is-excl .txm-m { color: var(--text-muted); font-weight: 500; }
+.budget-app-root.tx-phone .txm-row.is-excl .txm-amt,
+.budget-app-root.tx-phone .txm-row.is-excl .txm-amt .txm-sg,
+.budget-app-root.tx-phone .txm-row.is-parent .txm-amt,
+.budget-app-root.tx-phone .txm-row.is-parent .txm-amt .txm-sg { color: var(--text-light); font-weight: 500; }
+
+/* An edit waiting for Save: a 3px accent edge, nothing glowing. */
+.budget-app-root.tx-phone .txm-row.is-edited::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; z-index: 1;
+  border-radius: 0 3px 3px 0; background: var(--color-primary);
+}
+
+.budget-app-root.tx-phone .txm-empty { padding: 32px 16px; text-align: center; font-size: 14px; color: var(--text-muted); }
+.budget-app-root.tx-phone .txm-more { min-height: 48px; margin: 8px 0; }
+
+/* ---- the sheets ------------------------------------------------------------- */
+.budget-app-root .txm-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 300; }
+.budget-app-root .txm-scrim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(10, 14, 20, .5); }
+.budget-app-root .txm-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box;
+  display: flex; flex-direction: column; max-height: 94%; padding: 8px 16px 0;
+  background: var(--surface); color: var(--text-primary);
+  border-radius: 22px 22px 0 0; box-shadow: 0 -12px 40px -20px rgba(0, 0, 0, .4);
+  outline: none; animation: txm-up .22s ease-out;
+}
+@keyframes txm-up { from { transform: translateY(40%); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .budget-app-root .txm-sheet { animation: none; } }
+.budget-app-root .txm-grab {
+  display: block; flex: none; width: 36px; height: 4px; margin: 0 auto 10px; border-radius: 2px;
+  background: var(--control-border);
+}
+.budget-app-root .txm-sheet-h { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.budget-app-root .txm-sheet-t { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.budget-app-root .txm-sheet .txm-x {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: -6px -10px -6px 0; padding: 0;
+  border: 0; box-shadow: none; background: transparent; color: var(--text-muted); font-size: 18px; cursor: pointer;
+}
+.budget-app-root .txm-sheet-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.budget-app-root .txm-sheet-f {
+  flex: none;
+  /* Obsidian mobile floats its own toolbar over the leaf (~86px; styles.css, the
+     --bud-bottom-chrome note), so the footer has to clear that as well as the home
+     indicator. --bv-dock-bottom is exactly that clearance and, unlike
+     --bud-bottom-chrome, is defined at every width. Both sheets use this footer. */
+  padding: 12px 0 max(calc(16px + env(safe-area-inset-bottom, 0px)), var(--bv-dock-bottom));
+}
+.budget-app-root .txm-sheet .txm-done {
+  display: block; width: 100%; height: 48px; min-height: 48px; margin: 0; padding: 0;
+  border: 0; border-radius: 14px; box-shadow: none;
+  background: var(--color-primary); color: var(--ink-on-accent);
+  font-size: 16px; font-weight: 600; cursor: pointer;
+}
+
+/* The row's heading: merchant, "date · account", the amount. */
+.budget-app-root .txm-who { display: flex; align-items: center; gap: 10px; width: 100%; }
+.budget-app-root .txm-who-t { flex: 1 1 auto; min-width: 0; display: block; }
+.budget-app-root .txm-who-m { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; line-height: 22px; }
+.budget-app-root .txm-who-t small { display: block; font-size: 13px; color: var(--text-muted); }
+.budget-app-root .txm-sheet .txm-amt { flex: none; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.budget-app-root .txm-sheet .txm-amt.txm-who-amt { font-size: 17px; }
+.budget-app-root .txm-sheet .txm-sg { font-size: .8em; font-weight: 500; color: var(--text-muted); }
+.budget-app-root .txm-sheet .txm-amt.is-credit,
+.budget-app-root .txm-sheet .txm-amt.is-credit .txm-sg { color: var(--color-primary); }
+.budget-app-root .txm-sheet .txm-amt.is-unread { color: var(--color-warning-ink); }
+
+/* Fields. Both sheets' controls are the page's own elements (the filter sheet
+   adopts them), so they are restyled here by the sheet, not by the page. */
+.budget-app-root .txm-fld { display: block; margin-bottom: 12px; }
+.budget-app-root .txm-lbl { display: block; margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.budget-app-root .txm-sheet select,
+.budget-app-root .txm-sheet input[type="text"] {
+  display: block; width: 100%; height: 44px; min-height: 44px; box-sizing: border-box; margin: 0; padding: 0 12px;
+  border: 1px solid var(--control-border); border-radius: 12px; box-shadow: none;
+  background-color: var(--surface); color: var(--text-primary);
+  font: inherit; font-size: 16px;
+}
+.budget-app-root .txm-sheet select {
+  padding-right: 36px; -webkit-appearance: none; appearance: none;
+  /* Obsidian's own select rule blends its background (hard-light), which turned
+     the chevron below invisible on the light theme; and the page's
+     .category-select caps at 200px, which this field must not. */
+  background-blend-mode: normal; max-width: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a91a8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 14px;
+}
+.budget-app-root .txm-sub { display: block; }
+.budget-app-root .txm-sub:not(:empty) { margin-bottom: 12px; }
+.budget-app-root .txm-sub .sub-cell { display: block; }
+
+/* Excluded from the budget: the label, then the control, 44px tall. */
+.budget-app-root .txm-excl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.budget-app-root .txm-excl .txm-lbl { margin: 0; font-size: 15px; color: var(--text-primary); }
+.budget-app-root .txm-excl .tbl-tick {
+  display: flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; margin: 0;
+}
+.budget-app-root .txm-excl input[type="checkbox"] { width: 24px; height: 24px; margin: 0; }
+
+/* Split, Copy, Delete. */
+.budget-app-root .txm-acts3 { display: flex; gap: 8px; margin: 12px 0; }
+.budget-app-root .txm-sheet .txm-ab {
+  flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+  height: 44px; min-height: 44px; margin: 0; padding: 0 8px; box-sizing: border-box;
+  border: 1px solid var(--control-border); border-radius: 12px; box-shadow: none;
+  background: var(--surface); color: var(--text-primary);
+  font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.budget-app-root .txm-sheet .txm-ab.is-del { color: var(--color-danger-ink); }
+.budget-app-root .txm-sheet .txm-ab .ico svg { width: 18px; height: 18px; }
+
+/* The filter sheet: the page's own checkbox, count, Export and action buttons. */
+.budget-app-root .txm-sheet .txm-whole .tx-whole {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0;
+  font-size: 15px; color: var(--text-primary);
+}
+.budget-app-root .txm-sheet .txm-whole input[type="checkbox"] { width: 24px; height: 24px; margin: 0; }
+.budget-app-root .txm-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 12px 0; }
+.budget-app-root .txm-count .count-note { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.budget-app-root .txm-acts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.budget-app-root .txm-sheet .btn-ghost {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; margin: 0; padding: 0 14px; box-sizing: border-box;
+  border: 1px solid var(--control-border); border-radius: 12px; box-shadow: none;
+  font-size: 15px; font-weight: 600;
+}
+.budget-app-root .txm-acts .btn-ghost { width: 100%; }
+
+/* The dock's Save carries the number of edits waiting for it (controller.js
+   syncDock reads data-unsaved off the page's own Save). Hidden by .hidden when
+   there is none; a plain disc, no glow. Not spelled `.dock-save .dock-count`:
+   tests/palette.test.cjs (7b) measures every rule that names .dock-save as a
+   paint of the Save label, and this disc is its own surface, positioned against
+   the button (which is position: relative). */
+.budget-app-root .dock-count {
+  position: absolute; top: 2px; left: calc(50% + 4px);
+  min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; border-radius: 9px;
+  background: var(--surface); color: var(--color-primary-dark);
+  font-size: 12px; font-weight: 700; line-height: 18px; text-align: center;
+  box-shadow: 0 0 0 1.5px var(--color-primary);
+}
+.budget-app-root.bud-dark .dock-count { background: var(--ink-on-accent); color: var(--text-primary); }

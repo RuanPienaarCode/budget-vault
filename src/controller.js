@@ -823,6 +823,9 @@ function mountApp(view) {
        .bud-scroll. Scoped rather than global because `clip` also stops
        containing floats, and no other page needs it. */
     $('.main-content').classList.toggle('is-accounts', v === 'accounts');
+    /* The same trick for the phone Transactions ledger, whose day headers are
+       `position: sticky` (src/statement/transactions.css, "THE PHONE LEDGER"). */
+    $('.main-content').classList.toggle('is-transactions', v === 'transactions');
     for (const b of $$('.dock-btn[data-dock-view]')) {
       if (b.dataset.dockView === v) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
@@ -918,9 +921,25 @@ function mountApp(view) {
     // Written only on change: the observer below watches `disabled` across the
     // whole root, so an unconditional write here would wake it again forever.
     if (mine.disabled !== off) mine.disabled = off;
+    /* The number of unsaved changes, when the open page says one. Only the
+       phone Transactions ledger does (views/tx-phone.js writes `data-unsaved`
+       on its Save while there are edits to count, and nowhere else), so every
+       other page and every desktop is the dock it always was. It rides the
+       page's own Save for the reason the rest of this function does: the count
+       is that page's, and a second source for it is a second place to be
+       wrong. Shown only while the Save is live, so a reload that threw the
+       edits away takes the badge with it. */
+    const unsaved = !off ? Math.max(0, Math.floor(Number(page.getAttribute('data-unsaved')) || 0)) : 0;
+    const badge = $('#dockSaveCount');
+    if (badge) {
+      const text = unsaved > 99 ? '99+' : unsaved ? String(unsaved) : '';
+      if (badge.textContent !== text) badge.textContent = text;
+      badge.classList.toggle('hidden', !unsaved);
+    }
     // With no page Save the button's own "Save" names it; an empty aria-label
     // would leave it nameless.
-    const label = page ? page.textContent.trim() : null;
+    const pageLabel = page ? page.textContent.trim() : null;
+    const label = pageLabel && unsaved ? i18n.t('dock.saveCount', { label: pageLabel, count: unsaved }) : pageLabel;
     if (mine.getAttribute('aria-label') !== label) {
       if (label) mine.setAttribute('aria-label', label);
       else mine.removeAttribute('aria-label');
@@ -938,7 +957,7 @@ function mountApp(view) {
   const dockObserver = typeof MutationObserver === 'function'
     ? new MutationObserver(recs => { if (recs.some(r => r.target.id !== 'dockSave')) syncDock(); })
     : null;
-  if (dockObserver) dockObserver.observe(root, { subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  if (dockObserver) dockObserver.observe(root, { subtree: true, attributes: true, attributeFilter: ['disabled', 'data-unsaved'] });
   /* ---------------------- drawer + theme (app shell) --------------------- */
   /* What each state does to the drawer AND to the app behind it lives in
      src/drawer.js, where a guard test can reach it: the open drawer is modal,

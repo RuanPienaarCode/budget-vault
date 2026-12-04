@@ -18,6 +18,11 @@ const { canCopyRow, copyDraft } = require('../tx-copy');
 const { pickedCreate, typedValues, createdValue, draftAfterCreate } = require('../add-create');
 const { prepareRules, matchRule } = require('../rules');
 const { NO_SUBCATEGORY, setRowCategory, subcategoryOf, matchesSubcategory, inUseByCategory, offeredNames, bookUsesSubcategories } = require('../subcategories');
+const { unreadableAmount, unsavedCount } = require('../tx-ledger');
+/* The plugin's one test for "is this a phone": the 600px width the card layout
+   is gated on, or Obsidian's .is-phone body class for a phone on its side. */
+const { phoneLayout } = require('../chart');
+const createTxPhone = require('./tx-phone');
 /* Namespace import: this file binds `t` as a local (`const t = $('#txTable')`). */
 const i18n = require('../i18n');
 
@@ -28,7 +33,7 @@ module.exports = function registerTransactions(ctx) {
   // lazyCatSelect (not catSelect): builds its full <option> list only on first
   // focus, so rendering up to 800 rows doesn't create ~20-30k option nodes up
   // front — the main source of jank on the phone at 5,700 transactions.
-  const { S, $, app, plugin, money, toast, readFile, writeFile, writeVaultFile, periodTitle, periodMonthName, txInPeriod, deferredCatSelect, learnRules, governingRule, correctRule, txSegment, txFileRel, deferredSubSelect, subcategoryNamesFor } = ctx;
+  const { S, $, app, plugin, root, money, toast, readFile, writeFile, writeVaultFile, periodTitle, periodMonthName, txInPeriod, deferredCatSelect, lazyCatSelect, learnRules, governingRule, correctRule, txSegment, txFileRel, deferredSubSelect, subcategoryNamesFor } = ctx;
 
   /* A row's own currency symbol, resolved from the account whose folder it
      lives in. Every figure this view prints or exports goes through one of
@@ -126,7 +131,21 @@ module.exports = function registerTransactions(ctx) {
      normalizeAmount ALSO fails has the table schema's parse forced `amount`
      to a fabricated 0 (amount.js: a fallback "must not be a plausible wrong
      number"). The same line figures.js balanceReadable draws for an account. */
-  const amountUnreadable = r => r.amountRaw != null && normalizeAmount(r.amountRaw) === null;
+  const amountUnreadable = unreadableAmount;   // src/tx-ledger.js: the page and the phone day header ask one question
+
+  /* The pieces of an Amount, read ONCE for both layouts: the table cell below
+     and the phone ledger's row and sheet (views/tx-phone.js) draw the same
+     facts — unreadable, sign, figure, credit, a one-character symbol — so the
+     two cannot come to print one row two ways. */
+  function amountParts(item) {
+    if (amountUnreadable(item)) return { unreadable: true, raw: item.amountRaw };
+    /* The sign is the cell's own TEXT, ahead of the figure, and the figure
+       starts with the currency symbol (see amountCell). A figure that rounds to
+       nothing has no sign at all. */
+    const text = rowFlow(item.amount, item);
+    const sign = text.charAt(0) === '+' || text.charAt(0) === '−' ? text.charAt(0) : '';
+    return { unreadable: false, sign, figure: text.slice(sign.length), credit: item.amount > 0, oneChar: rowSymbolIsOneChar(item) };
+  }
 
   /* The Amount cell. An unreadable one prints the text that is in the file with
      a chip that says so, instead of "R 0,00" (2026-10-14 audit, L8-02): the
@@ -147,7 +166,8 @@ module.exports = function registerTransactions(ctx) {
        must never make (found beside 2026-10-20 audit D2-04). The amount is
        never edited on this page, so the item's copy of it is the row's. */
     const r = item;
-    if (amountUnreadable(r)) {
+    const p = amountParts(r);
+    if (p.unreadable) {
       return el('td', { class: 'num text-warning' }, r.amountRaw, ' ',
         caveatChip(i18n.t('tx.amount.unreadable'),
           i18n.t('tx.amount.unreadableWhy', { raw: r.amountRaw, file: txFileRel(item._file.label, item._file.month) })));
@@ -160,11 +180,16 @@ module.exports = function registerTransactions(ctx) {
        letter is the symbol whatever the sign. The cell reads "−R 50,00" as one
        string to anything that reads text. A figure that rounds to nothing has
        no sign at all. */
-    const text = rowFlow(r.amount, r);
-    const sign = text.charAt(0) === '+' || text.charAt(0) === '−' ? text.charAt(0) : '';
     return el('td', { class: `num${r.amount > 0 ? ' text-success' : ''}${rowSymbolIsOneChar(r) ? ' st-cur1' : ''}` },
-      sign ? [sign] : [],
-      el('span', { class: 'tx-amt' }, text.slice(sign.length)));
+      p.sign ? [p.sign] : [],
+      el('span', { class: 'tx-amt' }, p.figure));
+  }
+
+  /* The sentence that says why an Amount shows the file's own text, as the
+     table's chip does — for the phone sheet, which has the room to show it. */
+  function unreadableWhy(item) {
+    return caveatChip(i18n.t('tx.amount.unreadable'),
+      i18n.t('tx.amount.unreadableWhy', { raw: item.amountRaw, file: txFileRel(item._file.label, item._file.month) }));
   }
 
   /* Category changes made here teach the auto-categoriser too (not just the
@@ -292,6 +317,69 @@ module.exports = function registerTransactions(ctx) {
      missing when the reload list was written out by hand, which left Save lit
      after a reload had already discarded the edits it was offering to save. */
   const clearSaveButton = ctx.registerSaveButton('#txSave');
+
+  /* ------------------------ unsaved edits, counted ---------------------------
+     Dirtiness here is per FILE (f.dirty), which is what Save writes and all the
+     page ever needed. The phone ledger also shows WHICH rows are waiting (a
+     3px edge on each) and how many (a badge on the dock's Save), so the rows
+     edited since the last save are remembered by object. A Set, not a flag on
+     the row: a row object is also what the serializer writes, and nothing about
+     "edited this session" belongs in a month file's model.
+
+     Counted by src/tx-ledger.js unsavedCount, which only believes a row that is
+     still on a file that is still dirty — so a save, a reload (new row objects)
+     and a delete all take their rows out of the count without anyone having to
+     remember to. The page clears a file's entries when it writes that file.
+
+     The count is published as `data-unsaved` on the page's own Save, for the
+     dock to read (controller.js syncDock), and only while the phone layout is
+     on: no other page, and no desktop, ever has the attribute. */
+  const editedRows = new Set();
+  const removedByFile = new Map();
+  function syncUnsaved() {
+    const save = $('#txSave');
+    if (!save || typeof save.setAttribute !== 'function') return;
+    const n = phoneLayout() ? unsavedCount(Object.values(S.txFiles || {}), editedRows, removedByFile) : 0;
+    if (n) { if (save.getAttribute('data-unsaved') !== String(n)) save.setAttribute('data-unsaved', String(n)); }
+    else if (save.hasAttribute('data-unsaved')) save.removeAttribute('data-unsaved');
+  }
+  /* The one door for "this row changed and Save has something to do". */
+  function touch(item) {
+    editedRows.add(item._row);
+    item._file.dirty = true;
+    $('#txSave').disabled = false;
+    syncUnsaved();
+  }
+  /* Rows taken out of a file (delete, un-split), for the same count. */
+  function noteRemoved(f, n) {
+    removedByFile.set(f, (removedByFile.get(f) || 0) + n);
+    syncUnsaved();
+  }
+
+  /* ------------------------------ phone layout -------------------------------
+     On a phone the table is not drawn at all: the day ledger (views/tx-phone.js)
+     is, in #txLedger beside it. "A phone" is phoneLayout() (chart.js) — the same
+     two tests the stacked-card CSS is gated on (`@media (max-width: 600px)`,
+     and `body.is-phone` for a phone on its side) — read at render time, and
+     again when the 600px line is crossed. The result is kept as the `tx-phone`
+     class on the plugin root, which every phone rule for this page hangs from,
+     so the stylesheet and this file cannot disagree about which layout is up:
+     there is no window in which the CSS shows an empty ledger because it
+     answered the media query a frame before the render did. */
+  let ledgerOn = false;
+  function syncPhone() {
+    ledgerOn = phoneLayout();
+    if (root && root.classList) root.classList.toggle('tx-phone', ledgerOn);
+    return ledgerOn;
+  }
+  /* Where the rows are, for the focus restore after a rebuild (dom.js refocus).
+     The ledger's rows are one button each (`row:i`); the table's Split, Copy,
+     Delete and Excluded controls (`split:i`, `copy:i`, `del:i`, `excl:i`) have no
+     row of their own to land on there, and the row at the same position is the
+     answer they were all after. */
+  const listRoot = () => (ledgerOn ? $('#txLedger') : $('#txTable'));
+  const focusKey = k => (ledgerOn && typeof k === 'string' ? k.replace(/^(?:split|copy|del|excl):/, 'row:') : k);
+  const refocusList = keys => refocus(listRoot(), [].concat(keys).map(focusKey));
 
   /* After any dialog that was opened over this load's rows: true (and said)
      when the state was replaced while it was open — another book opened, or
@@ -615,14 +703,14 @@ module.exports = function registerTransactions(ctx) {
        the page has settled; when the bar is still there (the confirmation was
        declined) the dialog has already handed focus back to this button and
        refocus leaves it alone. */
-    undo.addEventListener('click', async () => { await ctx.undoImport(); refocus($('#txTable'), afterBar()); });
+    undo.addEventListener('click', async () => { await ctx.undoImport(); refocusList(afterBar()); });
     const hide = el('button', { type: 'button', class: 'tx-undo-x',
       'aria-label': i18n.t('tx.undo.dismiss') }, '✕');
     /* Dismiss drops the receipt rather than only hiding the bar. Keeping it
        alive behind a closed banner would leave an undo that is still armed and
        no longer visible — and the next thing the reader does on this page is
        edit the rows it would silently take back. */
-    hide.addEventListener('click', () => { S.lastImport = null; renderUndoBar(); refocus($('#txTable'), afterBar()); });
+    hide.addEventListener('click', () => { S.lastImport = null; renderUndoBar(); refocusList(afterBar()); });
     bar.append(el('div', { class: 'tx-undo-acts' }, undo, hide));
   }
 
@@ -649,11 +737,138 @@ module.exports = function registerTransactions(ctx) {
     say('#txScopeSay', lines.join(' '));
     if (!any) return;
     const show = el('button', { type: 'button', class: 'tx-undo-btn' }, i18n.t('tx.outside.show'));
-    show.addEventListener('click', () => { inBudgetFor = null; renderTransactions(); refocus($('#txTable'), afterBar()); });
+    show.addEventListener('click', () => { inBudgetFor = null; renderTransactions(); refocusList(afterBar()); });
     note.append(
       el('div', { class: 'tx-undo-txt' }, lines.map(line => el('div', {}, line))),
       el('div', { class: 'tx-undo-acts' }, show));
   }
+
+  /* ---------------- one row's controls, shared by both layouts ---------------
+     The table's cells and the phone ledger's row sheet (views/tx-phone.js) are
+     the same edits, so they are the same code: each builder below is what the
+     table row's cell used to build inline, lifted out unchanged and handed the
+     `mark` of whichever layout is asking. `mark` is the one place an edit
+     becomes "the file is dirty and Save is live" (touch); the phone passes a
+     mark that also redraws the ledger behind its sheet.
+
+     The category control and its subcategory dropdown are one unit, because the
+     category's change handler redraws the dropdown. `makeSelect` is the control
+     itself — the table's deferred button, or (in the sheet, where there is one
+     row and no 100-select cost to defer) the lazy <select> — and `env` is the
+     per-render facts they read (usesSubs, inUse, listedBy). Returns the control
+     and `drawSub(host)`, which puts the subcategory dropdown (or nothing) in
+     `host`, the element the category control sits in, and again after a
+     change. */
+  function categoryControl(item, env, mark, makeSelect) {
+    const r = item._row;
+    // Captured once per render, before any edit — the on-disk category this
+    // row arrived with. Deliberately NOT re-read from r.cat inside the
+    // onchange below, where it would already hold whatever the FIRST edit
+    // in this session wrote, making a second edit to the same row look
+    // "already categorised" and wrongly exempt it from the empty-only rule
+    // just below.
+    const origCat = r.cat;
+    /* ADR-0010 — the subcategory dropdown shares the category's cell, on its
+       own line under the category control, and exists only for a row whose
+       category has subcategories (listed, or carried by a row). Redrawn when
+       the category changes: the old one belongs to the old category, and the
+       new category brings its own names. In a book that uses none this never
+       runs, and the cell holds the category control alone. */
+    let host = null, subHost = null;
+    const drawSub = at => {
+      if (at) host = at;
+      if (subHost) { subHost.remove(); subHost = null; }
+      if (!env.usesSubs || !host || !r.cat || typeof deferredSubSelect !== 'function') return;
+      if (!offeredNames(env.listedBy.get(r.cat), env.inUse.get(r.cat)).length) return;
+      const catName = r.cat;
+      subHost = deferredSubSelect(catName, r.subcategory || '', () => subcategoryNamesFor(catName), v => {
+        setRowCategory(r, r.cat, v);
+        /* A split part never teaches (see the category control below). */
+        if (!isSplitPart(r)) { if (v) pendingSubs.set(r.desc, { cat: r.cat, sub: v }); else pendingSubs.delete(r.desc); }
+        mark();
+      }, i18n.t('tx.aria.subcategory', { date: r.date, desc: r.desc }));
+      host.append(subHost);
+    };
+    const select = makeSelect(r.cat, v => {
+        /* One door for a row's category (subcategories.js setRowCategory): a
+           subcategory belongs to one category, so any change clears it. */
+        setRowCategory(r, v);
+        /* Learning is scoped to rows that arrived UNCATEGORISED, not every
+           edit. This page is where a reader CORRECTS a category — often a
+           rule's own mistake — and until now every correction here silently
+           rewrote the global rule too, with no confirmation and (see
+           categories.js's learnRules) no way back short of hand-editing
+           Data/Categorisation Rules.csv. The import review only ever offers
+           to learn behind its own visible, labelled checkbox (#impRemember);
+           a page whose whole purpose is fixing mistakes should not be
+           quieter about teaching them than the page that only ever adds new
+           ones. First-time categorisation (origCat was empty) still teaches
+           the auto-categoriser, same as it always has — that half of this
+           was never the problem.
+
+           A split PART is neither: it never teaches and never asks
+           (tx-role.js isSplitPart). It is the reader's own slice of one bank
+           line, and every part of that line shares its description with a
+           different category, so a part left at "— none —" in the split
+           dialog and categorised here became a rule for the whole merchant
+           on Save — the thing splitTransaction's own note says must not
+           happen — and changing a part's category offered to refile every
+           future import of that merchant to one slice's category (2026-10-07
+           audit, carry-overs). pendingLearns is left exactly as it was:
+           it is keyed by description, and an ordinary row of the same
+           merchant may have a first pick waiting in it. */
+        if (isSplitPart(r)) {
+          // a part teaches nothing and asks nothing
+        } else if (v && !origCat) {
+          pendingSubs.delete(r.desc);   // the label, if one was picked, belonged to the old category
+          pendingLearns.set(r.desc, v);
+        } else {
+          pendingLearns.delete(r.desc);
+          pendingSubs.delete(r.desc);
+          // A correction, not a first pick — offer to fix the RULE behind
+          // it too, rather than teach a second, shadow one. See
+          // offerRuleCorrection above.
+          if (v && origCat && v !== origCat) offerRuleCorrection(r.desc, v);
+        }
+        mark();
+        drawSub();
+      }, i18n.t('tx.aria.category', { date: r.date, desc: r.desc }));
+    return { select, drawSub };
+  }
+
+  /* The Note field. `style` is the table's inline width; the sheet passes none
+     and sizes it in CSS. */
+  function noteInput(item, mark, style) {
+    const r = item._row;
+    return el('input', { type: 'text', class: 'form-control form-control-sm', value: r.note, ...(style ? { style } : {}),
+      'aria-label': i18n.t('tx.aria.note', { date: r.date, desc: r.desc }),
+      onchange: e => { r.note = e.target.value; mark(); } });
+  }
+
+  /* "Show more", for both layouts: the button, with the doubling step and the
+     focus landing it always had. `revealedFrom` is how many rows are on screen,
+     so the landing is the first row the press reveals. */
+  function showMoreButton(revealedFrom, total, cls) {
+    const remaining = total - revealedFrom;
+    /* Each press doubles what is on screen (100, 200, 400 …) so 5,000 rows
+       is six presses, not fifty full re-renders. The label names that step. */
+    const step = Math.max(PAGE, shown);
+    /* "Show 55 more of 55 remaining" says the same number twice. When what is
+       left fits in one page the button takes all of it, so it says that;
+       otherwise it still names the page and the pile. */
+    const more = el('button', { class: `btn-ghost${cls ? ' ' + cls : ''}`, style: 'width:100%;padding:0.6rem', 'data-focus-key': 'more' },
+      remaining <= step
+        ? i18n.t('tx.showRest', { remaining, count: remaining })
+        : i18n.t('tx.showMore', { n: step, remaining, count: remaining }));
+    /* The press rebuilds the table, this button included, and focus fell to
+       <body>: a keyboard reader paging through a long month was returned to
+       the top of the page after every hundred rows. They land on the first
+       row the press revealed — the next thing to read — and on the button
+       itself if somehow nothing new arrived. */
+    more.addEventListener('click', () => { shown += step; renderTransactions(); refocusList([`row:${revealedFrom}`, 'more']); });
+    return more;
+  }
+
 
   function renderTransactions() {
     renderUndoBar();
@@ -697,7 +912,35 @@ module.exports = function registerTransactions(ctx) {
       ? i18n.t('tx.count.window', { shown: visible.length, total, count: total })
       : i18n.t('tx.count.all', { count: total });
     list = visible;
+    /* The colour dot before a category name (statement type, Oct 2026). The
+       colour is the category file's own, the one the donut already draws, and
+       it travels as a CSS custom property on the category CELL, never on a
+       figure's node. The value is user-writable front matter, so only a plain
+       hex is let into a style attribute: anything else (a stray ";" or a
+       url()) would otherwise write extra declarations. A category with no file,
+       or no usable colour, simply gets no dot.
+
+       Read before the layouts part ways, because the phone ledger draws the same
+       dot (views/tx-phone.js) from the same map. */
+    const listedBy = new Map((S.categories || []).map(c => [c.name, c.subcategories || []]));
+    const catDots = new Map();
+    for (const c of S.categories || []) if (c && c.name && DOT_HEX.test(String(c.color || ''))) catDots.set(c.name, c.color);
+    const env = { usesSubs, inUse, listedBy, catDots };
     const t = $('#txTable'); t.empty();
+    const phone = syncPhone();
+    const ledger = $('#txLedger');
+    if (phone) {
+      /* The table stays empty (emptied above); the day ledger is drawn instead.
+         It is given ALL the filtered rows as well as the window, because a day
+         header's net is the day's, and the last day on screen may have more rows
+         past the window. */
+      phoneUi.render({ list, filtered, total, env, more: total > list.length ? showMoreButton(list.length, total, 'txm-more') : null });
+      syncUnsaved();
+      return;
+    }
+    phoneUi.closeAll();
+    if (ledger) ledger.empty();
+    syncUnsaved();
     t.append(el('thead', {}, el('tr', {},
       el('th', { scope: 'col' }, i18n.t('tx.col.date')), el('th', { scope: 'col' }, i18n.t('tx.col.desc')), el('th', { scope: 'col' }, i18n.t('tx.col.account')),
       el('th', { scope: 'col' }, i18n.t('tx.col.category')), el('th', { scope: 'col', class: 'num' }, i18n.t('tx.col.amount')),
@@ -723,55 +966,20 @@ module.exports = function registerTransactions(ctx) {
          and the show-more row — would have to be kept in step with it. */
       el('th', { scope: 'col' }, el('span', { class: 'sr-only' }, i18n.t('tx.col.actions'))))));
     const body = el('tbody', {});
-    /* The colour dot before a category name (statement type, Oct 2026). The
-       colour is the category file's own, the one the donut already draws, and
-       it travels as a CSS custom property on the category CELL, never on a
-       figure's node. The value is user-writable front matter, so only a plain
-       hex is let into a style attribute: anything else (a stray ";" or a
-       url()) would otherwise write extra declarations. A category with no file,
-       or no usable colour, simply gets no dot. */
-    const listedBy = new Map((S.categories || []).map(c => [c.name, c.subcategories || []]));
-    const catDots = new Map();
-    for (const c of S.categories || []) if (c && c.name && DOT_HEX.test(String(c.color || ''))) catDots.set(c.name, c.color);
     /* `i` is the row's position in what is on screen, and the focus keys
        below are built from it (dom.js refocus). Position, not identity, on
        purpose: after a delete the row that takes index i is the one the
        reader should be on next, and a transaction has no id to key by anyway. */
     for (const [i, item] of list.entries()) {
       const r = item._row;
-      const mark = () => { item._file.dirty = true; $('#txSave').disabled = false; };
-      // Captured once per render, before any edit — the on-disk category this
-      // row arrived with. Deliberately NOT re-read from r.cat inside the
-      // onchange below, where it would already hold whatever the FIRST edit
-      // in this session wrote, making a second edit to the same row look
-      // "already categorised" and wrongly exempt it from the empty-only rule
-      // just below.
-      const origCat = r.cat;
+      const mark = () => touch(item);
       /* The row itself is keyed, as the landing for "Show more". Not the
          category control, the first thing in it a reader could Tab to:
          deferredCatSelect swaps to a real <select> and opens its picker the
          moment it takes focus (categories.js), so landing there would open a
          category list nobody asked for. */
-      /* ADR-0010 — the subcategory dropdown shares the category's cell, on its
-         own line under the category control, and exists only for a row whose
-         category has subcategories (listed, or carried by a row). Redrawn when
-         the category changes: the old one belongs to the old category, and the
-         new category brings its own names. In a book that uses none this never
-         runs, and the cell holds the category control alone. */
-      let catTd = null, subHost = null;
-      const drawSub = () => {
-        if (subHost) { subHost.remove(); subHost = null; }
-        if (!usesSubs || !catTd || !r.cat || typeof deferredSubSelect !== 'function') return;
-        if (!offeredNames(listedBy.get(r.cat), inUse.get(r.cat)).length) return;
-        const catName = r.cat;
-        subHost = deferredSubSelect(catName, r.subcategory || '', () => subcategoryNamesFor(catName), v => {
-          setRowCategory(r, r.cat, v);
-          /* A split part never teaches (see the category control below). */
-          if (!isSplitPart(r)) { if (v) pendingSubs.set(r.desc, { cat: r.cat, sub: v }); else pendingSubs.delete(r.desc); }
-          mark();
-        }, i18n.t('tx.aria.subcategory', { date: r.date, desc: r.desc }));
-        catTd.append(subHost);
-      };
+      const cat = categoryControl(item, env, mark, deferredCatSelect);
+      let catTd = null;
       body.append(el('tr', { 'data-focus-key': `row:${i}` },
         el('td', { class: 'text-muted' }, r.date),
         el('td', {}, r.desc),
@@ -779,50 +987,7 @@ module.exports = function registerTransactions(ctx) {
         // deferredCatSelect: a button until first use. See categories.js — at a
         // full page of rows this is the difference between 0 and 100 native
         // selects, and a select is the priciest control in a mobile WebView.
-        catTd = el('td', catDots.has(r.cat) ? { 'data-dot': '', style: `--cat-dot:${catDots.get(r.cat)}` } : {}, deferredCatSelect(r.cat, v => {
-          /* One door for a row's category (subcategories.js setRowCategory): a
-             subcategory belongs to one category, so any change clears it. */
-          setRowCategory(r, v);
-          /* Learning is scoped to rows that arrived UNCATEGORISED, not every
-             edit. This page is where a reader CORRECTS a category — often a
-             rule's own mistake — and until now every correction here silently
-             rewrote the global rule too, with no confirmation and (see
-             categories.js's learnRules) no way back short of hand-editing
-             Data/Categorisation Rules.csv. The import review only ever offers
-             to learn behind its own visible, labelled checkbox (#impRemember);
-             a page whose whole purpose is fixing mistakes should not be
-             quieter about teaching them than the page that only ever adds new
-             ones. First-time categorisation (origCat was empty) still teaches
-             the auto-categoriser, same as it always has — that half of this
-             was never the problem.
-
-             A split PART is neither: it never teaches and never asks
-             (tx-role.js isSplitPart). It is the reader's own slice of one bank
-             line, and every part of that line shares its description with a
-             different category, so a part left at "— none —" in the split
-             dialog and categorised here became a rule for the whole merchant
-             on Save — the thing splitTransaction's own note says must not
-             happen — and changing a part's category offered to refile every
-             future import of that merchant to one slice's category (2026-10-07
-             audit, carry-overs). pendingLearns is left exactly as it was:
-             it is keyed by description, and an ordinary row of the same
-             merchant may have a first pick waiting in it. */
-          if (isSplitPart(r)) {
-            // a part teaches nothing and asks nothing
-          } else if (v && !origCat) {
-            pendingSubs.delete(r.desc);   // the label, if one was picked, belonged to the old category
-            pendingLearns.set(r.desc, v);
-          } else {
-            pendingLearns.delete(r.desc);
-            pendingSubs.delete(r.desc);
-            // A correction, not a first pick — offer to fix the RULE behind
-            // it too, rather than teach a second, shadow one. See
-            // offerRuleCorrection above.
-            if (v && origCat && v !== origCat) offerRuleCorrection(r.desc, v);
-          }
-          mark();
-          drawSub();
-        }, i18n.t('tx.aria.category', { date: r.date, desc: r.desc }))),
+        catTd = el('td', catDots.has(r.cat) ? { 'data-dot': '', style: `--cat-dot:${catDots.get(r.cat)}` } : {}, cat.select),
         /* Weight and colour are the statement stylesheet's
            (src/statement/transactions.css): spending sits at 500 in the text
            colour, income is green. No inline weight here, because an inline
@@ -831,36 +996,16 @@ module.exports = function registerTransactions(ctx) {
            class: the figures harness addresses this cell as td.num[4]. */
         amountCell(item),
         el('td', {}, excludedCell(item, mark, i)),
-        el('td', {}, el('input', { type: 'text', class: 'form-control form-control-sm', value: r.note, style: 'width:130px',
-          'aria-label': i18n.t('tx.aria.note', { date: r.date, desc: r.desc }),
-          onchange: e => { r.note = e.target.value; mark(); } })),
+        el('td', {}, noteInput(item, mark, 'width:130px')),
         /* Split first, as it always was; Copy between it and Delete, which stays
            last (its rose hover is `:last-child`). A split parent has no Copy, so
            its cell is the two it always held. */
         el('td', {}, ...[splitButton(item, i), copyButton(item, i), deleteButton(item, i)].filter(Boolean))));
-      drawSub();
+      cat.drawSub(catTd);
     }
     if (!list.length) body.append(el('tr', {}, el('td', { colspan: '8', class: 'text-muted' }, i18n.t('tx.none'))));
     if (total > list.length) {
-      const remaining = total - list.length;
-      /* Each press doubles what is on screen (100, 200, 400 …) so 5,000 rows
-         is six presses, not fifty full re-renders. The label names that step. */
-      const step = Math.max(PAGE, shown);
-      /* "Show 55 more of 55 remaining" says the same number twice. When what is
-         left fits in one page the button takes all of it, so it says that;
-         otherwise it still names the page and the pile. */
-      const more = el('button', { class: 'btn-ghost', style: 'width:100%;padding:0.6rem', 'data-focus-key': 'more' },
-        remaining <= step
-          ? i18n.t('tx.showRest', { remaining, count: remaining })
-          : i18n.t('tx.showMore', { n: step, remaining, count: remaining }));
-      /* The press rebuilds the table, this button included, and focus fell to
-         <body>: a keyboard reader paging through a long month was returned to
-         the top of the page after every hundred rows. They land on the first
-         row the press revealed — the next thing to read — and on the button
-         itself if somehow nothing new arrived. */
-      const revealedFrom = list.length;
-      more.addEventListener('click', () => { shown += step; renderTransactions(); refocus(t, [`row:${revealedFrom}`, 'more']); });
-      body.append(el('tr', {}, el('td', { colspan: '8', style: 'padding:0' }, more)));
+      body.append(el('tr', {}, el('td', { colspan: '8', style: 'padding:0' }, showMoreButton(list.length, total))));
     }
     t.append(body);
     /* Phone width stacks each row into a card: keep the column names and the
@@ -887,14 +1032,19 @@ module.exports = function registerTransactions(ctx) {
      description, category, subcategory, amount, direction and note; not
      excluded; not a split). A split PARENT is not offered the button at all.
      The button sits between Split and Delete in the actions cell. */
-  function copyButton(item, i) {
+  /* The three row actions take an optional `opts` for the phone sheet
+     (views/tx-phone.js): `text` makes it a labelled button, `cls` replaces the
+     icon-button class, and `before` runs first — the sheet closes itself ahead
+     of the confirmation dialog the action opens. With none, they are the
+     icon-only buttons the table has always had. */
+  function copyButton(item, i, opts = {}) {
     const r = item._row;
     if (!canCopyRow(r)) return null;
     const b = el('button', {
-      type: 'button', class: 'btn-ghost btn-ghost-sm', 'data-focus-key': `copy:${i}`,
+      type: 'button', class: opts.cls || 'btn-ghost btn-ghost-sm', 'data-focus-key': `copy:${i}`,
       'aria-label': i18n.t('tx.aria.copy', { date: r.date, desc: r.desc }), title: i18n.t('tx.title.copy'),
-    }, icoEl(['copy', 'files']));
-    b.addEventListener('click', () => copyTransaction(item));
+    }, icoEl(['copy', 'files']), ...(opts.text ? [opts.text] : []));
+    b.addEventListener('click', () => { if (opts.before) opts.before(); copyTransaction(item); });
     return b;
   }
 
@@ -919,7 +1069,7 @@ module.exports = function registerTransactions(ctx) {
        afterwards means it returned before opening (no account to file under):
        a copy nobody saw must not fill the next ordinary Add. */
     if (addDraft === draft) addDraft = null;
-    refocus($('#txTable'), [$('#txAdd')]);
+    refocusList([$('#txAdd')]);
   }
 
   /* ------------------------------- splitting -------------------------------
@@ -939,13 +1089,13 @@ module.exports = function registerTransactions(ctx) {
          parts and silently double-count it. Keeping the parent keeps the key.
        • It is reversible by hand in the markdown: untick Excluded, delete the
          parts. Nothing about the split is a one-way door. */
-  function splitButton(item, i) {
+  function splitButton(item, i, opts = {}) {
     const r = item._row;
     const b = el('button', {
-      type: 'button', class: 'btn-ghost btn-ghost-sm', 'data-focus-key': `split:${i}`,
+      type: 'button', class: opts.cls || 'btn-ghost btn-ghost-sm', 'data-focus-key': `split:${i}`,
       'aria-label': i18n.t('tx.aria.split', { date: r.date, desc: r.desc }), title: i18n.t('tx.title.split'),
-    }, icoEl(['split', 'git-fork', 'scissors']));
-    b.addEventListener('click', () => splitTransaction(item, i));
+    }, icoEl(['split', 'git-fork', 'scissors']), ...(opts.text ? [opts.text] : []));
+    b.addEventListener('click', () => { if (opts.before) opts.before(); splitTransaction(item, i); });
     return b;
   }
 
@@ -1004,6 +1154,9 @@ module.exports = function registerTransactions(ctx) {
     else f.rows.splice(at + 1, 0, ...rows);
     item._file.dirty = true;
     $('#txSave').disabled = false;
+    editedRows.add(r);
+    for (const p of rows) editedRows.add(p);
+    syncUnsaved();
     /* Deliberately NOT fed to pendingLearns: the parts share one description
        with different categories, so learning from them would teach the
        auto-categoriser a rule that contradicts itself on every import. */
@@ -1011,7 +1164,7 @@ module.exports = function registerTransactions(ctx) {
     // The parent stays where it was, now followed by its parts: back on its
     // own split button, which the dialog returned focus to before the rebuild
     // destroyed it.
-    refocus($('#txTable'), `split:${i}`);
+    refocusList(`split:${i}`);
     // The split MODAL itself (src/modal.js — not an owner file here) does not
     // gate on every part having a category, only on the remainder being zero
     // and every part being positive: a 60/40 split can be committed with the
@@ -1080,6 +1233,28 @@ module.exports = function registerTransactions(ctx) {
         'data-focus-key': `excl:${i}`,
         ...(r.excluded ? { checked: '' } : {}), onchange: e => { r.excluded = e.target.checked; mark(); } }));
     }
+    const chip = splitChipInfo(item);
+    const counted = chip.counted;
+    const label = chip.label;
+    /* A real <button>, so it is in the tab order and takes the focus ring for
+       free. caveat-chip-btn rather than a class of its own: it is dom.js's own
+       pill button, already legible in both themes with a :focus-visible
+       outline, and the palette is sealed — a new chip style would mean moving
+       scripts/presets.cjs and src/styles.css together for an affordance that
+       already exists. */
+    const b = el('button', { type: 'button', class: 'caveat-chip-btn', 'data-focus-key': `excl:${i}`,
+      'aria-label': i18n.t(counted ? 'tx.aria.splitChipTwice' : 'tx.aria.splitChip', { desc: r.desc, date: r.date }) }, label);
+    b.addEventListener('click', () => (counted ? reexcludeSplitParent(item, i) : unsplitTransaction(item, i)));
+    return b;
+  }
+
+  /* What a split PARENT's chip says, and whether it is warning of something
+     (its parts stopped adding up, its tick is gone so it counts twice, or its
+     parts cannot be found). The chip in the table cell and the phone ledger's
+     "Split" tag both read this, so they cannot disagree. The reasoning for each
+     clause is the note that follows. */
+  function splitChipInfo(item) {
+    const r = item._row;
     const parts = splitPartsOf(item._file.rows, r);
     const gap = splitShortfall(r, parts);
     /* The shortfall stated as a MAGNITUDE. It is money the parts stopped
@@ -1128,16 +1303,7 @@ module.exports = function registerTransactions(ctx) {
       : i18n.t('tx.split.chip', { count: parts.length })
         + (counted ? ' · ' + i18n.t('tx.split.chipTwice') : '')
         + (gap ? ' · ' + i18n.t(over ? 'tx.split.chipOver' : 'tx.split.chipGap', { amount: rowMoney(Math.abs(gap), item) }) : '');
-    /* A real <button>, so it is in the tab order and takes the focus ring for
-       free. caveat-chip-btn rather than a class of its own: it is dom.js's own
-       pill button, already legible in both themes with a :focus-visible
-       outline, and the palette is sealed — a new chip style would mean moving
-       scripts/presets.cjs and src/styles.css together for an affordance that
-       already exists. */
-    const b = el('button', { type: 'button', class: 'caveat-chip-btn', 'data-focus-key': `excl:${i}`,
-      'aria-label': i18n.t(counted ? 'tx.aria.splitChipTwice' : 'tx.aria.splitChip', { desc: r.desc, date: r.date }) }, label);
-    b.addEventListener('click', () => (counted ? reexcludeSplitParent(item, i) : unsplitTransaction(item, i)));
-    return b;
+    return { label, counted, warn: counted || !!gap || !parts.length };
   }
 
   /* Put the Excluded tick back on a split parent that lost it — one confirm,
@@ -1161,9 +1327,11 @@ module.exports = function registerTransactions(ctx) {
     r.excluded = true;
     f.dirty = true;
     $('#txSave').disabled = false;
+    editedRows.add(r);
+    syncUnsaved();
     renderTransactions();
     // The chip pressed is redrawn in the same cell, now the plain "split into N".
-    refocus($('#txTable'), `excl:${i}`);
+    refocusList(`excl:${i}`);
   }
 
   /* Two refusals before the dialog, both because un-excluding the parent is
@@ -1249,9 +1417,11 @@ module.exports = function registerTransactions(ctx) {
        fix it would be a wrong act. */
     f.dirty = true;
     $('#txSave').disabled = false;
+    editedRows.add(r);
+    noteRemoved(f, parts.length);
     renderTransactions();
     // The chip that was pressed is gone; the ordinary checkbox is in its cell.
-    refocus($('#txTable'), `excl:${i}`);
+    refocusList(`excl:${i}`);
   }
 
   /* ------------------------------- deleting --------------------------------
@@ -1284,13 +1454,13 @@ module.exports = function registerTransactions(ctx) {
          see supersededBySplit in tx-role.js, which requires BOTH columns. The
          way back is the one that module documents: untick Excluded on the
          original. */
-  function deleteButton(item, i) {
+  function deleteButton(item, i, opts = {}) {
     const r = item._row;
     const b = el('button', {
-      type: 'button', class: 'btn-ghost btn-ghost-sm', 'data-focus-key': `del:${i}`,
+      type: 'button', class: opts.cls || 'btn-ghost btn-ghost-sm', 'data-focus-key': `del:${i}`,
       'aria-label': i18n.t('tx.aria.delete', { date: r.date, desc: r.desc }), title: i18n.t('tx.title.delete'),
-    }, icoEl(['trash-2', 'trash']));
-    b.addEventListener('click', () => deleteTransaction(item, i));
+    }, icoEl(['trash-2', 'trash']), ...(opts.text ? [opts.text] : []));
+    b.addEventListener('click', () => { if (opts.before) opts.before(); deleteTransaction(item, i); });
     return b;
   }
 
@@ -1339,13 +1509,14 @@ module.exports = function registerTransactions(ctx) {
     f.rows = f.rows.filter(x => !doomed.has(x));
     f.dirty = true;
     $('#txSave').disabled = false;
+    noteRemoved(f, doomed.size);
     renderTransactions();
     /* The row that moved up into this one's place, so deleting three in a row
        is three presses of the same key. Else the row above (this was the last
        one on screen), else "Show more", else the Add button — an emptied table
        still leaves the reader somewhere. A split parent takes its parts with
        it, and index i is then the row after them, which is the same answer. */
-    refocus($('#txTable'), [`del:${i}`, `del:${i - 1}`, 'more', $('#txAdd')]);
+    refocusList([`del:${i}`, `del:${i - 1}`, 'more', $('#txAdd')]);
     toast(i18n.t('tx.deleted', { count: doomed.size }));
   }
 
@@ -1442,8 +1613,10 @@ module.exports = function registerTransactions(ctx) {
          subcategory; one that already had this category keeps it. */
       setRowCategory(item._row, cat);
       item._file.dirty = true;
+      editedRows.add(item._row);
     }
     $('#txSave').disabled = false;
+    syncUnsaved();
     renderTransactions();
     toast(i18n.t('tx.bulkCat.done', { count: targets.length }));
   }
@@ -2041,8 +2214,15 @@ module.exports = function registerTransactions(ctx) {
         if (!f.dirty) continue;
         await op.writeFile(txFileRel(f.label, f.month), serializeTxFile(f));
         f.dirty = false; n++;
+        /* Written: its edits are on disk, so they are no longer waiting. */
+        for (const r of f.rows) editedRows.delete(r);
+        removedByFile.delete(f);
       }
     } catch (err) {
+      syncUnsaved();
+      /* Files already written are no longer waiting: the phone ledger's edited
+         marks come off their rows (a table has none to clear). */
+      if (phoneLayout()) renderTransactions();
       // n===0 is the likeliest failure — a dirty batch saves in file order, so
       // the earliest file is the one most likely to still be locked or
       // mid-sync — and it gets its own key rather than saveMany's count:0
@@ -2110,6 +2290,12 @@ module.exports = function registerTransactions(ctx) {
       pendingSubs.clear();
     }
     clearSaveButton();
+    syncUnsaved();
+    /* The ledger draws `is-edited` (the 3px edge and its sr-only text) from
+       editedRows when it renders, and nothing else redraws it: without this the
+       rows kept saying "unsaved" after the save that wrote them. The table has no
+       such mark, so only the phone layout redraws. */
+    if (phoneLayout()) renderTransactions();
     toast(i18n.t('tx.saved', { count: n })
       + (learned ? i18n.t('tx.savedLearned', { count: learned }) : '')
       + (updated ? i18n.t('tx.savedRuleUpdated', { count: updated }) : '')
@@ -2293,6 +2479,17 @@ module.exports = function registerTransactions(ctx) {
      ever exercised it through ctx, so it never earned a place here. Checked
      against the flat namespace before publishing — ctx.provide throws at mount
      on a collision, so a name only fails on the device. */
+  /* The phone layout (views/tx-phone.js). Built here, after every function it
+     is handed is defined; it is used only at render time. */
+  const phoneUi = createTxPhone(ctx, {
+    amountParts, splitChipInfo, categoryControl, noteInput, excludedCell, splitButton, copyButton, deleteButton,
+    touch, unreadableWhy, rowFlow, lazyCatSelect, syncPhone,
+    rerender: () => renderTransactions(),
+    isEdited: r => editedRows.has(r),
+    bulkCatButton: () => bulkCatBtn,
+  });
+  phoneUi.wire();
+
   ctx.provide({ renderTransactions, serializeTxFile, saveTransactions, addTransaction, splitTransaction,
     copyTransaction, deleteTransaction, deleteFilteredTransactions, categoriseFilteredTransactions,
     exportTransactions, syncOptions, filteredRows, setTxInBudgetOnly, ruleReach });
