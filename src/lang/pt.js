@@ -1956,6 +1956,7 @@ module.exports = {
   'load.unreadable.why.missing': "em falta",
   'load.unreadable.why.frontmatter': "o bloco inicial --- está danificado",
   'load.unreadable.why.table': "sem tabela legível",
+  'load.unreadable.why.name': "não tem nome de mês, por isso as suas linhas ficam de fora — talvez uma cópia de conflito de sincronização",
   'load.unreadable.why.other': "não pôde ser lido",
   'load.unreadable.tail': "O que contêm é tratado como vazio ou como definições predefinidas, por isso todos os valores abaixo assumem isso.",
   'load.misfiled.head': {

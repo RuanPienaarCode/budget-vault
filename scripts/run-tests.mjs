@@ -26,12 +26,16 @@
    so a stop now says how many suites it did not reach. */
 
 import { readdirSync, readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dir = join(root, 'tests');
+/* RUN_TESTS_DIR points the runner at another folder of *.test.cjs files — how
+   the runner itself is proved on a handful of fake suites without running the
+   real ones. Unset, it is tests/ as always. */
+const dir = process.env.RUN_TESTS_DIR || join(root, 'tests');
 const files = readdirSync(dir).filter(f => f.endsWith('.test.cjs')).sort();
 
 if (!files.length) {
@@ -143,15 +147,60 @@ function resultLine(stdout) {
 }
 
 /* A suite stuck on a live handle (an interval, an open socket) never exits and
-   would hold the build forever; the slowest suite today takes about 13 s, so
-   three minutes is generous on a slow CI image and still ends a hang. */
+   would hold the build forever; the slowest suite takes a few seconds on its
+   own (more under load, since suites now run several at once), so three
+   minutes is generous on a slow CI image and still ends a hang. */
 const SUITE_TIMEOUT_MS = Number(process.env.RUN_TESTS_TIMEOUT_MS) || 180000;
+
+/* SUITES RUN SEVERAL AT ONCE (4 Dec 2026), REPORTED AS IF ONE AT A TIME.
+
+   618 suites strictly in series took minutes for no reason: they are
+   independent bare-node scripts. Up to JOBS (min(8, cores - 1), at least 1;
+   RUN_TESTS_JOBS overrides) run together, but the reporting contract is the
+   old one exactly: results are PRINTED in sorted order, each suite's output
+   in one block, and the first failure in SORTED order is the one reported,
+   last on the screen, followed by the "Stopped at suite X of Y" line and a
+   non-zero exit. A suite that is still running when that happens is killed
+   and counts among the ones "NOT run" — a failure never lets a later suite
+   look as if it had been looked at.
+
+   WHICH SUITES MAY SHARE THE MACHINE. A suite that builds the bundle, spawns
+   another process, or writes files can collide with a neighbour (two writing
+   one golden file, one reading main.js while another rebuilds it). The test
+   source is read, and any suite that mentions esbuild / build.sh / a child
+   process / a file write is SOLO: it runs on its own, after the shared pool
+   has drained, one at a time. Detection is by source text, on purpose
+   conservative — a false SOLO costs seconds, a false SHARED costs a flaky
+   build. */
+const JOBS = Math.max(1, Number(process.env.RUN_TESTS_JOBS)
+  || Math.min(8, (cpus().length || 1) - 1));
+const SOLO = /esbuild|build\.sh|child_process|\b(?:exec|execSync|execFile|execFileSync|spawn|spawnSync|fork)\s*\(|writeFileSync|writeFile\b|appendFile|mkdirSync|mkdtempSync|renameSync|rmSync|unlinkSync|copyFileSync|cpSync|createWriteStream/;
+const isSolo = f => { try { return SOLO.test(readFileSync(join(dir, f), 'utf8')); } catch { return true; } };
+
+/* Run one suite, resolve with what spawnSync used to give back. */
+function runSuite(f) {
+  return new Promise(resolve => {
+    const child = spawn(process.execPath, [join(dir, f)],
+      { cwd: root, env: { ...process.env, ...ENGLISH_LOCALE }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '', stderr = '', timedOut = false, done = false;
+    child.stdout.setEncoding('utf8').on('data', d => { stdout += d; });
+    child.stderr.setEncoding('utf8').on('data', d => { stderr += d; });
+    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, SUITE_TIMEOUT_MS);
+    const finish = r => { if (done) return; done = true; clearTimeout(timer); resolve({ stdout, stderr, ...r }); };
+    child.on('error', error => finish({ error, status: null }));
+    child.on('close', status => finish({ status, timedOut }));
+    runSuite.live.add(child);
+    child.on('close', () => runSuite.live.delete(child));
+  });
+}
+runSuite.live = new Set();
 
 /* Every stop goes through here, so none of them can read as a completed run:
    the suites sorted after the failing one were not started, and the count of
    them is the difference between "one thing is broken" and "one thing is
    broken that we know of". */
 function stop(index, message, code = 1) {
+  for (const c of runSuite.live) c.kill('SIGKILL');
   const notRun = files.length - index - 1;
   console.error(`\n${message}`);
   console.error(`Stopped at suite ${index + 1} of ${files.length}`
@@ -160,13 +209,37 @@ function stop(index, message, code = 1) {
   process.exit(code);
 }
 
+/* Start order: the shared pool first (sorted order within it), then the solo
+   suites one by one. Start order is free; REPORT order is sorted order. */
+const solo = files.filter(isSolo);
+const shared = files.filter(f => !solo.includes(f));
+const results = new Map();      // file -> promise of its result
+let running = 0, nextShared = 0, soloChain = null;
+function pump() {
+  while (running < JOBS && nextShared < shared.length) {
+    const f = shared[nextShared++];
+    running++;
+    results.set(f, runSuite(f).finally(() => { running--; pump(); }));
+  }
+  if (nextShared >= shared.length && running === 0 && !soloChain) {
+    soloChain = (async () => {
+      for (const f of solo) {
+        const p = runSuite(f);
+        results.get(f).resolve(p);
+        await p;
+      }
+    })();
+  }
+}
+/* Solo suites get a promise now so the reporter can await them before they run. */
+for (const f of solo) {
+  let resolve; const p = new Promise(r => { resolve = r; }); p.resolve = resolve; results.set(f, p);
+}
+pump();
+
 for (const [index, f] of files.entries()) {
-  const r = spawnSync(process.execPath, [join(dir, f)],
-    { cwd: root, encoding: 'utf8', env: { ...process.env, ...ENGLISH_LOCALE },
-      // Output is captured now, not inherited: spawnSync's 1 MB default would
-      // kill a chatty suite with ENOBUFS and report it as a failure.
-      maxBuffer: 64 * 1024 * 1024, timeout: SUITE_TIMEOUT_MS, killSignal: 'SIGKILL' });
-  if (r.error && r.error.code === 'ETIMEDOUT') {
+  const r = await results.get(f);
+  if (r.timedOut) {
     if (r.stdout) process.stdout.write(r.stdout);
     stop(index, `FAILED: tests/${f} timed out after ${SUITE_TIMEOUT_MS} ms — hung on a live handle or an unsettled await.`);
   }

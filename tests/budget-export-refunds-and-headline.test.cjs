@@ -182,7 +182,7 @@ const pdfText = bytes => readable([...Buffer.from(bytes).toString('latin1').matc
     }
 
     /* ---- the CSVs keep their columns ------------------------------------------- */
-    eq(ctx.vault._store.get(written.find(p => p.endsWith('- Budget.csv'))).split('\n')[0],
+    eq(ctx.vault._store.get(written.find(p => p.endsWith('- Budget.csv'))).replace(/^\uFEFF/, '').split('\n')[0],
       'Period,From,To,Category,Type,Currency,Budget,Actual,Remaining,Notes', 'no column was added to the Budget CSV');
 
     /* ---- D2-09: Used, by the share rule --------------------------------------- */

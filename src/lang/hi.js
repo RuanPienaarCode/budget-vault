@@ -1955,6 +1955,7 @@ module.exports = {
   'load.unreadable.why.missing': "मौजूद नहीं",
   'load.unreadable.why.frontmatter': "इसका शुरुआती --- ब्लॉक टूटा हुआ है",
   'load.unreadable.why.table': "पढ़ने लायक कोई तालिका नहीं",
+  'load.unreadable.why.name': "महीने जैसा नाम नहीं है, इसलिए इसकी पंक्तियाँ छोड़ दी गईं — शायद सिंक टकराव की प्रति",
   'load.unreadable.why.other': "पढ़ी नहीं जा सकी",
   'load.unreadable.tail': "इनमें जो है उसे खाली या डिफ़ॉल्ट सेटिंग माना जाता है, इसलिए नीचे के सभी आँकड़े यही मानकर चलते हैं।",
   'load.misfiled.head': {

@@ -178,9 +178,9 @@ function escMdText(s) {
    double-escape without a migration. */
 function parseFrontmatter(text) {
   const t = text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
-  const m = t.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const m = t.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?---/);
   const fm = {};
-  const fmLines = m ? m[1].split(/\r?\n/) : [];
+  const fmLines = m ? (m[1] || '').split(/\r?\n/) : [];
   for (let li = 0; li < fmLines.length; li++) {
     const line = fmLines[li];
     const i = line.indexOf(':');
@@ -248,7 +248,7 @@ function parseFrontmatter(text) {
      character the household wrote. An empty file stays '': there is no first
      line to glue anything to, and saveAccount's `a.body ||` fallback reads
      '' as "this account note has no body yet". */
-  return { fm, raw: m ? m[1] : '', body: m ? t.slice(m[0].length) : (t ? `\n${t}` : '') };
+  return { fm, raw: m ? (m[1] || '') : '', body: m ? t.slice(m[0].length) : (t ? `\n${t}` : '') };
 }
 /* "Is the last character an unescaped pipe?" and "split on unescaped pipes".
    Hand-rolled rather than /(?<!\\)\|/ on purpose: a lookbehind *literal* is a
@@ -312,6 +312,7 @@ function onlyTable(text, first) {
 function parseMdTable(text, first) {
   text = onlyTable(text, first);
   const rows = [];
+  let sepSeen = false;
   for (const line of text.split(/\r?\n/)) {
     const t = line.trim();
     /* Stop at the end of the FIRST table. This used to collect every `|` line
@@ -325,7 +326,10 @@ function parseMdTable(text, first) {
        Anything before the table (frontmatter, a heading, prose) is still
        skipped — the run only closes once rows have actually started. */
     if (!t.startsWith('|')) { if (rows.length) break; continue; }
-    if (/^\|[\s:|-]+\|$/.test(t)) continue;
+    /* Only the FIRST separator-shaped line, directly under the header, is the
+       separator. A later one (a hand-typed placeholder `| - | - | - |`) is an
+       ordinary row and is kept. */
+    if (rows.length <= 1 && !sepSeen && /^\|[\s:|-]+\|$/.test(t)) { if (rows.length) sepSeen = true; continue; }
     // Drop the leading pipe; drop the trailing pipe only when it's actually
     // there and unescaped — a hand-edited row with no trailing pipe must not
     // lose its final cell's last character.
@@ -585,15 +589,15 @@ function parseMdTableWithSeparator(text, first) {
   for (const line of text.split(/\r?\n/)) {
     const t = line.trim();
     if (!t.startsWith('|')) { if (rows.length) break; continue; }
-    if (/^\|[\s:|-]+\|$/.test(t)) {
+    // A separator-shaped line BEFORE any header is skipped, as it always was.
+    if (rows.length === 0 && /^\|[\s:|-]+\|$/.test(t)) continue;
+    if (rows.length === 1 && !sep && /^\|[\s:|-]+\|$/.test(t)) {
       // The first separator-shaped line right after the header is THE
-      // separator; a table with no header (rows.length === 0 here) never
-      // reaches this arm because parseMdTable's own rule doesn't either.
-      if (rows.length === 1 && !sep) {
-        let inner = t.slice(1);
-        if (endsWithBarePipe(inner)) inner = inner.slice(0, -1);
-        sep = splitBarePipes(inner).map(c => c.trim());
-      }
+      // separator. Any later one (a hand-typed placeholder `| - | - |`) is an
+      // ordinary row and falls through, so a save does not delete it.
+      let inner = t.slice(1);
+      if (endsWithBarePipe(inner)) inner = inner.slice(0, -1);
+      sep = splitBarePipes(inner).map(c => c.trim());
       continue;
     }
     let inner = t.slice(1);

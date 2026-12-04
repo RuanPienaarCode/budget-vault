@@ -572,7 +572,14 @@ module.exports = function registerLoad(ctx) {
        between monthly and interval periods keeps both sets of files, and the
        one the active period type can't address simply never gets asked for —
        nothing is deleted, so switching back finds them where they were. */
-    for (const { file: f, text } of await read(R.mdFilesUnder('Budgets').filter(f => /^\d{4}-\d{2}(-\d{2})?$/.test(f.basename)))) {
+    /* A .md under Budgets/ whose name is not a period (an iCloud conflict copy
+       such as `2026-07 2.md`) is never read, so whatever it holds is in no
+       figure. It is named on the banner (why: 'name'), never merged. */
+    const budgetMds = R.mdFilesUnder('Budgets');
+    for (const f of budgetMds) {
+      if (!/^\d{4}-\d{2}(-\d{2})?$/.test(f.basename)) unreadable.push({ rel: R.relOf(f.path), why: 'name' });
+    }
+    for (const { file: f, text } of await read(budgetMds.filter(f => /^\d{4}-\d{2}(-\d{2})?$/.test(f.basename)))) {
       const period = f.basename;
       const { raw, body } = parseFrontmatter(text);
       // ISSUE 97 — `rel` beside the frontmatter: views/budgets.js writes the
@@ -640,7 +647,11 @@ module.exports = function registerLoad(ctx) {
        seam the writers need — see txFileRel. */
     const txFiles = [];
     for (const folder of R.subfoldersUnder('Transactions')) {
-      const months = folder.children.filter(f => f instanceof TFile && f.extension === 'md' && /^\d{4}-\d{2}$/.test(f.basename));
+      const mdHere = folder.children.filter(f => f instanceof TFile && f.extension === 'md');
+      const months = mdHere.filter(f => /^\d{4}-\d{2}$/.test(f.basename));
+      // A conflict copy (`2026-07 2.md`) is not a month file: its rows are in no
+      // figure, so say so on the banner instead of skipping it silently.
+      for (const f of mdHere) if (!months.includes(f)) unreadable.push({ rel: R.relOf(f.path), why: 'name' });
       const rel = R.relOf(folder.path);
       const depth = rel.split('/').length - 1;          // Transactions/Cheque -> 1
       if (T.txFolderPaths[folder.name] !== undefined) {

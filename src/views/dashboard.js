@@ -714,9 +714,7 @@ module.exports = function registerDashboard(ctx) {
        the income that was "landing", because findRecurringCredit picks the
        largest repeating credit and a transfer between the household's own
        accounts is not income. */
-    const incomeKept = new Set(stampedAll
-      .filter(s => !dropsAnyOf(LENSES.BUDGET, s, 'foreign'))
-      .map(s => s.row._row));
+    const incomeKept = new Set();
     /* And a third, for the settle-monthly cards only: their spending this cycle
        is what gets measured against the income that clears it. Each folder is
        resolved to its account through accountForLabel (memoised as ownerOf above) — the SAME three-way
@@ -735,14 +733,18 @@ module.exports = function registerDashboard(ctx) {
        hand-built sets on this page - `rows` took every row with no veto and
        committed.js filtered split parts itself. Not ACCOUNT: that lens drops the
        parent and lost part of the card spend on the audited vault. */
-    const merchantKept = new Set(stampedAll
-      .filter(s => keeps(LENSES.MERCHANT, s))
-      .map(s => s.row._row));
+    const merchantKept = new Set();
     /* A refund on a settle card lowers what the cycle spent on it: the MERCHANT
        rows the ledger calls refunds (positive, ordinary category on file). */
-    const refundKept = new Set(stampedAll
-      .filter(s => keeps(LENSES.MERCHANT, s) && isRefund(s))
-      .map(s => s.row._row));
+    const refundKept = new Set();
+    /* One pass over the ledger for all three sets (it was three filters). */
+    for (const s of stampedAll) {
+      if (!dropsAnyOf(LENSES.BUDGET, s, 'foreign')) incomeKept.add(s.row._row);
+      if (keeps(LENSES.MERCHANT, s)) {
+        merchantKept.add(s.row._row);
+        if (isRefund(s)) refundKept.add(s.row._row);
+      }
+    }
     /* The partition only sorts lens-approved rows into their currency; which
        rows are approved is decided once, above, by the ledger. */
     for (const f of Object.values(S.txFiles)) {

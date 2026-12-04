@@ -59,7 +59,9 @@ async function mount(extra, today = '2026-07') {
   return ctx;
 }
 const ANSWER = { range: '3', includeCurrent: true, content: 'full', categories: null, includeTx: true, formats: ['pdf', 'xlsx', 'csv'], folder: 'Exports' };
-const text = (ctx, p) => ctx.vault._store.get(p);
+/* Written CSVs open with a UTF-8 BOM (D2, 4 Dec 2026); these checks are about
+   content, so the BOM is read off here and pinned in export-utf8-bom.test.cjs. */
+const text = (ctx, p) => { const t = ctx.vault._store.get(p); return typeof t === 'string' && t.charCodeAt(0) === 0xFEFF ? t.slice(1) : t; };
 
 (async () => {
   /* ---- 1–4: a full export, all three formats ---- */

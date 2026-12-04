@@ -1855,6 +1855,7 @@ module.exports = {
   'load.unreadable.why.missing': "見つかりません",
   'load.unreadable.why.frontmatter': "先頭の --- ブロックが壊れています",
   'load.unreadable.why.table': "読み取れる表がありません",
+  'load.unreadable.why.name': "月の形式の名前ではないため、行は含まれていません（同期の競合コピーかもしれません）",
   'load.unreadable.why.other': "読み取れませんでした",
   'load.unreadable.tail': "それらの内容は空、または初期設定として扱われるため、以下のすべての数字はそれを前提にしています。",
   'load.misfiled.head': {

@@ -1942,6 +1942,7 @@ module.exports = {
   'load.unreadable.why.missing': "falta",
   'load.unreadable.why.frontmatter': "su bloque inicial --- está dañado",
   'load.unreadable.why.table': "no tiene una tabla legible",
+  'load.unreadable.why.name': "no tiene nombre de mes, así que sus filas quedan fuera; quizá sea una copia por conflicto de sincronización",
   'load.unreadable.why.other': "no se pudo leer",
   'load.unreadable.tail': "Lo que contienen se trata como vacío o como ajustes predeterminados, así que todas las cifras de abajo lo suponen.",
   'load.misfiled.head': {

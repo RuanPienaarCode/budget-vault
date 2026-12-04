@@ -1954,6 +1954,7 @@ module.exports = {
   'load.unreadable.why.missing': "manquant",
   'load.unreadable.why.frontmatter': "son bloc d'ouverture --- est cassé",
   'load.unreadable.why.table': "aucun tableau lisible",
+  'load.unreadable.why.name': "pas nommé comme un mois, ses lignes sont donc ignorées — peut-être une copie de conflit de synchronisation",
   'load.unreadable.why.other': "illisible",
   'load.unreadable.tail': "Ce qu'ils contiennent est traité comme vide ou comme réglages par défaut, donc tous les chiffres ci-dessous le supposent.",
   'load.misfiled.head': {

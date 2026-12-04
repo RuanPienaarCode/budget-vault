@@ -1855,6 +1855,7 @@ module.exports = {
   'load.unreadable.why.missing': "缺失",
   'load.unreadable.why.frontmatter': "开头的 --- 块已损坏",
   'load.unreadable.why.table': "没有可读取的表格",
+  'load.unreadable.why.name': "文件名不是月份格式，其中的行未计入——可能是同步冲突副本",
   'load.unreadable.why.other': "无法读取",
   'load.unreadable.tail': "它们的内容被视为空或默认设置，因此下面所有数字都以此为前提。",
   'load.misfiled.head': {

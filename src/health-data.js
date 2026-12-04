@@ -20,7 +20,7 @@ const { daysBetween, isRealIsoDate, todayIso } = require('./dates');
 /* One definition of "how far do the statements reach" (committed.js, through
    its knownTo), so the Score's idea of an imported account and the Dashboard's
    cannot drift. */
-const { statementReach: reachOf } = require('./committed');
+const { statementReach: reachOf, debtMonthly } = require('./committed');
 
 /* Account types that make up the savings pool, and the category types that
    mark a movement WITHIN it. One set, used for both, because they are the same
@@ -210,8 +210,10 @@ module.exports = function registerHealthData(ctx) {
        marks; a partial total moves toward the truth where null stays put. */
     const active = activeDebts(S.debts)
       .filter(d => !isForeign(d, S.settings.currency));
-    const stated = active.filter(d => (d.payment || 0) > 0);
-    const instalments = stated.length ? stated.reduce((t, d) => t + d.payment, 0) : null;
+    /* B1 (2026-12-04): Payment PLUS Extra, as debtMonthly() reads it for the Debts
+       page and the cash forecast; Payment alone made the Score disagree. */
+    const stated = active.filter(d => debtMonthly(d) > 0);
+    const instalments = stated.length ? stated.reduce((t, d) => t + debtMonthly(d), 0) : null;
 
     /* ISSUE 56/57. Kept whole rather than reduced to `.net` on the spot,
        because the disclosure below is built out of the very ledgers it held

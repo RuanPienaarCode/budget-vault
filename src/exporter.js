@@ -552,8 +552,18 @@ function exportPaths(range, folder, filters) {
   };
 }
 
+/* A UTF-8 byte-order mark for a CSV a reader will open in a spreadsheet. Excel
+   on Windows reads a BOM-less CSV in the legacy code page and shows "Café" as
+   "CafÃ©". Added ONLY where a user-facing export file is written (the
+   Transactions export and the Budget export), never inside transactionsCsv:
+   appendTransactionsLog reuses that and matches the log's first header cell to
+   "Date", and Data/Deleted transactions.csv must stay BOM-free. Because the
+   export dialogs preview file NAMES only, the BOM never reaches a preview. */
+const UTF8_BOM = '\uFEFF';
+const withBom = text => (String(text).charCodeAt(0) === 0xFEFF ? String(text) : UTF8_BOM + text);
+
 module.exports = {
-  EXPORT_DIR, safeName,
+  EXPORT_DIR, safeName, UTF8_BOM, withBom,
   transactionsCsv, categoriesCsv, transactionsMarkdown, categoriesMarkdown, exportPaths, filterTag,
   appendTransactionsLog,
   /* txHeaderLines and transactionRow: published so views/report.js's own

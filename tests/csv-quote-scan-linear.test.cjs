@@ -46,6 +46,7 @@ function reference(text, delim) {
     } else field += ch;
   }
   if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  reference.openAtEnd = inQ;
   return rows;
 }
 
@@ -75,11 +76,16 @@ for (let n = 0; n < 6000; n++) {
   for (let i = 0; i < len; i++) s += ALPHA[Math.floor(rnd() * ALPHA.length)];
   for (const d of [',', ';']) {
     const want = reference(s, d), got = parseDelimited(s, d);
+    /* Text that ends inside an unclosed quote is the one place the 1.52.0
+       parser was WRONG (it swallowed every later line into one cell, audit A1);
+       the new parser re-reads such a quote as literal text, covered by
+       tests/csv-unterminated-quote.test.cjs. Not compared here. */
+    if (reference.openAtEnd) continue;
     if (JSON.stringify(want) !== JSON.stringify(got)) assert.fail(`diverged on ${JSON.stringify(s)} delim ${d}: ${JSON.stringify(want)} vs ${JSON.stringify(got)}`);
     compared++;
   }
 }
 checks++;
-ok(compared === 12000, `12 000 generated texts read identically to the 1.52.0 parser (${compared})`);
+ok(compared > 6000, `${compared} generated texts (those without an unclosed quote at the end) read identically to the 1.52.0 parser`);
 
 console.log(`PASS csv-quote-scan-linear (${checks} checks)`);

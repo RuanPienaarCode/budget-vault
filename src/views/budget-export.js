@@ -43,6 +43,7 @@ const { canvasMeasure, rasterisePages } = require('../pdf-raster');
 const { symbolOf } = require('../currency');
 const { nowLocalMinute, todayIso, isRealIsoDate } = require('../dates');
 const { typeOrder } = require('../groups');
+const { withBom } = require('../exporter');
 const i18n = require('../i18n');
 const { bookUsesSubcategoriesIn } = require('../subcategories');
 
@@ -401,7 +402,7 @@ module.exports = function registerBudgetExport(ctx) {
         written.push(await writeVaultBinary(paths.xlsx, buildXlsx(sheets, stampOf(model))));
       }
       if (answer.formats.includes('csv')) {
-        for (const f of modelToCsv(model, { symbolFor: rowSymbol })) written.push(await writeVaultFile(paths.csv[f.kind], f.text));
+        for (const f of modelToCsv(model, { symbolFor: rowSymbol })) written.push(await writeVaultFile(paths.csv[f.kind], withBom(f.text)));
       }
       return { written, raster, model };
     } catch (e) {
