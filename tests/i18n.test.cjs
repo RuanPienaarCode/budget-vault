@@ -447,6 +447,8 @@ ok(/let current = defaultLanguage\(\)/.test(i18nSrc),
   TRANSLATED_VIEWS.add('first-steps-card.js');
   // The phone Transactions ledger (day headers, row sheet, filter sheet): every string it shows is keyed.
   TRANSLATED_VIEWS.add('tx-phone.js');
+  // The Budget page's spending bars + "Spending this period" chart (4 Dec 2026): every string keyed.
+  TRANSLATED_VIEWS.add('budget-pace.js');
   /* PARTLY KEYED is not the same as translated (2026-10-14 audit, L8-09).
      views/plan.js sat in TRANSLATED_VIEWS with about 140 English literals in
      it — its headings, buttons, envelope and source dialogs — beside the ~40
@@ -464,7 +466,7 @@ ok(/let current = defaultLanguage\(\)/.test(i18nSrc),
      labels are looked up in a loop — so every string it shows is translated
      and it still carries under twenty call sites. Its own floor, rather than
      lowering everyone's. */
-  const SMALL_VIEW_FLOOR = { 'budget-export.js': 12, 'first-steps-card.js': 12, 'tx-phone.js': 20 };
+  const SMALL_VIEW_FLOOR = { 'budget-export.js': 12, 'first-steps-card.js': 12, 'tx-phone.js': 20, 'budget-pace.js': 20 };
   const VIEWS = path.join(SRC, 'views');
   const usage = f => {
     const text = fs.readFileSync(path.join(VIEWS, f), 'utf8');

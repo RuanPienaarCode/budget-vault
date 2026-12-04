@@ -929,3 +929,12 @@
     padding-right: 0.2rem;
   }
 }
+
+/* The Budget page's spending bar inside a phone card, landscape — the twin of
+   budget.css's narrow-viewport rules (4 Dec 2026). */
+@media (min-width: 601px) {
+  body.is-phone .budget-app-root #budTable tbody tr.bud-pace-row { display: none; }
+  body.is-phone .budget-app-root #budTable tbody tr.bud-has-pace > td.bud-pace-cell { display: block; grid-column: 1 / -1; grid-row: 3; padding: 2px 0 6px; border: 0; }
+  body.is-phone .budget-app-root #budTable tbody tr.bud-has-pace > td:nth-child(5) { grid-row: 4; }
+  body.is-phone .budget-app-root #budTable tbody tr.bud-has-pace > td:nth-child(6) { grid-row: 5; }
+}

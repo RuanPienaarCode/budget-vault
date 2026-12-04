@@ -1247,9 +1247,9 @@ function runChecks(G, pages) {
   /* ---- budget page ---------------------------------------------------- */
   const BP = 'budgets';
   column({ page: BP, name: 'Actual column = budgetVsActualRows', formula: 'the same rows the Dashboard table draws; the Budget page draws EVERY category, so extra 0,00 cells are allowed',
-    re: /^budTable\/tbody\/tr(?:\[\d+\])?\/td\.num\[3\]$/, seam: F.rows.map(r => r.actual), globalSource: 'periodFigures.rows[].actual', allowExtraZero: true });
+    re: /^budTable\/tbody\/tr(?:\.bud-has-pace)?(?:\[\d+\])?\/td\.num\[3\]$/, seam: F.rows.map(r => r.actual), globalSource: 'periodFigures.rows[].actual', allowExtraZero: true });
   column({ page: BP, name: 'Remaining column = rows (overspend printed as a magnitude)', formula: 'budgetRowStatus.remaining; "over by R X" prints −remaining where the Dashboard prints the signed figure — same number, opposite sign on the two pages',
-    re: /^budTable\/tbody\/tr(?:\[\d+\])?\/td\.num\[2\]\/div\.bud-amt-wrap\/div\.bud-remaining$/, seam: drawnBudgetPage, globalSource: 'periodFigures.rows[].remaining, sign folded for over rows', allowExtraZero: true });
+    re: /^budTable\/tbody\/tr(?:\.bud-has-pace)?(?:\[\d+\])?\/td\.num\[2\]\/div\.bud-amt-wrap\/div\.bud-remaining$/, seam: drawnBudgetPage, globalSource: 'periodFigures.rows[].remaining, sign folded for over rows', allowExtraZero: true });
   /* The totals strip, drawn twice (top and bottom) from one set of operands. */
   for (const strip of ['budTotalsTop', 'budTotalsBottom']) {
     /* Kept for any tile that has not earned a name yet; every check below

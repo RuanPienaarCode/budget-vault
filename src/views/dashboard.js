@@ -137,6 +137,7 @@ module.exports = function registerDashboard(ctx) {
      same throw would freeze the same two cards. */
   const guardedTrend = () => guard('#trendChart', 'spending trend', renderTrend);
   const guardedSplit = () => guard('#dashSplit', 'spending split', renderSplit);
+  const renderSplitOn = target => guard(target.wrap, 'spending split', () => renderSplit(target));
 
   const firstStepsCard = createFirstStepsCard(ctx);
   function renderDashboard() {
@@ -2748,14 +2749,18 @@ module.exports = function registerDashboard(ctx) {
      period is not spending), minus the donut's own colour/slice-collapsing
      concerns, which are display, not arithmetic. Pure of the DOM. */
   /* categorySpendRows moved to src/figures.js in Phase 3 of ADR-0006. */
-  function renderSplit() {
-    const wrap = $('#dashSplit'); wrap.empty();
+  /* Where "Where it went" draws. The Dashboard's card by default; the Budget
+     page hands its own card's ids (renderSplitOn), so one renderer — and one
+     set of figures — serves both pages (4 Dec 2026). */
+  const DASH_SPLIT = { wrap: '#dashSplit', pills: '#splitRange', sub: '#dashSplitSub' };
+  function renderSplit(target = DASH_SPLIT) {
+    const wrap = $(target.wrap); wrap.empty();
     const sum = periodSummary(S.period);
 
     /* Rebuilt here rather than once at registration, so the active pill follows
        a language change, a range picked on another render, and a vault that has
        just grown past a year of history. */
-    const pills = $('#splitRange');
+    const pills = $(target.pills);
     const ranges = splitRanges();
     if (pills) { pills.empty(); pills.append(rangePills({
       ranges,
@@ -2769,7 +2774,7 @@ module.exports = function registerDashboard(ctx) {
         } catch (e) {
           toast(i18n.t('settings.err.save', { error: e.message || e }), true);
         }
-        guardedSplit();
+        if (target === DASH_SPLIT) guardedSplit(); else renderSplitOn(target);
       },
     })); }
 
@@ -2824,7 +2829,7 @@ module.exports = function registerDashboard(ctx) {
        precisions. Its gap notes above go with it, and so does the sentence
        that stands in for the chart when nothing is categorised; the wedges'
        hover tooltips keep their cents. */
-    $('#dashSplitSub').textContent = (total > 0
+    $(target.sub).textContent = (total > 0
       ? i18n.t('dash.split.summary', { amount: money(total, 0), count: spend.length, month: periodMonthName(S.period) })
       : periodMonthName(S.period)) + gapNote;
 
@@ -3194,7 +3199,7 @@ module.exports = function registerDashboard(ctx) {
      remembered). Wrapped here rather than given a second hook in the
      controller, so the controller does not learn what the Dashboard keeps. */
   const replayDashMotion = () => { splitOpen.clear(); motion.replay(); };
-  ctx.provide({ renderDashboard, renderTrend: guardedTrend, renderSplit: guardedSplit, unreadableNote, replayDashMotion });
+  ctx.provide({ renderDashboard, renderTrend: guardedTrend, renderSplit: guardedSplit, renderSplitOn, unreadableNote, replayDashMotion });
 };
 
 /* The qualifiers the hero prints beside its figure, as ONE list (2026-10-07

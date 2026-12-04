@@ -25,6 +25,7 @@ const { moneyLeft, printedMoneyLeft, allocationState } = require('../money-left'
 /* Namespace import — this file binds `t` as a local (`const t = $('#budTable')`),
    so a bare `t` from i18n would be shadowed inside renderBudgets(). */
 const i18n = require('../i18n');
+const { createBudgetPace } = require('./budget-pace');
 
 /* THE Actual an assume-spent category reads, on every surface that shows one.
 
@@ -144,6 +145,11 @@ function typeGroupLabel(type) {
 }
 
 module.exports = function registerBudgets(ctx) {
+  /* Spending against "your usual": a bar under each category and the
+     "Spending this period" chart (src/views/budget-pace.js). */
+  const pace = createBudgetPace(ctx);
+  /* "Where it went" — the Dashboard's renderer, drawn into this page's card. */
+  const BUD_SPLIT = { wrap: '#budSplit', pills: '#budSplitRange', sub: '#budSplitSub' };
   const { S, $, app, money, toast, typeBadge, writeFile, readFile, periodTitle, periodMonthName, periodSummary, periodRange, shiftPeriod, periodKeyValid, intervalDays, promptCreateCategory, promptDeleteCategory, catAssumeSpent, budgetUsed, budgetVsActualRows, planFigures, movedToFunds, periodDeficit, catType, budgetRowType, budgetBucket, currentPeriod, locale } = ctx;
 
   /* Budgets saved under the OTHER period-name shape — what a vault accumulates
@@ -868,6 +874,10 @@ module.exports = function registerBudgets(ctx) {
     const draft = budgetDraft();
     /* The Dashboard table's rows, over the unsaved draft. */
     const rowOf = new Map(budgetVsActualRows(S.period, { rows: draft }).map(r => [r.cat, r]));
+    /* A bar per category, built after the rows it reads. Behind a guard: a
+       throw here must cost the reader the bars, never the table. */
+    let barFor = () => null;
+    try { barFor = pace.categoryBars(S.period, draft, rowOf); } catch (e) { console.error('Budget: the spending bars could not be built', e); }
     const t = $('#budTable'); t.empty();
     /* The statement stylesheet addresses this table by class (see budget.css). */
     t.classList.add('bud-table');
@@ -984,7 +994,7 @@ module.exports = function registerBudgets(ctx) {
         const actualTd = el('td', { class: `num${overActual ? ' text-danger' : assumed ? ' bud-actual-assumed' : ' text-muted'}`, style: 'white-space:nowrap' },
           money(actual),
           assumed && row.realSpend <= 0 ? el('div', { class: 'bud-assumed-note' }, i18n.t('bud.assumed.note')) : '');
-        body.append(el('tr', { 'data-focus-key': `row:${at}` },
+        const rowTr = el('tr', { 'data-focus-key': `row:${at}` },
           el('td', {}, d.category,
             assumed ? el('div', { class: 'bud-assumed-tag' }, i18n.t('bud.assumed.tag')) : ''),
           // Deliberately the RAW stored cell, not `type` — this is the one
@@ -1146,7 +1156,20 @@ module.exports = function registerBudgets(ctx) {
                 refocus(t, [`del:${cat}`, `clear:${cat}`, at + 1 < shown.length ? `del:${shown[at + 1]}` : null,
                   at > 0 ? `del:${shown[at - 1]}` : null, $('#budAddCat')]);
               }
-            } }, icoEl(['trash-2', 'trash'])))));
+            } }, icoEl(['trash-2', 'trash']))));
+        body.append(rowTr);
+        /* The bar twice, one of which is ever shown (budget.css): a full-width
+           row under this one on a wide table, and a cell inside the row's own
+           card on a phone, where each row is a grid and a second row would be
+           a second card. The other copy is display:none, which already takes
+           it out of what a screen reader hears — neither carries aria-hidden,
+           or the one on screen would be silent. */
+        const wideBar = barFor(cat);
+        if (wideBar) {
+          rowTr.classList.add('bud-has-pace');
+          rowTr.append(el('td', { class: 'bud-pace-cell' }, barFor(cat)));
+          body.append(el('tr', { class: 'bud-pace-row' }, el('td', { colspan: '6' }, wideBar)));
+        }
       }
     }
     // Mirrors dashboard.js's renderBudgetTable: a vault with no categories at
@@ -1170,6 +1193,16 @@ module.exports = function registerBudgets(ctx) {
     tableCells(t, [i18n.t('bud.col.category'), i18n.t('bud.col.type'), i18n.t('bud.col.amount'),
       i18n.t('bud.col.actual'), i18n.t('bud.col.notes'), null]);
     renderBudgetTotals();
+    renderPaceCharts(draft);
+  }
+
+  /* The chart after the tiles and "Where it went" at the foot of the page.
+     Each behind its own guard, as the Dashboard's cards are: a throw in one
+     must not freeze the other or the table above them. Also the theme flip's
+     redraw (controller.js): both bake the palette into SVG. */
+  function renderPaceCharts(draft = budgetDraft()) {
+    pace.renderTrend($('#budTrend'), draft);
+    if (ctx.renderSplitOn) ctx.renderSplitOn(BUD_SPLIT);
   }
 
   async function saveBudget() {
@@ -1456,7 +1489,7 @@ module.exports = function registerBudgets(ctx) {
   // through renderBudgets' DOM instead, which is the only caller either ever
   // had. Dropped rather than left as an unread key promising a test that was
   // never written; both functions are unchanged and still used internally.
-  ctx.provide({ renderBudgets, saveBudget, copyPreviousBudget, addNewCategory, invalidateBudgetDraft, budgetDirty,
+  ctx.provide({ renderBudgets, renderPaceCharts, saveBudget, copyPreviousBudget, addNewCategory, invalidateBudgetDraft, budgetDirty,
     otherShapeBudgets, carryStructure,
     // Exposed the same way otherShapeBudgets and carryStructure already are —
     // a pure-ish helper (periodRange aside) worth pinning directly in a bare

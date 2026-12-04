@@ -278,14 +278,38 @@ number	2026	-	budPeriodLabel/
 number	23	-	budPeriodLabel/
 number	22, 2026	-	budPeriodLabel/
 money	R 30 000,00	30000	budTable/tbody/tr[1]/td.num[3]
-money	R 2 700,00	2700	budTable/tbody/tr[3]/td.num[2]/div.bud-amt-wrap/div.bud-remaining
-money	R 1 500,00	1500	budTable/tbody/tr[3]/td.num[3]
-money	R 1 200,00	1200	budTable/tbody/tr[4]/td.num[2]/div.bud-amt-wrap/div.bud-remaining
-money	R 0,00	0	budTable/tbody/tr[4]/td.num[3]
-money	R 9 000,00	9000	budTable/tbody/tr[5]/td.num[2]/div.bud-amt-wrap/div.bud-remaining
-money	R 0,00	0	budTable/tbody/tr[5]/td.num[3]
-money	R 200,00	200	budTable/tbody/tr[6]/td.num[2]/div.bud-amt-wrap/div.bud-remaining
-money	R 0,00	0	budTable/tbody/tr[6]/td.num[3]
+money	R 2 700,00	2700	budTable/tbody/tr.bud-has-pace[3]/td.num[2]/div.bud-amt-wrap/div.bud-remaining
+money	R 1 500,00	1500	budTable/tbody/tr.bud-has-pace[3]/td.num[3]
+money	R 1 500	1500	budTable/tbody/tr.bud-has-pace[3]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 4 167	4167	budTable/tbody/tr.bud-has-pace[3]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 2 667	2667	budTable/tbody/tr.bud-has-pace[3]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-said[1]
+money	R 1 500	1500	budTable/tbody/tr.bud-pace-row[4]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 4 167	4167	budTable/tbody/tr.bud-pace-row[4]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 2 667	2667	budTable/tbody/tr.bud-pace-row[4]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-said[1]
+money	R 1 200,00	1200	budTable/tbody/tr.bud-has-pace[5]/td.num[2]/div.bud-amt-wrap/div.bud-remaining
+money	R 0,00	0	budTable/tbody/tr.bud-has-pace[5]/td.num[3]
+money	R 0	0	budTable/tbody/tr.bud-has-pace[5]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 83	83	budTable/tbody/tr.bud-has-pace[5]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 83	83	budTable/tbody/tr.bud-has-pace[5]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-said[1]
+money	R 0	0	budTable/tbody/tr.bud-pace-row[6]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 83	83	budTable/tbody/tr.bud-pace-row[6]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 83	83	budTable/tbody/tr.bud-pace-row[6]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-said[1]
+money	R 9 000,00	9000	budTable/tbody/tr.bud-has-pace[7]/td.num[2]/div.bud-amt-wrap/div.bud-remaining
+money	R 0,00	0	budTable/tbody/tr.bud-has-pace[7]/td.num[3]
+money	R 0	0	budTable/tbody/tr.bud-has-pace[7]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 9 000	9000	budTable/tbody/tr.bud-has-pace[7]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 9 000	9000	budTable/tbody/tr.bud-has-pace[7]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-said[1]
+money	R 0	0	budTable/tbody/tr.bud-pace-row[8]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 9 000	9000	budTable/tbody/tr.bud-pace-row[8]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 9 000	9000	budTable/tbody/tr.bud-pace-row[8]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-said[1]
+money	R 200,00	200	budTable/tbody/tr.bud-has-pace[9]/td.num[2]/div.bud-amt-wrap/div.bud-remaining
+money	R 0,00	0	budTable/tbody/tr.bud-has-pace[9]/td.num[3]
+money	R 0	0	budTable/tbody/tr.bud-has-pace[9]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 67	67	budTable/tbody/tr.bud-has-pace[9]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 67	67	budTable/tbody/tr.bud-has-pace[9]/td.bud-pace-cell[6]/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-said[1]
+money	R 0	0	budTable/tbody/tr.bud-pace-row[10]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 67	67	budTable/tbody/tr.bud-pace-row[10]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-line[0]
+money	R 67	67	budTable/tbody/tr.bud-pace-row[10]/td/div.bud-pace/div.bud-pace-meta[1]/span.bud-pace-said[1]
 money	R 30 000	30000	budTotalsTop/@bud-income
 money	R 30 000	30000	budTotalsTop/@bud-income-note
 money	R 14 600	14600	budTotalsTop/@bud-budgeted
@@ -304,6 +328,42 @@ money	R 48 500	48500	budTotalsBottom/@bud-money-left
 money	R 48 500	48500	budTotalsBottom/@bud-left-account
 money	R 1 500	1500	budTotalsBottom/@bud-spent
 percent	10%	-	budTotalsBottom/@bud-note-spent
+number	3	-	budTrend/div.card-h[0]/div[0]/div.sub
+number	3	-	budTrend/div.card-h[0]/div.card-h-controls[1]/div.chart-range[1]/button.chart-range-btn[0]
+number	6	-	budTrend/div.card-h[0]/div.card-h-controls[1]/div.chart-range[1]/button.chart-range-btn[1]
+number	1	-	budTrend/div.card-h[0]/div.card-h-controls[1]/div.chart-range[1]/button.chart-range-btn[2]
+number	23	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/svg/text[0]
+number	27	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/svg/text[1]
+number	1	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/svg/text[2]
+number	5	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/svg/text[3]
+number	9	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/svg/text[4]
+number	13	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/svg/text[5]
+number	17	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/svg/text[6]
+number	22	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/svg/text[7]
+number	26	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/div.trend-tip/div.trend-tip-row[3]/span.trend-tip-name[0]
+money	R 1 500	1500	budTrend/div.body-pad[1]/div.trend-svg-wrap/p.text-muted
+number	30	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/p.text-muted
+money	R 0	0	budTrend/div.body-pad[1]/div.trend-svg-wrap/p.text-muted
+money	R 1 500	1500	budTrend/div.body-pad[1]/div.trend-svg-wrap/p.text-muted
+money	R 13 317	13317	budTrend/div.body-pad[1]/div.trend-svg-wrap/p.text-muted
+number	22	-	budTrend/div.body-pad[1]/div.trend-svg-wrap/p.text-muted
+money	R 1 500,00	1500	budSplit/svg.donut/path.donut-slice/title
+percent	100%	-	budSplit/svg.donut/path.donut-slice/title
+money	R 1 500	1500	budSplit/svg.donut/text[1]
+number	3	-	budSplit/ul.donut-legend/li.donut-legend-head[0]/span.dl-base[3]
+money	R 1 500	1500	budSplit/ul.donut-legend/li[1]/button.dl-link[0]/span.dl-val[1]
+percent	100%	-	budSplit/ul.donut-legend/li[1]/button.dl-link[0]/span.dl-pct[2]
+money	R 0	0	budSplit/ul.donut-legend/li[1]/button.dl-link[0]/span.dl-base[3]
+money	R 1 500	1500	budSplit/ul.donut-legend/li[1]/button.dl-link[0]/span.dl-delta[4]
+number	8	-	budSplit/p.donut-note
+number	3	-	budSplit/p.donut-note
+number	8	-	budSplit/p.donut-note
+number	3	-	budSplitRange/div.chart-range/button.chart-range-btn[1]
+number	6	-	budSplitRange/div.chart-range/button.chart-range-btn[2]
+number	1	-	budSplitRange/div.chart-range/button.chart-range-btn[3]
+money	R 1 500	1500	budSplitSub/
+number	1	-	budSplitSub/
+number	2026	-	budSplitSub/
 
 ## plan
 number	2026	-	view-plan .financial-period-banner-title/

@@ -312,3 +312,80 @@
   .budget-app-root .bud-table { --bud-slot: 46px; }
   .budget-app-root .bud-table .bud-act { width: 44px; height: 44px; }
 }
+
+/* ---------------- spending against "your usual" (4 Dec 2026) ----------------
+   src/views/budget-pace.js. The bar is soft on purpose (Ruan, 4 Dec 2026:
+   "make the colour less loud"): tints of the statement tokens, never a solid
+   primary, and no glow. Full width of its row. Softened with opacity, not
+   color-mix(): the iOS 15 WebKit floor has no color-mix, so it only tints
+   the track, behind @supports, over a plain border-colour fallback. */
+.budget-app-root .bud-pace-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border-color);
+}
+@supports (background: color-mix(in srgb, red 10%, transparent)) {
+  .budget-app-root .bud-pace-bar { background: color-mix(in srgb, var(--text-muted) 10%, transparent); }
+}
+.budget-app-root .bud-pace-fill,
+.budget-app-root .bud-pace-overfill {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  border-radius: 999px;
+  background: var(--color-success);
+  opacity: .38;
+}
+.budget-app-root .bud-pace-fill.is-ahead { background: var(--color-warning); opacity: .45; }
+.budget-app-root .bud-pace-fill.is-over { border-radius: 999px 0 0 999px; }
+.budget-app-root .bud-pace-overfill { border-radius: 0 999px 999px 0; background: var(--color-danger); opacity: .4; }
+.budget-app-root .bud-pace-avg {
+  position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text-normal);
+  opacity: .55;
+}
+.budget-app-root .bud-pace-tick {
+  position: absolute; top: 0; bottom: 0; width: 0; margin-left: -1px;
+  border-left: 2px dotted var(--text-normal);
+  opacity: .55;
+}
+.budget-app-root .bud-pace-tick.on-fill { border-left-color: var(--surface); opacity: .85; }
+.budget-app-root .bud-pace-meta {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.budget-app-root .bud-pace { min-width: 0; }
+.budget-app-root .bud-pace-line { min-width: 0; overflow-wrap: break-word; }
+.budget-app-root .bud-pace-said { font-weight: 600; white-space: nowrap; }
+.budget-app-root .bud-pace-said.is-over { color: var(--color-danger-ink); }
+.budget-app-root .bud-pace-said.is-ahead { color: var(--color-warning-ink); }
+
+/* Wide table: the bar is its own row under the category row, which gives up
+   its bottom rule to it; the in-row phone cell is not drawn. */
+.budget-app-root .bud-table tbody tr.bud-has-pace > td { border-bottom: 0; padding-bottom: 4px; }
+.budget-app-root .bud-table tbody tr.bud-pace-row > td { padding: 0 12px 14px; border-top: 0; }
+.budget-app-root .bud-table tbody td.bud-pace-cell { display: none; }
+
+/* Phone: each row is a grid card (phone.css / styles.css), so the bar goes
+   INSIDE it on row 3, Notes and the buttons move down one, and the separate
+   row is not drawn. The landscape twin (is-phone on a wider viewport)
+   lives in phone.css with the other landscape rules. */
+@media (max-width: 600px) {
+  .budget-app-root #budTable tbody tr.bud-pace-row { display: none; }
+  .budget-app-root #budTable tbody tr.bud-has-pace > td.bud-pace-cell { display: block; grid-column: 1 / -1; grid-row: 3; padding: 2px 0 6px; border: 0; }
+  .budget-app-root #budTable tbody tr.bud-has-pace > td:nth-child(5) { grid-row: 4; }
+  .budget-app-root #budTable tbody tr.bud-has-pace > td:nth-child(6) { grid-row: 5; }
+}
+
+/* "Spending this period": a card of its own between the tiles and the table,
+   in the Dashboard chart's own .card-h / .legend / .trend-* dress. */
+.budget-app-root .bud-trend {
+  margin: 14px 0 18px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.budget-app-root .bud-trend-note { margin: 10px 0 0; line-height: 1.5; }
+.budget-app-root .bud-split-card { margin-top: 18px; }

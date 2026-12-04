@@ -383,9 +383,22 @@ const SHELL_HTML = `
           </div>
           <div class="body-pad body-pad-tight">
             <div class="bud-totals" id="budTotalsTop"></div>
+            <div class="bud-trend" id="budTrend"></div>
             <div class="table-responsive"><table class="table" id="budTable"></table></div>
             <div class="bud-totals bud-totals-bottom" id="budTotalsBottom"></div>
           </div>
+        </div>
+        <!-- The Dashboard's "Where it went", drawn by the same renderer
+             (dashboard.js renderSplitOn) into these ids. -->
+        <div class="card mb-4 bud-split-card" id="budSplitCard">
+          <div class="card-h">
+            <div>
+              <h2 data-i18n="shell.dash.split">Where it went</h2>
+              <div class="sub" id="budSplitSub"></div>
+            </div>
+            <div class="card-h-controls"><div id="budSplitRange"></div></div>
+          </div>
+          <div class="body-pad"><div class="donut-wrap" id="budSplit"></div></div>
         </div>
       </section>
 

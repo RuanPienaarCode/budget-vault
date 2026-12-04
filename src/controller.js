@@ -1055,6 +1055,7 @@ function mountApp(view) {
     if (S.view === 'dashboard') { ctx.renderTrend(); ctx.renderSplit(); }
     else if (S.view === 'savings') ctx.renderWorth();
     else if (S.view === 'debts') ctx.replan();
+    else if (S.view === 'budgets' && ctx.renderPaceCharts) ctx.renderPaceCharts();
   }
 
   /* --------------------------- dirty tracking ----------------------------

@@ -688,8 +688,35 @@ module.exports = function registerPeriod(ctx) {
       used: budgetUsedShare({ ...operands, budgeted }) };
   }
 
+  /* budgetUsed(p, { today: d }).spent for each of `dates`, in one walk — the
+     Budget page's "Spending this period" chart (4 Dec 2026). Asking budgetUsed
+     once per day re-stamped the ledger twice per call: ~240 ms for a year of
+     history on a real household, on every amount typed. Here the period's
+     rows are stamped ONCE and cut at each day; the tally, the assume-spent
+     provision and budgetSpent are budgetUsed's own, so the figure is the
+     "Total spent" card's (tests/budget-spent-by-day.test.cjs pins it day by
+     day). The cut is taken from the whole period's pairing window, so a
+     pass-through whose second leg lands after a day drops from that day too
+     — the reading the period will settle on. */
+  function budgetSpentByDay(p, dates, opts) {
+    if (!dates || !dates.length) return [];
+    const { start, end } = periodRange(p);
+    const rows = ledger(start, end);
+    /* `rows`: the Budget page's unsaved draft, as budgetUsed takes it — the
+       assume-spent provision reads the amount being typed, so the chart moves
+       with the "Total spent" tile, not only after Save. */
+    const budget = (opts && opts.rows) || S.budgets[p] || [];
+    const assumedRows = budget.filter(b => budgetBucket(budgetRowType(b)) === 'spend' && catAssumeSpent(b.category));
+    return dates.map(d => {
+      const t = tally(rows.filter(s => s.row.date <= d), LENSES.BUDGET);
+      const assumed = assumedProvision(assumedRows, b => -(t.byCat[b.category] || 0));
+      return budgetSpent({ spend: t.spend, setAside: t.setAside, assumed });
+    });
+  }
+
   ctx.provide({
     periodRange, currentPeriod, shiftPeriod, periodTitle, periodMonthName, periodShortLabel, dayLabel,
+    budgetSpentByDay,
     /* Audit of 20 Oct 2026: the one way to name a date inside a sentence —
        dayLabel plus the year when it is not this year's. */
     dateText,
