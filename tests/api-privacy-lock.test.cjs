@@ -77,6 +77,7 @@ Module._load = function (req, ...rest) {
   return prevLoad.call(this, req, ...rest);
 };
 const BudgetPlugin = require('../src/main');
+const { apiInternals } = require('../src/api');
 
 /* The window the gate's own visibilitychange listener watches. */
 const docListeners = {};
@@ -134,6 +135,23 @@ async function loadPlugin(files, settings = {}) {
     eq(await api.currentPeriod(), { locked: true },
       'splash on, gate never opened: exactly { locked: true } — no figure, no period, no label');
     eq(counts.reads, 0, 'and not one file was read to produce it');
+
+    /* ---- 1b. the public object carries no way to lift the lock ----
+       api._setUnlocked used to sit on the object a sibling plugin is handed
+       (app.plugins.plugins['budget-app'].api), so any plugin could open the
+       splash's session flag itself and then read the figure while the screen
+       still said "tap to enter". The writers now reach main.js through
+       apiInternals(api), a module-private lookup a sibling cannot import. */
+    eq(Object.getOwnPropertyNames(api).filter(k => k.startsWith('_')), [],
+      'the public api object has no own key starting with an underscore');
+    eq(['_setUnlocked', '_syncLock', '_reload'].map(k => typeof api[k]), ['undefined', 'undefined', 'undefined'],
+      'so no sibling can reach the lock writer, the freshness writer or the reload by name');
+    eq(Object.getOwnPropertySymbols(api), [], 'nor through a symbol key');
+    const internals = apiInternals(api);
+    eq(['setUnlocked', 'syncLock', 'reload'].map(k => typeof internals[k]), ['function', 'function', 'function'],
+      'main.js still gets all three, through the private lookup');
+    eq(apiInternals({ apiVersion: 2 }), undefined, 'and the lookup answers nothing for an object buildApi did not build');
+    eq(await api.currentPeriod(), { locked: true }, 'sanity: still locked after all of that');
 
     /* ---- 2. NEGATIVE CONTROL: open the gate, the figure comes back ---- */
     plugin.setBudgetUnlocked(true);

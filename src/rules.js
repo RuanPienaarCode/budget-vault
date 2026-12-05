@@ -282,16 +282,8 @@ function autoCategorise(desc, rules) {
   return r ? r.category : '';
 }
 
-/* autoCategorise with the subcategory the winning rule sets beside the
-   category. A rule with none answers the category alone, as every rule did
-   before the third column existed. */
-function autoCategoriseWithSub(desc, rules) {
-  const r = matchRule(desc, rules);
-  return r ? { category: r.category, subcategory: ruleSubcategory(r) } : { category: '', subcategory: '' };
-}
-
 module.exports = {
-  learnPattern, prepareRules, matchRule, autoCategorise, autoCategoriseWithSub,
+  learnPattern, prepareRules, matchRule, autoCategorise,
   answerKey, rulesSubColumn, ruleSubcategory,
   ruleText, patternMatches, patternCovers, isReferenceToken,
 };

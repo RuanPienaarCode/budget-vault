@@ -8,7 +8,7 @@ const { periodDaysOrZero } = require('./dates');
 const { parseNum, normalizeAmount } = require('./amount');
 const { normalizeCode, normalizeCadence, currencyConflict } = require('./fx');
 const { parseFrontmatter, parseMdTableWithSeparator, unescMd,
-  splitAroundTable, extraContent, headingOf, findTable } = require('./markdown');
+  splitAroundTable, extraContent, headingOf, findTable, isTableSeparator } = require('./markdown');
 const { parseDelimited, sniffDelimiter, uncsvCell } = require('./csv');
 /* One declaration per flat table drives this loader's reads AND the views'
    writes — ADR-0003. The generic reader is called here ONLY; downstream
@@ -141,7 +141,11 @@ function verbatimAroundTable(text, first) {
   return {
     lead: lines.slice(0, start).map(l => l + '\n').join(''),
     trail: lines.slice(end).join('\n'),
-    sep: /^\|[\s:|-]+\|$/.test(next.trim()) ? next : '',
+    /* The same separator test the row reader uses (markdown.js), so a
+       hand-typed `|---|---` with no closing pipe is kept byte for byte
+       rather than regenerated — the two cannot disagree about what a
+       divider is. */
+    sep: isTableSeparator(next) ? next : '',
   };
 }
 
@@ -204,6 +208,11 @@ function parseTxText(text) {
        rewrote (L3-02, L3-22). Exactly what each holds: verbatimAroundTable;
        tests/tx-file-lead-trail-sep.test.cjs pins them and the round trip. */
     lead: tx.lead, trail: tx.trail, sep: tx.sep,
+    /* The file's own line ending — its first break decides, as for the flat
+       tables (lineEndingOf). `lead`/`trail`/`sep` above are LF-normalised, so
+       this is what lets serializeTxFile write them back the way the file had
+       them: a CRLF month came back all-LF on any Save (2026-12 audit). */
+    eol: lineEndingOf(text) || '\n',
     extraCols,
     /* ISSUE 69 — serializeTxFile decides per save whether a row still
        needs Split at all; when this file ALSO carries an extra column
@@ -339,14 +348,6 @@ module.exports = function registerLoad(ctx) {
      ADR-0007 · A confirmation dialog takes a load stamp. io.js opWriter() takes
      this before the operation's first await and binds every write to it. */
   function loadedBook() { return committed; }
-
-  /* The same question as opWriter().replaced(), for a caller holding only a
-     stamp: null while the state is still the load the stamp was taken on (and
-     the open book's), else the sentence to show. */
-  function stateReplaced(stamp) {
-    if (committed === stamp && (!committed || committed.folder === openFolder())) return null;
-    return i18n.t('io.reloaded.message');
-  }
 
   async function doLoadVault(folder, mySeq) {
     /* Taken before the first read, and before anything is awaited: what was
@@ -619,6 +620,7 @@ module.exports = function registerLoad(ctx) {
       T.budgets[period] = rows;
       T.budgetMeta[period] = {
         raw, rel: R.relOf(f.path), leadRaw: before, trailRaw: after,
+        eol: lineEndingOf(text) || '\n',   // the file's own ending; leadRaw/trailRaw above are LF-joined (splitAroundTable)
         extraCols: extraColsOf(4, header, sep, dataRows), order, unnamed,
       };
     }
@@ -681,7 +683,7 @@ module.exports = function registerLoad(ctx) {
         label: acct.name, month, dirty: false, fmRaw: p.fmRaw,
         rel: R.relOf(f.path),   // ISSUE 97 — the path it was READ from
         // The rest is parseTxText's, above — where each field is explained.
-        lead: p.lead, trail: p.trail, sep: p.sep,
+        lead: p.lead, trail: p.trail, sep: p.sep, eol: p.eol,
         extraCols: p.extraCols,
         splitHeaderPresent: p.splitHeaderPresent,
         rows: p.rows,
@@ -841,6 +843,7 @@ module.exports = function registerLoad(ctx) {
            writers derive the path from `file`. */
         file: f.basename,
         rel: R.relOf(f.path),   // ISSUE 97 — READ from, never assembled
+        eol: lineEndingOf(text) || '\n',   // the file's own ending, written back by serializePlan (2026-12 audit)
         name: (fm.plan || '').toString().trim() || f.basename,
         fmRaw: raw,   // verbatim frontmatter, for lossless write-back
         leadRaw: plan67.lead, extras: plan67.extras,
@@ -878,9 +881,6 @@ module.exports = function registerLoad(ctx) {
       // The body holds three tables under "## Progress", "## Documents" and
       // "## Figures". parseMdTable reads every table row in the text it's
       // given, so slice the body by heading first and parse each on its own.
-      /* ADR-0007 · Tax figures go through normalizeAmount. The one reader every hand-editable
-         amount shares; coerce, do not throw. */
-      const figAmount = s => normalizeAmount(s) ?? 0;
       /* ADR-0007 · Plans and Tax cells keep <key>Raw when unreadable. ISSUE 59/63, Tax half —
          the same contract as the Plans copy above. */
       const cellMoney = (key, v) => {
@@ -933,6 +933,7 @@ module.exports = function registerLoad(ctx) {
       T.tax[f.basename] = {
         fmRaw: raw,   // verbatim frontmatter, for lossless write-back of unmodeled keys
         rel: R.relOf(f.path),   // ISSUE 97 — READ from, never assembled
+        eol: lineEndingOf(text) || '\n',   // the file's own ending, written back by serializeTax (2026-12 audit)
         leadRaw: tax67.lead, extras: tax67.extras, sectionLeads: tax67.leads,
         extraCols: { steps: steps.extraCols, docs: docs.extraCols, figures: figures.extraCols },
         /* The two frontmatter vocabularies go through cellVocab, the reader
@@ -1076,5 +1077,5 @@ module.exports = function registerLoad(ctx) {
     return `${folder}/${month}.md`;
   }
 
-  ctx.provide({ loadVault, loadNotes, loadReceipts, txSegment, txFileRel, loadedBook, stateReplaced });
+  ctx.provide({ loadVault, loadNotes, loadReceipts, txSegment, txFileRel, loadedBook });
 };

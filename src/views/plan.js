@@ -39,8 +39,9 @@
 const { opWriterOf } = require('../io');
 const { el, keepScroll, icoEl, refocus } = require('../dom');
 const { normalizeAmount } = require('../amount');
+const { todayIso } = require('../dates');
 const { escMd, patchFrontmatter, yamlStr, freshLeadLines, withLeadExtra } = require('../markdown');
-const { PLAN_TABLES, plainTableLines } = require('../table-schema');
+const { PLAN_TABLES, plainTableLines, sectionWriteBack, saveGuarded } = require('../table-schema');
 const { safeSeg } = require('../vault-path');
 const { askFields, confirmModal } = require('../modal');
 const { planSummary, potSlices, bucketScale, isReceived, SOURCE_KINDS, envelopeShares,
@@ -355,7 +356,7 @@ module.exports = function registerPlan(ctx) {
            its name and its share. A slice too narrow for words keeps the tint
            and drops them — the row below carries both in full. */
         labels.push(el('div', { class: `ps-lab${b.width < 9 ? ' is-narrow' : ''}${open ? ' is-open' : ''}`, style: `flex:${b.width} 1 0` },
-          el('i', { class: 'ps-lab-tint', style: `background:${(p.envelopes[at] || {}).tint || 'var(--color-primary)'}` }),
+          el('i', { class: 'ps-lab-tint', style: `background:${tintOf(p.envelopes[at], 'var(--color-primary)')}` }),
           el('span', { class: 'ps-lab-name' }, b.name),
           el('span', { class: 'ps-lab-pct num' }, `${shareOf(b.name)}%`)));
       }
@@ -650,7 +651,7 @@ module.exports = function registerPlan(ctx) {
     return el('button', {
       class: `env-sum${state.isOverspent ? ' is-overspent' : ''}${state.isOvercommitted ? ' is-overcommitted' : ''}`,
       type: 'button',
-      style: `--tint:${env.tint || 'transparent'}`,
+      style: `--tint:${tintOf(env, 'transparent')}`,
       'aria-label': i18n.t('plan.env.expandAria', { name: env.name }) + ` — ${r.rem.text}`,
       'data-focus-key': `env:${at}`,
       onclick: () => { expandedEnvelope = env.name; renderPlan(); refocus($('#planEnvelopes'), `env:${at}`); },
@@ -878,7 +879,7 @@ module.exports = function registerPlan(ctx) {
        destructive action never sits beside an everyday one. */
     card = el('div', {
       class: `env${state.isOverspent ? ' is-overspent' : ''}${state.isOvercommitted ? ' is-overcommitted' : ''}`,
-      style: `--tint:${env.tint || 'transparent'}`,
+      style: `--tint:${tintOf(env, 'transparent')}`,
     },
       el('button', { class: 'env-collapse env-sum is-open', type: 'button',
         'aria-label': i18n.t('plan.env.collapseAria', { name: env.name }),
@@ -1145,7 +1146,7 @@ module.exports = function registerPlan(ctx) {
             mark(); renderPlan();
             refocus($('#planEnvelopes'), `env:${i}`);
           } },
-          el('i', { class: 'free-chip-dot', style: `background:${e.tint || 'var(--color-primary)'}` }), e.name));
+          el('i', { class: 'free-chip-dot', style: `background:${tintOf(e, 'var(--color-primary)')}` }), e.name));
       });
       acts.push(el('button', { class: 'btn-ghost btn-ghost-sm', type: 'button', 'data-focus-key': 'free:cancel',
         onclick: () => { addToOpen = false; renderPlan(); refocus(card, 'free:addto'); } }, i18n.t('plan.free.cancel')));
@@ -1458,46 +1459,23 @@ module.exports = function registerPlan(ctx) {
       started: p.started ? yamlStr(p.started) : null,
       status: p.status || 'active',
     });
-    /* ISSUE 59/63. A cell nobody could read goes back exactly as it was
-       typed, never as a fabricated 0.00 and never as a coerced status word.
-       load.js sets `<key>Raw` only when the cell was present and unreadable —
-       the same contract table-schema.js gives every other table, and both
-       halves of that contract are load-bearing here for the reasons its
-       money()/vocab() comments spell out.
-
-       NOT through escMd: the raw arrives from parseMdTable still \|-escaped
-       and load.js never unescapes it, so escaping it again added a backslash
-       on every save — `R400 \| ish`, `R400 \\| ish`, `R400 \\\| ish` — until
-       a cell that was merely unparseable became unreadable.
-
-       And preferred only while the row still HOLDS the value that raw
-       produced. The editors on this page assign `amount`/`spent`/`status` in
-       place and cannot clear a sibling key they have never heard of, so an
-       unconditional preference discarded the reader's own correction on the
-       next save. */
-    const cash = (r, key) => (r[`${key}Raw`] != null && !(r[key] || 0)
-      ? r[`${key}Raw`] : Number(r[key] || 0).toFixed(2));
-    const word = (r, key, fallback) => (r[`${key}Raw`] != null && r[key] === fallback
-      ? r[`${key}Raw`] : r[key]);
+    /* ISSUE 59/63 — an unreadable cell goes back as typed; table-schema.js
+       sectionWriteBack carries the contract and the reasons, and is the same
+       one tax.js writes through. */
+    const { cash, word, extrasAfter, leadOf, ec } = sectionWriteBack(p);
     /* ISSUE 67 — the intro paragraph here has no live-state dependency (unlike
        tax.js's), but withLeadExtra is the same contract regardless: the fixed
        lines are always regenerated (so a renamed plan's `# ${p.name}` stays
        current), and only whatever a reader's own file held beyond that shape
        is replayed. `p.extras` — a `## heading` of their own, or a paragraph
-       left under one of the three tables — comes from extraContent in load.js. */
+       left under one of the three tables — comes from extraContent in load.js
+       and is replayed by extrasAfter() where it was found. */
     const leadLines = withLeadExtra(p.leadRaw, freshLeadLines(p.name, [
       'Money that arrives once, divided on purpose.',
       'Source `status` is `received` or `expected`; item `status` is `planned`, `part` or `done`.',
       'An envelope\'s amount is what you placed in it — it need not equal the items inside.',
     ]), p.ownTitles);
-    const extrasAfter = name => (p.extras || []).filter(e => e.after === name)
-      .flatMap(e => ['', ...e.raw.split(/\r?\n/)]);
-    /* L3-05: prose a household typed between a `##` heading and its table goes
-       back in that place (load.js sectionLeads), and a column or cell tail they
-       added past the plugin's own is written after it (extraCols). */
-    const leadOf = name => (p.sectionLeads && p.sectionLeads[name] ? [...p.sectionLeads[name].split(/\r?\n/), ''] : []);
-    const ec = name => (p.extraCols && p.extraCols[name]) || null;
-    const lines = ['---', ...fm.split('\n'), '---', ...leadLines, ...extrasAfter(null),
+    const lines = ['---', ...fm.split(/\r?\n/), '---', ...leadLines, ...extrasAfter(null),
       '## Money in', '', ...leadOf('money in'),
       ...plainTableLines(PLAN_TABLES['money in'], null, p.sources.map(s =>
         [escMd(s.name), escMd(s.kind || 'Other'), cash(s, 'amount'), escMd(s.date || ''), word(s, 'status', 'received'), escMd(s.notes || '')]),
@@ -1514,17 +1492,13 @@ module.exports = function registerPlan(ctx) {
       p.items, ec('items')));
     lines.push(...extrasAfter('items'));
     lines.push('');
-    return lines.join('\n');
+    /* The ending the file had (load.js records it off the whole file). Every
+       piece above was split on \r?\n, so a CRLF plan used to come back with
+       `\n` between lines and `\r\n` only where the frontmatter carried it
+       (2026-12 audit). A new plan, and every LF one, joins on '\n' as before. */
+    return lines.join(p.eol || '\n');
   }
 
-  /* Guarded for the same reason as every save on this page's Save button:
-     before this, a rejected write was an unhandled rejection — no try/catch
-     meant no toast and no code path to run at all, so the dirty flag was left
-     exactly as it was (clearDirty() sits AFTER the write and never ran on a
-     rejection) with nothing on screen to say the save had failed. The button
-     stayed lit and the flag stayed dirty by ACCIDENT, not by design; the only
-     bug was the silence. Now the failure toasts and the same left-dirty state
-     is kept on purpose, so the same click retries. */
   async function savePlan() {
     const p = P();
     if (!p) return;
@@ -1536,22 +1510,10 @@ module.exports = function registerPlan(ctx) {
        load (2026-10-14 audit, L3-07). `file` is still the name, never a
        re-sanitised one — see the note in load.js. */
     const path = p.rel || `Plans/${p.file}.md`;
-    try {
-      await writeFile(path, serializePlan(S.planName));
-    } catch (e) {
-      return toast(`Could not save ${path} (${e.message || e})`, true);
-    }
-    clearDirty();
-    toast(`Saved ${path}`);
+    await saveGuarded({ writeFile, toast, clearDirty }, path, () => serializePlan(S.planName));
   }
 
   /* ------------------------------- helpers ------------------------------- */
-
-  const todayIso = () => {
-    const d = new Date();
-    const p = n => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-  };
 
   /* Envelope tints cycle through the palette's own category colours, so a plan
      looks like the rest of the app rather than inventing a sixth colour scheme.
@@ -1559,6 +1521,22 @@ module.exports = function registerPlan(ctx) {
   const TINTS = ['var(--color-danger)', 'var(--color-primary)', 'var(--color-warning)',
     'var(--color-info)', 'var(--color-luxuries)', 'var(--color-giving)', 'var(--color-investment)'];
   const nextTint = p => TINTS[p.envelopes.length % TINTS.length];
+
+  /* The one door a Tint cell goes through on its way into a style attribute.
+     The cell is whatever the file says (load.js keeps it as typed, and
+     serializePlan writes it back as typed), and four places interpolated it
+     bare into `style` — so `red;background-image:url(https://evil.example/x)`
+     in a plan that arrived from a shared vault or a template made the page
+     fetch that address on render (2026-12 audit). A colour here is a `#hex`
+     value or a palette `var(--color-…)`, which is every form the app writes
+     (TINTS above) and nothing that can carry a second declaration; anything
+     else renders as the fallback, and the cell itself is left alone — the app
+     argues, it does not correct, so a Save does not erase what was typed. */
+  const SAFE_TINT = /^(?:#[0-9a-fA-F]{3,8}|var\(--color-[a-z-]+\))$/;
+  const tintOf = (env, fallback) => {
+    const raw = ((env && env.tint) || '').trim();
+    return SAFE_TINT.test(raw) ? raw : fallback;
+  };
 
   ctx.provide({ renderPlan, savePlan, newPlan, deletePlan, addSource, addEnvelope, serializePlan });
 };

@@ -27,15 +27,50 @@ function parseDelimited(text, delim) {
      reading it as one merged every later line into one cell, which the import
      counted as a harmless no-money line (2026-12 audit, A1). `snap` remembers
      the state at the latest opening quote so the text can be re-read from
-     there with that one quote taken as a literal character. */
-  let snap = null;
+     there with that one quote taken as a literal character.
+
+     The same stray quote can be CLOSED by a later quoted field instead,
+     which the check above never sees because the text does not end inside a
+     quote: `"BOBS BAR,-20.00` on one line and `"SHOP, A",-10.00` on the next
+     read as one quoted cell holding the whole first line and the start of the
+     second, and the two statement lines came back as one row that the import
+     counted as one unreadable line where two were lost (2026-12 audit, A1
+     follow-up). What gives it away is the quote that closes it: that is the
+     OPENING quote of the next real quoted field, so the character after it is
+     the field's text (`S` of SHOP), never a delimiter, a line break or the
+     end. A properly closed quoted cell is always followed by one of those
+     (spaces and tabs allowed in between, as some banks write `"x" ,`). So a
+     quoted cell that crossed a line break (`spanNL`) and then closed into
+     ordinary text is read again from its opening quote with that quote
+     literal. A first attempt compared the row's width with rows[0] instead,
+     and split a correctly wrapped description in any file with a title line
+     above its header (the acceptance gate caught it): the header is not
+     always row 0, so width is no witness. */
+  let snap = null, spanNL = false;
   let i = 0;
-  for (;;) {
+  /* Is the quote at text[q] a proper close: followed (after spaces or tabs)
+     by the delimiter, a line break, or the end of the text? */
+  const closesCleanly = q => {
+    let j = q + 1;
+    while (text[j] === ' ' || text[j] === '\t') j++;
+    return j >= text.length || text[j] === delim || text[j] === '\n' || text[j] === '\r';
+  };
+  const rewind = s => {
+    rows.length = s.rowsLen; row = s.row; field = s.field; blank = s.blank;
+    inQ = false; add('"'); i = s.i + 1; snap = null; spanNL = false;
+  };
+  outer: for (;;) {
   for (; i < text.length; i++) {
     const ch = text[i];
     if (inQ) {
-      if (ch === '"') { if (text[i + 1] === '"') { add('"'); i++; } else inQ = false; }
-      else add(ch);
+      if (ch === '"') {
+        if (text[i + 1] === '"') { add('"'); i++; }
+        else if (spanNL && !closesCleanly(i)) { rewind(snap); continue outer; }
+        else inQ = false;
+      } else {
+        if (ch === '\n' || ch === '\r') spanNL = true;
+        add(ch);
+      }
     } else if (ch === '"' && blank) {
       /* ISSUE 51. A quote opens a quoted field only at the START of one.
 
@@ -59,20 +94,20 @@ function parseDelimited(text, delim) {
          and the quote, and that file has always been read as quoted. Keeping
          the accumulated whitespace in `field` preserves what this function
          already returned for it. */
-      inQ = true;
+      inQ = true; spanNL = false;
       snap = { i, rowsLen: rows.length, row: row.slice(), field, blank };
     }
     else if (ch === delim) { row.push(field); field = ''; blank = true; }
     else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); field = ''; blank = true;
+      row.push(field);
+      field = ''; blank = true;
       if (row.length > 1 || row[0] !== '') rows.push(row);
       row = [];
     } else add(ch);
   }
-  if (!inQ || !snap) break;
-  rows.length = snap.rowsLen; row = snap.row; field = snap.field; blank = snap.blank;
-  inQ = false; add('"'); i = snap.i + 1; snap = null;
+  if (inQ && snap) { rewind(snap); continue; }
+  break;
   }
   if (field !== '' || row.length) { row.push(field); rows.push(row); }
   return rows;

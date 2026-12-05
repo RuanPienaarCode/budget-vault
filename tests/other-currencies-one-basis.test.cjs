@@ -86,7 +86,7 @@ async function pages(files) {
   ok(p.renderScore.text.includes(`Plus ${rolled} held in other currencies`),
     `the Score prints the rolled-forward amount (got "${p.renderScore.text}")`);
   ok(p.renderScore.text.includes(typed), `and names the typed one (got "${p.renderScore.text}")`);
-  for (const k of ['acct.hero.otherAsStated', 'acct.hero.otherAsImplied']) { ok(i18n.t(k) !== k, `${k} is keyed`); }
+  for (const k of ['acct.hero.otherAsImplied']) { ok(i18n.t(k) !== k, `${k} is keyed`); }
 
   /* No deposit: the two readings agree, and nothing is added. */
   const quiet = await pages(SEED);

@@ -374,7 +374,6 @@ module.exports = {
   'wiz.echo.ratesOff': 'Satu mata uang, tidak ada yang diambil.',
 
   'wiz.done.connected': 'Terhubung ke folder anggaran Anda.',
-  'wiz.done.created': 'Folder anggaran dibuat — selamat datang!',
   'wiz.failed': 'Penyiapan gagal: {error}',
 
   /* ============================== Budget page ============================= */
@@ -404,10 +403,7 @@ module.exports = {
   'bud.total.budgetedNote': '{pct}% dari pemasukan yang direncanakan',
   'bud.total.setAsidePlanned': '{amount} direncanakan untuk tabungan',
   'bud.unnamed.note': { other: '{count} baris di berkas periode ini tidak memiliki kategori ({amount} total). Baris itu tetap ada di berkas, tetapi tidak dihitung dalam angka mana pun sampai masing-masing diberi kategori.' },
-  'bud.total.over': 'Kelebihan anggaran',
-  'bud.total.overNote': 'dianggarkan melebihi pemasukan',
   'bud.total.left': 'Belum dianggarkan',
-  'bud.total.leftNote': 'pemasukan yang belum dialokasikan',
   'bud.total.spent': 'Total pengeluaran',
   'bud.total.spentNote': '{pct}% anggaran pengeluaran terpakai',
   'bud.total.spentNoteAssumed': '{pct}% anggaran pengeluaran terpakai · termasuk {amount} yang sudah dibelanjakan',
@@ -1172,7 +1168,6 @@ module.exports = {
   'dash.stat.allocated': '{pct}% dari pemasukan',
   'dash.stat.allocatedOf': '{pct}% dari pemasukan yang direncanakan ({amount})',
   'dash.stat.setAside': '{amount} untuk tabungan',
-  'dash.stat.setAsideMoved': '{moved} dari {amount} sudah ditabung',
   'dash.stat.ofWhichSetAside': '{moved} dari {amount} sudah ditabung',
   'dash.stat.setAsideUnseen': '{amount} untuk tabungan — rekening koran dana berhenti pada {date}, jadi yang ditabung belum terlihat',
   'dash.scheduledAhead': 'Sampai hari ini · {amount} lagi bertanggal lebih lanjut dalam periode ini',
@@ -1232,8 +1227,6 @@ module.exports = {
   'dash.stale.all': { other: 'Disusun dari {count} saldo yang belum dikonfirmasi siapa pun belakangan ini' },
   'dash.stale.some': 'Disusun dari {stale} dari {total} saldo yang belum dikonfirmasi siapa pun belakangan ini',
   'dash.stale.line': '{line} — {age}.',
-  'dash.stale.driftUp': ' Transaksi sejak saat itu berjumlah {amount} lebih banyak.',
-  'dash.stale.driftDown': ' Transaksi sejak saat itu berjumlah {amount} lebih sedikit.',
   'dash.stale.driftUpIncluded': ' Transaksi sejak saat itu menambah {amount}, sudah termasuk dalam angka ini.',
   'dash.stale.driftDownIncluded': ' Transaksi sejak saat itu mengurangi {amount}, sudah termasuk dalam angka ini.',
   'dash.stale.btn': 'Tinjau saldo',
@@ -1280,14 +1273,7 @@ module.exports = {
   'dash.health.leftOut': {
     other: '{periods} tidak dihitung: rekening koran berhenti sebelum periodenya berakhir',
   },
-  'dash.health.monthsUnit': 'bulan',
   'dash.health.months': 'pengeluaran pokok yang tertutupi',
-  'dash.health.meterTip': {
-    other: '{earmarked} disisihkan dari {goal} yang menutupi {count} bulan',
-  },
-  'dash.health.monthsMeta': {
-    other: 'Target {count} bulan · {amount} disisihkan',
-  },
   'dash.health.setup': 'Tandai sebuah rekening tabungan sebagai Dana darurat Anda di halaman Rekening untuk mulai melacaknya',
   'dash.health.needHistory': 'perlu riwayat pemasukan',
   'dash.health.noEssential': 'tidak ada pengeluaran pokok tercatat untuk mengukurnya',
@@ -1358,10 +1344,7 @@ module.exports = {
   'score.now.saving': 'Rata-rata {pct} pemasukan ditabung · {amount} sebulan selama periode-periode terakhir — transfer rutin ke dana Anda; rezeki sekali waktu yang ditandai Dikecualikan tidak dihitung',
   'score.now.savingDown': 'Rata-rata {amount} sebulan ditarik keluar dari tabungan selama periode-periode terakhir, bukan ditambahkan ke dalamnya',
   'score.now.debt': 'Rata-rata {pct} pemasukan habis untuk bunga selama periode-periode terakhir',
-  'score.now.fixed': 'tagihan tetap {pct} dari pemasukan',
-  'score.now.living': 'biaya hidup {pct}',
   'score.now.budget': 'anggaran terpakai {pct}',
-  'score.now.wealth': 'Sekarang: kekayaan bersih {amount} · setara {times} tahun pemasukan',
   'score.how.reserves': 'Uang yang disisihkan yang bisa menghidupi rumah tangga tanpa pemasukan, dihitung dalam bulan pengeluaran pokok.',
   'score.how.reserves.essentialDef': '"Pokok" tidak mencakup kesenangan, sedekah, tabungan, investasi, pemasukan, dan transfer, ditambah apa pun yang dimasukkan lewat Pengaturan → Kelompok bukan pokok.',
   'score.how.saving': 'Berapa yang sampai ke tabungan dan investasi Anda tiap bulan, sebagai bagian dari yang Anda hasilkan.',
@@ -1425,7 +1408,6 @@ module.exports = {
   'score.flow.subA.overAllocated': '{amount} melebihi anggaran pengeluaran · {beyond} dianggarkan melebihi pemasukan',
   'score.flow.sub.setAsideToMove': '{amount} masih harus dipindahkan ke tabungan',
   'score.now.fixedHousehold': 'tagihan tetap {pct} dari pemasukan rumah tangga',
-  'score.now.livingHousehold': 'biaya hidup {pct} dari pemasukan rumah tangga',
   'score.now.householdIncome': 'pemasukan rumah tangga rata-rata {amount} sebulan, termasuk uang yang disimpan di luar anggaran',
   'dash.health.why.fixTrimHousehold': 'Kurangi {amount} sebulan dari belanja sehari-hari supaya turun di bawah {pct}% pemasukan rumah tangga Anda.',
   'score.ring.aria': 'Skor {score} dari 100. {parts}.',
@@ -1916,7 +1898,6 @@ module.exports = {
   'score.flow.chip.incomeAbovePlan': 'Pemasukan di atas rencana',
   'score.flow.sub.savingMoved': 'Tidak ada yang keluar dengan kategori tabungan atau investasi · {amount} dipindahkan dari rekening Anda sendiri ke dana Anda',
   'acct.hero.otherAsImplied': ' Ini menghitung transaksi sejak saldo terakhir diketik; sesuai yang diketik, {list}.',
-  'acct.hero.otherAsStated': ' Ini sesuai yang diketik; dengan menghitung transaksi sejak itu, {list}.',
   'acct.new.namePlaceholder': 'mis. Easy Equities TFSA',
   'acct.new.institutionPlaceholder': 'mis. Easy Equities',
 

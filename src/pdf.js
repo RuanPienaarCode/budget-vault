@@ -67,6 +67,8 @@
    every run — `new Date()` inside this module would make the /CreationDate
    field, and therefore the whole file, different every time it runs. */
 
+const { zoneMinutes } = require('./dates');
+
 /* -------------------------------------------------------------------------
    Page sizes, in points (1/72 inch) — PDF's native unit, and the unit every
    coordinate in this module is expressed in. */
@@ -714,14 +716,6 @@ function writeInfoField(buf, key, value) {
   } else {
     buf.ascii('<' + bytesToHex(utf16beHexBytes(s)) + '>');
   }
-}
-
-/* Minutes east of UTC, or null when the caller handed no usable zone. Real
-   zones run from UTC-12 to UTC+14; anything past ±18 h (ISO 8601's own
-   bound) is not a zone, and writing it would make a date no reader parses. */
-function zoneMinutes(utcOffset) {
-  if (typeof utcOffset !== 'number' || !Number.isFinite(utcOffset) || Math.abs(utcOffset) > 18 * 60) return null;
-  return Math.round(utcOffset);
 }
 
 /* `created` is the household's WALL CLOCK ('YYYY-MM-DDTHH:MM', from

@@ -14,7 +14,16 @@ const assert = require('assert');
 const { stubObsidian } = require('./helpers/harness.cjs');
 stubObsidian();
 
-const { prepareRules, matchRule, autoCategorise, autoCategoriseWithSub, answerKey, rulesSubColumn } = require('../src/rules');
+const { prepareRules, matchRule, autoCategorise, answerKey, rulesSubColumn, ruleSubcategory } = require('../src/rules');
+
+/* What the tests below ask of a match: the category and the subcategory the
+   winning rule sets beside it. This used to be rules.js's autoCategoriseWithSub,
+   which nothing in the product ever called — only these tests — so it lives
+   here, composed from the two functions the product does use. */
+const answerOf = (desc, rules) => {
+  const r = matchRule(desc, rules);
+  return r ? { category: r.category, subcategory: ruleSubcategory(r) } : { category: '', subcategory: '' };
+};
 const { setRuleCategory } = require('../src/subcategories');
 const { analyseRules } = require('../src/rule-cleanup');
 
@@ -48,16 +57,16 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
     { pattern: 'SPACES ONLY', category: 'Home', subcategory: '   ' },
     { pattern: 'NO FIELD AT ALL', category: 'Home' },
   ]);
-  eq(autoCategoriseWithSub('ENGEN RONDEBOSCH 0042', rules), { category: 'Car', subcategory: 'Fuel' }, 'a rule with a subcategory sets both');
-  eq(autoCategoriseWithSub('ENGEN QUICKSHOP RONDEBOSCH', rules), { category: 'Groceries', subcategory: '' },
+  eq(answerOf('ENGEN RONDEBOSCH 0042', rules), { category: 'Car', subcategory: 'Fuel' }, 'a rule with a subcategory sets both');
+  eq(answerOf('ENGEN QUICKSHOP RONDEBOSCH', rules), { category: 'Groceries', subcategory: '' },
     'the longer rule wins and brings its own (blank) subcategory, not the shorter one\'s');
-  eq(autoCategoriseWithSub('corner service station newlands', rules), { category: 'Car', subcategory: 'Services' }, 'a subcategory is trimmed');
-  eq(autoCategoriseWithSub('CITY TOLL PLAZA', rules), { category: 'Car', subcategory: 'Tolls' },
+  eq(answerOf('corner service station newlands', rules), { category: 'Car', subcategory: 'Services' }, 'a subcategory is trimmed');
+  eq(answerOf('CITY TOLL PLAZA', rules), { category: 'Car', subcategory: 'Tolls' },
     'the country-suffix fallback match carries the subcategory too');
-  eq(autoCategoriseWithSub('BLANK CELL', rules), { category: 'Home', subcategory: '' }, 'a blank subcategory sets the category alone');
-  eq(autoCategoriseWithSub('SPACES ONLY', rules), { category: 'Home', subcategory: '' }, 'a cell of spaces is blank');
-  eq(autoCategoriseWithSub('NO FIELD AT ALL', rules), { category: 'Home', subcategory: '' }, 'a rule with no subcategory field at all');
-  eq(autoCategoriseWithSub('SOMETHING ELSE', rules), { category: '', subcategory: '' }, 'no rule: nothing');
+  eq(answerOf('BLANK CELL', rules), { category: 'Home', subcategory: '' }, 'a blank subcategory sets the category alone');
+  eq(answerOf('SPACES ONLY', rules), { category: 'Home', subcategory: '' }, 'a cell of spaces is blank');
+  eq(answerOf('NO FIELD AT ALL', rules), { category: 'Home', subcategory: '' }, 'a rule with no subcategory field at all');
+  eq(answerOf('SOMETHING ELSE', rules), { category: '', subcategory: '' }, 'no rule: nothing');
   eq(autoCategorise('ENGEN RONDEBOSCH 0042', rules), 'Car', 'autoCategorise still answers the category alone');
   eq(matchRule('ENGEN RONDEBOSCH', rules).subcategory, 'Fuel', 'matchRule hands back the rule, subcategory on it');
 

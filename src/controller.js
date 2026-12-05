@@ -14,6 +14,12 @@ const { applyDom } = require('./i18n');
 // the same shadowing risk the same way (see lang/en.js's own header).
 const i18n = require('./i18n');
 const { PALETTE_PRESETS, DEFAULT_PALETTE } = require('./constants');
+/* The one money formatter. This file used to carry a byte-for-byte copy of it
+   (formatMoney + fixedNoExponent) on the claim that nothing pure can import
+   controller.js — true, and irrelevant: controller.js can import currency.js,
+   which requires nothing, and a copy is a second place for the next rounding
+   fix to be forgotten. */
+const { formatAmount } = require('./currency');
 
 const books = require('./books');
 const { renderBookSwitchers, settleBookSelect, pickBook } = require('./book-switcher');
@@ -39,68 +45,13 @@ loadAll();
    tests/controller-watcher-rename.test.cjs did. */
 const registerIo = require('./io');
 
-/* The pure core of money formatting, pulled out of moneyIn() so it is
-   testable without a live mount — see tests/controller-money.test.cjs.
-   Guards non-finite input: `(NaN).toFixed(2)` is the string "NaN", which has
-   no '.' to split on, so parts[1] comes back undefined and the caller renders
-   "R NaN,undefined" — a garbage figure sitting next to every real one on the
-   screen. No loader coercion or render-path division has been found to reach
-   this un-guarded (every one is already checked), so this is a latent-hazard
-   guard, not a fix for a proven path: render 0 rather than propagate garbage.
-
-   The sign is decided from the ROUNDED magnitude, not from `v`. Taking it from
-   the unrounded value while the digits came from the rounded one let the two
-   halves of the string disagree, and the reader got a minus in front of a zero.
-   -0 was safe by accident (`-0 < 0` is false in JS); every other negative that
-   rounds away to nothing was not. Summing signed floats leaves a remainder like
-   -7.1e-15 behind — the exact remainder currency.js's primaryTotal exists to
-   collapse — so a break-even household printed "R -0,00", a negative figure in
-   danger red for a household that owes nothing; and at decimals=0 (the compact
-   tiles) every amount between -0,5 and 0 printed "R -0". A minus is the
-   strongest claim a money label makes, and it must not outlive the rounding
-   that erased the number it belonged to. It survives only while a digit does —
-   -0,005 still rounds to a cent, so it keeps its sign.
-
-   currency.js's formatAmount is the byte-for-byte twin of this function (its
-   header explains why the copy exists) and carries the identical change; the
-   two are held together by tests/controller-money.test.cjs. */
-/* `toFixed` switches to exponential notation at 1e21 REGARDLESS of the
-   decimals argument, so a dp=0 tile and a dp=2 sentence built from the same
-   figure disagreed the moment either crossed it — the Dashboard's net worth
-   card names both: dash.pos.netWorthSub (dp=0) beside dash.pos.netWorthSay
-   (dp=2), the same w.assets read twice. Worse, at exactly 1e21 `.toFixed(2)`
-   returns the bare string "1e+21" — no '.' to split on — so the decimals
-   branch below appended ",undefined" (#76 item 2's own repro: "R
-   1e+21,undefined").
-
-   Any double this large is already, unconditionally, an exact integer — the
-   gap between adjacent doubles exceeds 1 long before 1e21 — so there is no
-   fractional part `decimals` could ever reveal, and BigInt(v) recovers its
-   exact integer digits with no exponent. Below 1e21 nothing changes: this is
-   the untouched fast path every other case in tests/controller-money.test.cjs
-   pins.
-
-   currency.js's formatAmount carries an identical copy of this helper. */
-function fixedNoExponent(v, decimals) {
-  if (v < 1e21) return v.toFixed(decimals);
-  const digits = BigInt(Math.trunc(v)).toString();
-  return decimals > 0 ? `${digits}.${'0'.repeat(decimals)}` : digits;
-}
-function formatMoney(symbol, v, decimals, loc) {
-  if (!Number.isFinite(v)) v = 0;
-  const abs = fixedNoExponent(Math.abs(v), decimals);
-  const sign = v < 0 && Number(abs) !== 0 ? '-' : '';
-  const parts = abs.split('.');
-  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, loc.thousands);
-  return `${symbol} ${sign}${parts[0]}${decimals > 0 ? loc.decimal + parts[1] : ''}`;
-}
-
 /* Should a vault rename move the notes attached to what was renamed, and from
    what name to what name? Pure, and pulled out of the watcher below for the
-   same reason formatMoney was pulled out of moneyIn(): the whole decision lived
-   inside a closure passed to vault.on(), which nothing can call without a live
-   mount — so a regex that stopped matching, or a guard that started matching
-   too much, would have shipped with every suite green.
+   same reason money formatting was pulled out of moneyIn() (it is currency.js's
+   formatAmount now): the whole decision lived inside a closure passed to
+   vault.on(), which nothing can call without a live mount — so a regex that
+   stopped matching, or a guard that started matching too much, would have
+   shipped with every suite green.
 
    Returns null for "not a rename this plugin should act on", or
    {kind, from, to}. `categories` is S.categories.
@@ -710,7 +661,7 @@ function mountApp(view) {
      euro balance still reads "1 234,56", because the convention belongs to the
      person reading the figure, not to the currency it is denominated in.
      Only the symbol moves. */
-  function moneyIn(symbol, v, decimals = 2) { return formatMoney(symbol, v, decimals, locale()); }
+  function moneyIn(symbol, v, decimals = 2) { return formatAmount(symbol, v, decimals, locale()); }
   function money(v, decimals = 2) { return moneyIn(S.settings.currency, v, decimals); }
   /* wiz.type.* keys exist and are translated in every language, but a
      household can name its own custom category group — a raw string with no
@@ -1631,4 +1582,4 @@ function mountApp(view) {
   };
 }
 
-module.exports = { mountApp, makePeriodChanger, makeReloadConfirmer, formatMoney, classifyRename, fsChangeInBudget, failedLoadShowsConnect, modalOpenIn, reloadFromDisk, applyInputMode, wireDropZone, makeReloadScheduler, makeRefusalHandler, unreadableSummary, visibleUnreadable, unreadableBannerText };
+module.exports = { mountApp, makePeriodChanger, makeReloadConfirmer, classifyRename, fsChangeInBudget, failedLoadShowsConnect, modalOpenIn, reloadFromDisk, applyInputMode, wireDropZone, makeReloadScheduler, makeRefusalHandler, unreadableSummary, visibleUnreadable, unreadableBannerText };

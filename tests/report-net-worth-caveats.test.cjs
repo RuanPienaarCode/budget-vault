@@ -69,8 +69,7 @@ async function run(files) {
     const key = moved > 0 ? 'dash.stale.driftUpIncluded' : 'dash.stale.driftDownIncluded';
     const included = i18n.t(key, { amount: ctx.money(Math.abs(moved)) });
     ok(r.nw.includes(included.trim()), `the sentence says the rows are already counted, to the cent — expected "${included.trim()}" in:\n${r.nw}`);
-    const stated = i18n.t(moved > 0 ? 'dash.stale.driftUp' : 'dash.stale.driftDown', { amount: ctx.money(Math.abs(moved), 0) });
-    ok(!r.nw.includes(stated.trim()), 'and no longer says they "add up to" more, the stated-balance sentence');
+    ok(!/add up to/.test(r.nw), 'and no longer says they "add up to" more, the stated-balance sentence (its keys, dash.stale.driftUp/Down, are deleted)');
     eq(r.json.net_worth.unconfirmed_balances.moved_since_counted, true, 'the JSON says moved_since is already inside net');
     eq(r.json.net_worth.card_overlap, null, 'no card is both an account and a debt here');
     ok(!r.nw.includes(i18n.t('dash.overlap', { accounts: 0, debts: 1 }).slice(0, 20)), 'and no overlap sentence is printed');

@@ -10,7 +10,7 @@ const { opWriterOf } = require('../io');
 const { el, kpiTiles, dateInput, keepScroll, refocus, icoEl, tableCells } = require('../dom');
 const { normalizeAmount } = require('../amount');
 const { escMd, patchFrontmatter, yamlStr, freshLeadLines, withLeadExtra } = require('../markdown');
-const { TAX_TABLES, plainTableLines } = require('../table-schema');
+const { TAX_TABLES, plainTableLines, sectionWriteBack, saveGuarded } = require('../table-schema');
 const { safeSeg } = require('../vault-path');
 const { askFields, confirmModal } = require('../modal');
 const { todayIso, daysUntil } = require('../dates');
@@ -774,27 +774,12 @@ module.exports = function registerTax(ctx) {
         : (t.assessment_incomeRaw ? yamlStr(t.assessment_incomeRaw) : null),
     });
     const loc = locale();
-    /* ISSUE 59/63 — see views/plan.js for the same pair and the same reason:
-       an unreadable cell goes back verbatim, never as 0.00 and never as a
-       coerced status word. This comment said so while the code below did two
-       things plan.js had already stopped doing (2026-10-07 round-trip audit),
-       and both now match it:
-
-       Preferred only while the row still HOLDS the value the raw produced —
-       0 for an amount, the column's fallback for a status. The status pills,
-       the upload that stamps "uploaded" and the Figures editor all assign the
-       value in place; preferring the raw unconditionally showed each of those
-       edits on screen and then threw it away on Save.
-
-       NOT through escMd. The raw arrives from parseMdTable still `\|`-escaped
-       and load.js keeps it that way, so escaping it again added one backslash
-       per save — `\|`, `\\|`, `\\\|` — until a cell that was merely
-       unparseable was unreadable. table-schema.js's money()/vocab() writes
-       the raw back bare for exactly this reason. */
-    const cash = (r, key) => (r[`${key}Raw`] != null && !(r[key] || 0)
-      ? r[`${key}Raw`] : Number(r[key] || 0).toFixed(2));
-    const word = (r, key, fallback) => (r[`${key}Raw`] != null && r[key] === fallback
-      ? r[`${key}Raw`] : r[key]);
+    /* ISSUE 59/63 — an unreadable cell goes back as typed, never as 0.00 and
+       never as a coerced status word: table-schema.js sectionWriteBack carries
+       the contract and the reasons, and is the one plan.js writes through.
+       The two pages carried copies and drifted apart once already (2026-10-07
+       round-trip audit); one implementation is what stops that. */
+    const { cash, word, extrasAfter, leadOf, ec } = sectionWriteBack(t);
     /* ISSUE 67 — the intro paragraph is locale-derived (loc.authority,
        loc.yearSpan), so it is regenerated fresh every save — a household that
        switches country must see the new one, not a sentence frozen from the
@@ -808,13 +793,7 @@ module.exports = function registerTax(ctx) {
       'Step `status` is `todo`, `busy`, `done` or `n/a`; document `status` is `needed`, `uploaded` or `n/a`.',
       `Uploaded files live in \`Tax/${year}/\`.`,
     ]));
-    const extrasAfter = name => (t.extras || []).filter(e => e.after === name)
-      .flatMap(e => ['', ...e.raw.split(/\r?\n/)]);
-    /* L3-05: prose typed between a heading and its table, and columns or cell
-       tails added past the plugin's own, go back where they were (load.js). */
-    const leadOf = name => (t.sectionLeads && t.sectionLeads[name] ? [...t.sectionLeads[name].split(/\r?\n/), ''] : []);
-    const ec = name => (t.extraCols && t.extraCols[name]) || null;
-    const lines = ['---', ...fm.split('\n'), '---', ...leadLines, ...extrasAfter(null),
+    const lines = ['---', ...fm.split(/\r?\n/), '---', ...leadLines, ...extrasAfter(null),
       '## Progress', '', ...leadOf('progress'),
       // `due` is plain text in memory (load.js reads it through unescMd), so
       // escMd here is the one escape it gets — the pair that keeps it stable.
@@ -832,38 +811,27 @@ module.exports = function registerTax(ctx) {
         [escMd(f.code), escMd(f.description), escMd(f.source), cash(f, 'amount')]), t.figures || [], ec('figures')));
     lines.push(...extrasAfter('figures'));
     lines.push('');
-    return lines.join('\n');
+    // The file's own line ending — see serializePlan; load.js records it.
+    return lines.join(t.eol || '\n');
   }
 
-  /* Guarded for the same reason as every save on this page's Save button: an
-     unhandled rejection here used to leave the dirty flag exactly as it was
-     — never cleared, since clearDirty() sits below the write — with no toast
-     to say the write had failed. Left dirty and lit on failure so the same
-     click retries.
-
-     Returns true/false — landed or not — same contract as saveAccount. Five
-     callers below write through immediately (renderOrphanYears, handleTaxFile,
-     attachExisting, startTax, newTaxYear) without ever going through mark(),
-     so taxDirty was never true to begin with; without a signal to check, a
-     failed write there left no lit Save button for anyone to retry with. */
   /* ISSUE 97 — where a tax year LIVES. The loaded record carries the path it
      was read from; only a year with no record falls back to the flat default,
      which is where a new one is created. Tax/<year>/ is the DOCUMENTS folder
      and is addressed separately — it is not this. */
   const taxRel = year => ((S.tax || {})[year] || {}).rel || `Tax/${year}.md`;
 
+  /* Returns true/false — landed or not — same contract as saveAccount (and
+     saveGuarded's own). Five callers below write through immediately
+     (renderOrphanYears, handleTaxFile, attachExisting, startTax, newTaxYear)
+     without ever going through mark(), so taxDirty was never true to begin
+     with; without a signal to check, a failed write there left no lit Save
+     button for anyone to retry with. */
   async function saveTax() {
     if (!S.taxYear) return true;
-    try {
-      // ISSUE 97 — the path this year was READ from.
-      await writeFile(taxRel(S.taxYear), serializeTax(S.taxYear));
-    } catch (e) {
-      toast(`Could not save Tax/${S.taxYear}.md (${e.message || e})`, true);
-      return false;
-    }
-    clearDirty();
-    toast(`Saved Tax/${S.taxYear}.md`);
-    return true;
+    // ISSUE 97 — the path this year was READ from; the toasts name the flat
+    // default, as they always have.
+    return saveGuarded({ writeFile, toast, clearDirty }, taxRel(S.taxYear), () => serializeTax(S.taxYear), `Tax/${S.taxYear}.md`);
   }
 
   /* ------------------------------ actions -------------------------------- */

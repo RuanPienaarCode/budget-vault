@@ -368,22 +368,11 @@ function bucketScale(plan) {
   return Math.max(1, ...slices.map(b => b.claim));
 }
 
-/* One figure's share of the pot, as a whole number. Guards the empty plan: a
-   pot of zero would otherwise make every envelope NaN%.
-
-   For a figure that stands ALONE — the loud card's overspend as a share of
-   the plan. NOT for the envelope badges: a column of shares of one pot,
-   each rounded on its own, does not add up to the pot (see envelopeShares). */
-function sharePct(value, pot) {
-  if (!pot) return 0;
-  return Math.round((value / pot) * 100);
-}
-
 /* EVERY ENVELOPE'S SHARE OF THE POT, plus the share left unplaced, as whole
    percents that sum to exactly 100 — one partition of one pot.
 
-   The badges were sharePct per envelope, and Math.round per slice does not
-   preserve a total: the 2026-10-07 figures audit found the six badges of a
+   The badges were each rounded on their own (Math.round of value / pot), and
+   rounding per slice does not preserve a total: the 2026-10-07 figures audit found the six badges of a
    fully placed real plan summing to 101%, and 50 / 25 / 12.5 / 12.5 prints
    50 + 25 + 13 + 13. On the page whose thesis is "every rand lands somewhere"
    the column of shares was the one thing that visibly did not.
@@ -454,5 +443,5 @@ function envelopeReach(amount, spent, placeable) {
   return { addRest: round2(claim + room), ceiling: Math.max(a, claim + room, 100) };
 }
 
-module.exports = { planSummary, barSegments, potSlices, bucketScale, envelopeGap, envelopeBar, sharePct, envelopeShares, round2,
+module.exports = { planSummary, barSegments, potSlices, bucketScale, envelopeGap, envelopeBar, envelopeShares, round2,
   isReceived, envelopeOverState, envelopeReach, SOURCE_KINDS };

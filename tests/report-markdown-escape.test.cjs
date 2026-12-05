@@ -15,12 +15,16 @@
 
      1. the contract: every markdown-active character backslash-escaped, `|`
         as `&#124;`, every newline as `<br>`, trimmed;
-     2. it COMPOSES with escMd — escMd(escMdText(s)) === escMdText(s) — so a
-        caller can escape a field before handing it to code that still runs
-        escMd (exporter.transactionRow) without doubling it into `\\|`,
-        which ends a table cell; and its output can never break a table row;
-     3. escMd and unescMd are unchanged (the vault's own month files read
-        and write through them);
+     2. its output can never break a table row, and a pipe in it is never
+        doubled into `\\|` by escMd (which ends a cell). It composes with
+        escMd — escMd(escMdText(s)) === escMdText(s) — for everything except
+        text holding a live `![` or `[[` (2026-12 audit): escMd now writes
+        those inert too, so it protects the `\\[` escMdText wrote there as a
+        typed backslash. Nothing composes them (exporter.transactionRow runs
+        escMdText once and no longer runs escMd); for such text the pair is
+        pinned as exact instead, unescMd(escMd(e)) === e;
+     3. escMd and unescMd are unchanged bar that one shape (the vault's own
+        month files read and write through them);
      4. the Report, end to end over the REAL loader and views: every
         household/statement name in the Markdown is escaped exactly once,
         nothing active survives, the detail table keeps its column count —
@@ -78,7 +82,8 @@ const PAYLOADS = [
   /* ---- 2. composes with escMd, and is always table-safe --------------------- */
   for (const p of PAYLOADS) {
     const e = escMdText(p);
-    eq(escMd(e), e, `escMd(escMdText(${JSON.stringify(p)})) leaves it alone`);
+    if (/!\[|\[\[/.test(p)) eq(unescMd(escMd(e)), e, `escMd(escMdText(${JSON.stringify(p)})) is not a fixed point (a live bracket), but unescMd gives it back`);
+    else eq(escMd(e), e, `escMd(escMdText(${JSON.stringify(p)})) leaves it alone`);
     ok(!/[|\r\n]/.test(e), `${JSON.stringify(p)} → no pipe, no line break: cannot end a cell or a row`);
   }
 

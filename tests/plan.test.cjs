@@ -38,7 +38,7 @@ const assert = require('assert');
 const { stubObsidian, makeCtx: makeVaultCtx, loadInto } = require('./helpers/harness.cjs');
 stubObsidian();
 
-const { planSummary, barSegments, envelopeGap, sharePct, round2, isReceived,
+const { planSummary, barSegments, envelopeGap, round2, isReceived,
   envelopeOverState, SOURCE_KINDS } = require('../src/plan-math');
 const registerPlan = require('../src/views/plan');
 
@@ -201,7 +201,6 @@ eq(empty.left, 0, 'an empty plan has nothing spent, so nothing left to report â€
 for (const [k, v] of Object.entries(empty)) {
   ok(Number.isFinite(v), `empty plan: ${k} must be a finite number, got ${v}`);
 }
-eq(sharePct(100, 0), 0, 'share of an empty pot is 0%, not NaN or Infinity');
 
 /* ------------------------------------------------------------------ *
  * 3. envelopeGap â€” the difference the page refuses to paper over       *

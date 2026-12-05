@@ -304,7 +304,7 @@ function periodFlow({
     ? (rawSum <= 100.0001 ? largestRemainder(rawPercents, 100) : rawPercents.map(v => Math.round(v)))
     : bandAmounts.map(() => 0);
 
-  /* `roundRand` mirrors formatMoney's sign-then-abs order. */
+  /* `roundRand` mirrors formatAmount's sign-then-abs order. */
   const roundRand = v => (v < 0 ? -1 : 1) * Math.round(Math.abs(v));
 
   /* ADR-0007 · Together is derived from the printed parts, so the chip's

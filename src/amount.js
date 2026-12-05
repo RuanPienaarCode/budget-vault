@@ -425,6 +425,18 @@ function parseNum(s) {
    they went in. tests/export-one-average.test.cjs sweeps every cent total
    from -R5 to R5 over 2-12 periods against an integer-cents reference.
 
+   FIFTEEN significant digits is thirteen in front of the point and two behind
+   it, so from 1e13 the cents were already cut off before the rounding began —
+   roundCents(12345678901234.567) printed …234.6 — while a double still
+   resolves a cent up to about 4.5e13 (2026-12-05 audit). From 1e13 to 1e15
+   the figure is therefore read at its shortest round-trip digits (String(a),
+   up to seventeen), then rounded by the same decimal shift. That reading does
+   keep binary residue, which is why it is not used below 1e13: down there
+   0.1 * 26.75 must still read as 2.675 and round up, and there the residue
+   sits seventeen digits out, well clear of any cent boundary a figure this
+   size can have. tests/round-cents-large-values.test.cjs holds both sides of
+   the boundary.
+
    Moved here from budget-export.js (Wave B, 15 Oct 2026): src/reslice.js had
    its own copy, aligned to this one by hand in Wave A, and src/report.js
    required the whole export module for this one function. reslice.js keeps the
@@ -436,7 +448,8 @@ function roundCents(v) {
   const a = Math.abs(n);
   if (a < 1e-6) return 0;
   if (a >= 1e15) return n;
-  const r = Number(`${Math.round(Number(`${a.toPrecision(15)}e2`))}e-2`);
+  const digits = a < 1e13 ? a.toPrecision(15) : String(a);
+  const r = Number(`${Math.round(Number(`${digits}e2`))}e-2`);
   return n < 0 && r !== 0 ? -r : r;
 }
 

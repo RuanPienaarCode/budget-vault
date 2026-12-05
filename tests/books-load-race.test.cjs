@@ -213,7 +213,7 @@ const everyDesc = S => Object.values(S.txFiles).flatMap(f => f.rows.map(r => r.d
   /* ---- 3. API leg ------------------------------------------------------- */
   const unpin = pinClock('2026-01-20');
   try {
-    const { buildApi } = require('../src/api');
+    const { buildApi, apiInternals } = require('../src/api');
     function apiDevice({ open = null, slow = true } = {}) {
       const vault = H.makeVault(FILES);
       if (slow) {
@@ -244,8 +244,8 @@ const everyDesc = S => Object.values(S.txFiles).flatMap(f => f.rows.map(r => r.d
       const reading = api.currentPeriod();          // a sibling's read of book A, in flight
       await sleep(at);
       plugin.setOpenBookLocal(ACME);                // switchBook: the key …
-      api._syncLock();                              // … then retire anything fresh …
-      await api._reload();                          // … then re-read and notify
+      apiInternals(api).syncLock();                              // … then retire anything fresh …
+      await apiInternals(api).reload();                          // … then re-read and notify
       const during = await reading;
       const where = `API, switch ${at}ms into a read`;
       eq(told, 1, `${where}: subscribers told once`);

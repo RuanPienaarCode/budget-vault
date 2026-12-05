@@ -27,6 +27,7 @@
 const { escMd, patchFrontmatter, freshLeadLines, withLeadExtra } = require('./markdown');
 const { typeOrder, typeRank } = require('./groups');
 const { parseNum } = require('./amount');
+const { lineEndingOf } = require('./table-schema');
 
 /* The shipped column order and the shipped separator, byte for byte — files
    written by every past version of the plugin are on disk in user vaults, so
@@ -281,16 +282,27 @@ function budgetRowLine(r, extraCols) {
    regenerates freshLeadLines() fresh every save and only reaches past it for
    whatever a reader's own file held beyond that fixed shape. */
 function serializeBudgetFile({ period, rawFrontmatter = '', rows = [], rangeNote = '', groups = [], leadRaw = null, trailRaw = null,
-  extraCols = null, order = null, unnamed = [] }) {
+  extraCols = null, order = null, unnamed = [], eol: fileEol = null }) {
   /* Defaulted HERE rather than at each call site, so a writer that forgets
      cannot produce a file the vault's own tag searches never see — see
      BUDGET_FRONTMATTER above. A caller with a real block still patches it. */
   const fm = patchFrontmatter(rawFrontmatter || BUDGET_FRONTMATTER, { period });
   const leadLines = withLeadExtra(leadRaw, freshLeadLines(`Budget — ${period}`, [rangeNote]));
-  const lines = ['---', fm, '---', ...leadLines, ...budgetHeaderLines(extraCols)];
+  const lines = ['---', ...fm.split(/\r?\n/), '---', ...leadLines, ...budgetHeaderLines(extraCols)];
   for (const r of budgetFileRows({ rows, order, unnamed: unnamed || [], groups })) lines.push(budgetRowLine(r, extraCols));
   lines.push(...(trailRaw ? trailRaw.split(/\r?\n/) : ['']));
-  return lines.join('\n');
+  /* Every line is written in the file's own ending (2026-12 audit). The
+     frontmatter block and the prose arrive in it but were joined on '\n', so a
+     CRLF period came back with its frontmatter half CRLF and the rest LF.
+     `eol` is what load.js recorded off the whole file (budgetMeta.eol) — the
+     only reading that is right for a file with a one-line frontmatter and no
+     prose, and the one reason it is passed rather than read off leadRaw:
+     splitAroundTable joins leadRaw and trailRaw on '\n' whatever the file
+     held. Without it (a new period, the setup wizard) the frontmatter's own
+     ending decides, then the prose's, then LF — table-schema.js's rule for
+     the flat tables. An LF file writes the bytes it always did. */
+  const eol = fileEol || lineEndingOf(rawFrontmatter) || lineEndingOf(leadRaw) || lineEndingOf(trailRaw) || '\n';
+  return lines.join(eol);
 }
 
 module.exports = { serializeBudgetFile, budgetFileRows, budgetRangeNote, carriedFrontmatter, rowIsWritten, earlierBudgetKey, BUDGET_HEADER, BUDGET_FRONTMATTER };

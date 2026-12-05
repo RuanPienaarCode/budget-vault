@@ -9,7 +9,7 @@ const { opWriterOf } = require('../io');
 const { el, kpiTiles, keepScroll, refocus, icoEl, caveatChip, tableCells } = require('../dom');
 const { debtMonthly } = require('../committed');
 const { normalizeAmount } = require('../amount');
-const { SCHEMAS, mdTableFile } = require('../table-schema');
+const { SCHEMAS, mdTableFile, saveGuarded } = require('../table-schema');
 const { askFields } = require('../modal');
 const { MONTHS } = require('../constants');
 const { amortise, monthlyInterest, simulate, priorityOrder, addMonths, humanMonths, expectedBalance } = require('../debt-math');
@@ -935,22 +935,9 @@ module.exports = function registerDebts(ctx) {
     });
   }
 
-  /* Guarded for the same reason as every save on this page's Save button:
-     before this, a rejected write was an unhandled rejection — no try/catch
-     meant no toast and no code path to run at all, so the dirty flag was left
-     exactly as it was (clearDirty() sits AFTER the write and never ran on a
-     rejection) with nothing on screen to say the save had failed. The button
-     stayed lit and the flag stayed dirty by ACCIDENT, not by design; the only
-     bug was the silence. Now the failure toasts and the same left-dirty state
-     is kept on purpose, so the same click retries. */
+  /* Save writes one file through the shared guarded save (table-schema.js saveGuarded). */
   async function saveDebts() {
-    try {
-      await writeFile('Debts.md', serializeDebts());
-    } catch (e) {
-      return toast(`Could not save Debts.md (${e.message || e})`, true);
-    }
-    clearDirty();
-    toast('Saved Debts.md');
+    await saveGuarded({ writeFile, toast, clearDirty }, 'Debts.md', serializeDebts);
   }
 
   async function addDebt() {

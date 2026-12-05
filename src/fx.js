@@ -37,6 +37,7 @@ const { isForeign } = require('./currency');
 /* Pure as well — the local calendar date of an instant, for requestAllowed's
    "once a local day". */
 const { isoOf } = require('./dates');
+const { roundCents } = require('./amount');
 
 /* The ISO code for each country profile this app ships (src/locale.js's
    PROFILES). A SEED for the wizard's code field, and nothing more — the
@@ -324,7 +325,11 @@ function convert(amount, from, to, table) {
   const r = rateBetween(from, to, table);
   const v = Number(amount);
   if (r === null || !Number.isFinite(v)) return null;
-  const cents = Math.round(v * r * 100) / 100;
+  /* roundCents, not Math.round(x * 100) / 100: Math.round sends a negative
+     half toward +infinity, so JPY -50.5 at 1 ZAR = 100 JPY came out -0.50
+     while +50.5 came out 0.51 — one amount, two cents, by sign. Half a cent
+     rounds away from zero here as it does in every export (amount.js). */
+  const cents = roundCents(v * r);
   return Number.isFinite(cents) ? (cents || 0) : null;
 }
 
@@ -374,7 +379,7 @@ function convertAccounts(accounts, household, table, todayIso) {
        MAX_CROSS_RATE (1e-11 rand a yuan), every balance a household holds.
        Either way "not converted" is true, where "converted: R 0,00" is the
        silence this array exists to prevent. */
-    const vanished = inHome === 0 && Math.round(v * 100) !== 0;
+    const vanished = inHome === 0 && roundCents(v) !== 0;
     if (inHome === null || vanished) {
       /* No code, no rate for it, or a conversion to nothing. Named, never
          counted — at par or at all. */
@@ -386,14 +391,14 @@ function convertAccounts(accounts, household, table, todayIso) {
     seen.inHome += inHome;
     byCode.set(code, seen);
   }
-  out.home = (Math.round(out.home * 100) / 100) || 0;
+  out.home = roundCents(out.home) || 0;
   out.converted = [...byCode.values()].map(c => ({
     code: c.code,
-    amount: (Math.round(c.amount * 100) / 100) || 0,
-    inHome: (Math.round(c.inHome * 100) / 100) || 0,
+    amount: roundCents(c.amount) || 0,
+    inHome: roundCents(c.inHome) || 0,
   }));
-  out.total = (Math.round(
-    (out.home + out.converted.reduce((s, c) => s + c.inHome, 0)) * 100) / 100) || 0;
+  out.total = roundCents(
+    out.home + out.converted.reduce((s, c) => s + c.inHome, 0)) || 0;
   return out;
 }
 

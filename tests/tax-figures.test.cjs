@@ -45,9 +45,10 @@ const section = (body, name) => {
   }
   return '';
 };
-/* Not a mirror any more: load.js's figAmount IS this expression, so the
-   coercion assertions below drive the shipped reader rather than a copy of it
-   that could silently drift from it. */
+/* The coercion the loader applies to a Figures amount, spelled here. load.js
+   no longer names it (its own figAmount was dead — the reader goes through
+   cellMoney, which also keeps an unreadable cell's text), so this is the
+   normalizeAmount expression those assertions are about, not a hook into it. */
 const figAmount = s => normalizeAmount(s) ?? 0;
 const loadFigures = body => parseMdTable(section(body, 'figures')).slice(1).filter(c => c[0]).map(c => ({
   code: unescMd(c[0]), description: unescMd(c[1] || ''),

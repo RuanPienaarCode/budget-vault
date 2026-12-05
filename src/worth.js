@@ -19,7 +19,7 @@ const { currenciesIn, isForeign, symbolOf } = require('./currency');
 const { outstandingOf, isSettled } = require('./owed-math');
 /* THE parser for a typed amount — typedBelowZero reads a kept raw with it,
    the same way the editors that wrote the raw did. */
-const { normalizeAmount } = require('./amount');
+const { normalizeAmount, roundCents } = require('./amount');
 
 /* Only `active` debts count. A debt marked paid is history; leaving it in
    reports a bond as still owed years after it was settled. */
@@ -63,7 +63,7 @@ function foreignTotals(rows, household, valueKey) {
     const sym = symbolOf(r, household);
     by.set(sym, (by.get(sym) || 0) + Math.max(0, Number(r[valueKey]) || 0));
   }
-  return [...by].map(([sym, v]) => [sym, (Math.round(v * 100) / 100) || 0]);
+  return [...by].map(([sym, v]) => [sym, roundCents(v) || 0]);
 }
 
 /* The figure typed into one of these ledgers' money cells when it was BELOW
@@ -132,7 +132,7 @@ function worth(accounts, debts, assets, household, owed) {
   const liabilities = fromAccounts + fromDebts;
   /* ADR-0007 · Net rounded to the cent, then `|| 0`: a break-even household
      leaves -7.1e-15 and read raw renders "-R0.00" and reports short. */
-  const net = (Math.round((owned - liabilities) * 100) / 100) || 0;
+  const net = roundCents(owned - liabilities) || 0;
   return {
     assets: owned, ownedAccounts, ownedAssets, ownedOwed,
     liabilities, fromAccounts, fromDebts,
@@ -244,7 +244,7 @@ function otherCurrencyNet(w, accountOthers) {
      should not have to add three sentences together themselves. */
   add(w && w.otherCurrencies && w.otherCurrencies.owed, 1);
   return [...by]
-    .map(([sym, v]) => [sym, (Math.round(v * 100) / 100) || 0])
+    .map(([sym, v]) => [sym, roundCents(v) || 0])
     .filter(([, v]) => v !== 0);
 }
 

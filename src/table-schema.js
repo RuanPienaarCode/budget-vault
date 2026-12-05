@@ -965,8 +965,76 @@ function plainTableLines(spec, headerCells, cellRows, rows, extraCols) {
   return lines;
 }
 
+/* The write-back readers Plan and Tax share, because both are several tables
+   under `## ` headings written by hand-laid templates (views/plan.js
+   serializePlan, views/tax.js serializeTax). `rec` is the loaded plan or tax
+   year; the three that close over it read what load.js captured on it.
+
+   ISSUE 59/63. `cash` and `word`: a cell nobody could read goes back exactly as
+   it was typed, never as a fabricated 0.00 and never as a coerced status word.
+   load.js sets `<key>Raw` only when the cell was present and unreadable — the
+   contract money()/vocab() above give every other table, and both halves of it
+   are load-bearing for the reasons their comments spell out.
+
+   NOT through escMd: the raw arrives from parseMdTable still \|-escaped and
+   load.js never unescapes it, so escaping it again added a backslash on every
+   save — `R400 \| ish`, `R400 \\| ish`, `R400 \\\| ish` — until a cell that
+   was merely unparseable became unreadable.
+
+   And preferred only while the row still HOLDS the value that raw produced.
+   The editors on these pages assign `amount`/`spent`/`status` in place and
+   cannot clear a sibling key they have never heard of, so an unconditional
+   preference discarded the reader's own correction on the next save (and
+   showed it on screen first, then threw it away on Save).
+
+   L3-05, the other three: `extrasAfter` replays a `## heading` of the
+   household's own, or a paragraph left under a table (rec.extras, from
+   extraContent in load.js) at the position it was found; `leadOf` the prose
+   typed between a heading and its table (rec.sectionLeads); `ec` the columns
+   they added past the plugin's own (rec.extraCols). */
+function sectionWriteBack(rec) {
+  const cash = (r, key) => (r[`${key}Raw`] != null && !(r[key] || 0)
+    ? r[`${key}Raw`] : Number(r[key] || 0).toFixed(2));
+  const word = (r, key, fallback) => (r[`${key}Raw`] != null && r[key] === fallback
+    ? r[`${key}Raw`] : r[key]);
+  const extrasAfter = name => (rec.extras || []).filter(e => e.after === name)
+    .flatMap(e => ['', ...e.raw.split(/\r?\n/)]);
+  const leadOf = name => (rec.sectionLeads && rec.sectionLeads[name] ? [...rec.sectionLeads[name].split(/\r?\n/), ''] : []);
+  const ec = name => (rec.extraCols && rec.extraCols[name]) || null;
+  return { cash, word, extrasAfter, leadOf, ec };
+}
+
+/* The Save button's write, for the pages that write one file (Assets, Debts,
+   Owed, Services, Plan, Tax). Guarded: before this, a rejected write was an
+   unhandled rejection — no try/catch meant no toast and no code path to run at
+   all, so the dirty flag was left exactly as it was (clearDirty() sits AFTER
+   the write and never ran on a rejection) with nothing on screen to say the
+   save had failed. The button stayed lit and the flag stayed dirty by
+   ACCIDENT, not by design; the only bug was the silence. Now the failure
+   toasts and the same left-dirty state is kept on purpose, so the same click
+   retries.
+
+   `serialize` is a function, called INSIDE the try: a serializer that throws
+   toasts like a write that does. `label` is what the toasts call the file
+   (Tax names the flat default even for a year filed in a subfolder; every
+   other page names the path). Returns true when the file landed, false when it
+   did not — Tax's callers need it (a phantom year is backed out on false), the
+   others ignore it. `deps` is { writeFile, toast, clearDirty }, passed rather
+   than required so this stays a pure module and bare node can call it. */
+async function saveGuarded({ writeFile, toast, clearDirty }, path, serialize, label = path) {
+  try {
+    await writeFile(path, serialize());
+  } catch (e) {
+    toast(`Could not save ${label} (${e.message || e})`, true);
+    return false;
+  }
+  clearDirty();
+  toast(`Saved ${label}`);
+  return true;
+}
+
 module.exports = {
-  PLAN_TABLES, TAX_TABLES, TAX_FIGURE_FIRST_HEADERS, plainTableLines,
+  PLAN_TABLES, TAX_TABLES, TAX_FIGURE_FIRST_HEADERS, plainTableLines, sectionWriteBack, saveGuarded,
   SCHEMAS, headerLines, rowLine, rowToObject, mdTableFile, usedColumns, CYCLES,
   attachExtraCells, extraColsOf, headerLinesWithExtras, rowLineWithExtras,
   knownColumns, lineEndingOf, keepsDigits,

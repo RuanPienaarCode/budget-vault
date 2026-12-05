@@ -2793,20 +2793,6 @@ module.exports = function registerAccounts(ctx) {
     if (search && search.value !== v.q) search.value = v.q;
   }
 
-  /* Select one account from outside the list. `scroll` is for a caller that may
-     be pointing at a row a filter is currently hiding — it clears a group
-     filter first rather than selecting something nobody can see — and then
-     brings the row into view and focuses it. */
-  function openRow(name, scroll) {
-    const v = view();
-    if (scroll && v.filter !== 'all' && v.filter !== 'flag') v.filter = 'all';
-    v.open = name;
-    renderAccounts();
-    if (!scroll) return;
-    const tr = drawn.rowEls.get(name);
-    if (tr) { tr.scrollIntoView({ block: 'center' }); tr.focus(); }
-  }
-
   function renderAccounts() {
     const rows = model();
     /* Owner chips FIRST: that pass is what clears a filter pointing at an owner

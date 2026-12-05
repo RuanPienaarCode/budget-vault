@@ -115,7 +115,7 @@ const settingsOf = S => JSON.parse(JSON.stringify(S.settings));
 
   /* The headless API's ctx — a separate S, the same loader. */
   {
-    const { buildApi } = require('../src/api');
+    const { buildApi, apiInternals } = require('../src/api');
     const vault = H.makeVault(FILES);
     const store = {};
     const plugin = H.bookSeam({
@@ -126,11 +126,11 @@ const settingsOf = S => JSON.parse(JSON.stringify(S.settings));
     const a = await api.currentPeriod();
     eq(a.currency, { symbol: '$', code: 'USD' }, 'API: the household\'s figure is in "$" (USD)');
     plugin.setOpenBookLocal(ZETA);
-    api._syncLock();
+    apiInternals(api).syncLock();
     const z = await api.currentPeriod();
     eq(z.currency, { symbol: 'R' }, 'API: after a switch to Zeta the figure is in the DEFAULT currency — not the household\'s "$" or its USD code');
     plugin.setOpenBookLocal(ACME);
-    api._syncLock();
+    apiInternals(api).syncLock();
     const ac = await api.currentPeriod();
     eq(ac.currency, { symbol: 'R' }, 'API: Acme (no currency line) likewise');
   }

@@ -140,8 +140,8 @@ const acct = (name, currency) => ({ name, currency });
 }
 
 /* ---- 9. formatAmount — the shared rules a display formatter must follow.
-   Pinned against controller.js's formatMoney (tests/controller-money.test.cjs
-   covers that one directly): symbol, a space, sign, digits — never sign
+   The one formatter behind controller.js's moneyIn() too (tests/controller-money.test.cjs
+   covers it directly): symbol, a space, sign, digits — never sign
    before symbol, never no space, never a raw NaN/Infinity reaching a reader
    as if it were a real total. ---- */
 {

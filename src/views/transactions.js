@@ -9,7 +9,7 @@ const { patchFrontmatter, yamlStr, parseMdTableWithSeparator } = require('../mar
 const { SCHEMAS, headerLines, rowLine, headerLinesWithExtras, rowLineWithExtras, withByHeaderColumns } = require('../table-schema');
 const { csvCell } = require('../csv');
 const { askFields, askSplit, confirmModal } = require('../modal');
-const { transactionsCsv, categoriesCsv, transactionsMarkdown, categoriesMarkdown, exportPaths, appendTransactionsLog, withBom } = require('../exporter');
+const { transactionsCsv, categoriesCsv, transactionsMarkdown, categoriesMarkdown, exportPaths, appendTransactionsLog, withBom, onDiskPath } = require('../exporter');
 const { ISO_DATE, todayIso, nowLocalMinute } = require('../dates');
 const { symbolOf, formatSigned } = require('../currency');
 const { localeFor } = require('../locale');
@@ -101,9 +101,8 @@ module.exports = function registerTransactions(ctx) {
      The symbol is the one rowMoney() prints for this row (the account's own
      when it differs from the household's, the household's otherwise), so a
      euro row reads "−€ 900,00", never rand. formatSigned prints its digits
-     through currency.js formatAmount, which is byte-for-byte controller.js's
-     formatMoney (tests/controller-money.test.cjs holds the two together), so
-     the separators cannot drift from the money() the rest of the page uses.
+     through currency.js formatAmount, the one formatter controller.js's
+     money() calls too, so the separators cannot drift from the money() the rest of the page uses.
 
      Display only. The Amount the file holds is never touched by any of this:
      serializeTxFile writes the number (or its raw text) as it was read. */
@@ -1955,7 +1954,12 @@ module.exports = function registerTransactions(ctx) {
     for (let i = 0; i < ordered.length; i++) f.rows[i] = ordered[i];
     for (const r of f.rows) lines.push(extraCols ? rowLineWithExtras(schema, r, extraCols) : rowLine(schema, r));
     const hadTable = typeof f.sep === 'string' && f.sep.trim() !== '';
-    return `---\n${fm}\n---\n${leadBlock(f.lead, hadTable)}${lines.join('\n')}\n${typeof f.trail === 'string' ? f.trail : ''}`;
+    const out = `---\n${fm}\n---\n${leadBlock(f.lead, hadTable)}${lines.join('\n')}\n${typeof f.trail === 'string' ? f.trail : ''}`;
+    /* Every piece above is LF (CONTRACT 1 normalises lead/trail/sep, and the
+       frontmatter is split and rejoined on '\n'), so a file that came in CRLF
+       is put back in its own ending in one place, at the end. An LF file —
+       every month this plugin has written — returns the string untouched. */
+    return f.eol === '\r\n' ? out.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n') : out;
   }
 
   /* Manual entry — cash spends, transfers, savings deposits, anything that
@@ -2345,15 +2349,9 @@ module.exports = function registerTransactions(ctx) {
      getAbstractFileByPathInsensitive does the finding, and an Obsidian
      without it keeps the path as asked (the dialog still names it).
 
-     The same four lines as views/budget-export.js and views/report.js carry
-     (onDisk in each) — a dedupe candidate once one of them can be shared;
-     those files are not this one's to touch. */
-  function onDisk(path) {
-    if (ctx.fileAtVaultPath(path) || !ctx.vaultPathTaken(path)) return path;
-    const v = app.vault;
-    const hit = v && typeof v.getAbstractFileByPathInsensitive === 'function' ? v.getAbstractFileByPathInsensitive(path) : null;
-    return hit && hit.path && ctx.fileAtVaultPath(hit.path) ? hit.path : path;
-  }
+     exporter.js's onDiskPath does the lookup, shared with
+     views/budget-export.js and views/report.js. */
+  const onDisk = path => onDiskPath({ app, fileAtVaultPath: ctx.fileAtVaultPath, vaultPathTaken: ctx.vaultPathTaken }, path);
 
   async function exportTransactions() {
     if (Object.values(S.txFiles).some(f => f.dirty)) {

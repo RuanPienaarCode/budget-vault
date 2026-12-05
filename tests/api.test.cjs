@@ -25,7 +25,7 @@ const { stubObsidian, makeVault, makeCtx, loadInto, bookSeam } = require('./help
 stubObsidian();
 const { pinClock } = require('./helpers/figures.cjs');
 const { SEED, B, TODAY, PERIOD } = require('./figures/household.cjs');
-const { buildApi } = require('../src/api');
+const { buildApi, apiInternals } = require('../src/api');
 
 let checks = 0;
 const ok = (c, m) => { assert.ok(c, m); checks++; };
@@ -115,12 +115,12 @@ function makePlugin(files, budgetFolder = B) {
       const api = buildApi(plugin);
       let fired = 0;
       const unsubscribe = api.onChange(() => { fired++; });
-      await api._reload();
+      await apiInternals(api).reload();
       eq(fired, 1, 'onChange fires once after a reload');
-      await api._reload();
+      await apiInternals(api).reload();
       eq(fired, 2, 'and again after a second one');
       unsubscribe();
-      await api._reload();
+      await apiInternals(api).reload();
       eq(fired, 2, 'unsubscribe stops further firing');
 
       // currentPeriod() itself must NOT be the thing that fires onChange —
