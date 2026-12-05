@@ -62,12 +62,22 @@ async function mount(rows) {
 (async () => {
   /* The first bucket is the open card, the rest are collapsed rows; the bar's
      labels and the free chips are the other two sites. All four see it. */
-  const { ctx, $ } = await mount([['Hostile', EVIL], ['Mixed', EVIL2], ['Hex', '#0d9488'], ['Palette', 'var(--color-info)'], ['Blank', '']]);
+  const { ctx, $ } = await mount([['Hostile', EVIL], ['Mixed', EVIL2], ['Hex', '#0d9488'], ['Palette', 'var(--color-info)'], ['Blank', ''],
+    ['Rgb', 'rgb(13, 148, 136)'], ['Hsl', 'hsl(174 84% 32% / 0.8)'], ['Named', 'Teal'],
+    ['RgbEvil', 'rgb(1,2,3);background:url(//evil.example/z)'], ['Func', 'image-set(url(//evil.example/w))']]);
   const all = ['#planEnvelopes', '#planPot', '#planFree'].flatMap(id => styles($(id)));
   ok(all.length > 0, 'precondition: the page carries inline styles at all');
   ok(!all.some(s => /evil\.example|url\(/.test(s)), `no inline style may carry a url(): ${all.filter(s => /evil|url\(/.test(s)).join(' | ')}`);
   ok(all.some(s => s === '--tint:#0d9488'), 'a #hex tint still tints its row');
   ok(all.some(s => s === '--tint:var(--color-info)'), 'a palette var() tint still tints its row');
+  /* Hand-typed colour forms a person writes in a table: rgb()/hsl() with
+     numbers only, and a bare colour name. None can carry a second
+     declaration or a url(), so refusing them only made a typed colour
+     silently vanish. */
+  ok(all.some(s => s === '--tint:rgb(13, 148, 136)'), 'a typed rgb() tint tints its row');
+  ok(all.some(s => s === '--tint:hsl(174 84% 32% / 0.8)'), 'a typed hsl() tint tints its row');
+  ok(all.some(s => s === '--tint:Teal'), 'a typed colour name tints its row');
+  ok(!all.some(s => /image-set|;background/.test(s)), 'a function other than rgb()/hsl(), or a second declaration after one, is refused');
   ok(all.some(s => s === '--tint:transparent'), 'a refused or blank tint falls back to transparent, as an absent one always did');
 
   /* Write-back keeps the user's own text — only the rendered style is clean. */

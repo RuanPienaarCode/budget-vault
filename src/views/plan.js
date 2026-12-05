@@ -1528,11 +1528,14 @@ module.exports = function registerPlan(ctx) {
      bare into `style` — so `red;background-image:url(https://evil.example/x)`
      in a plan that arrived from a shared vault or a template made the page
      fetch that address on render (2026-12 audit). A colour here is a `#hex`
-     value or a palette `var(--color-…)`, which is every form the app writes
-     (TINTS above) and nothing that can carry a second declaration; anything
-     else renders as the fallback, and the cell itself is left alone — the app
-     argues, it does not correct, so a Save does not erase what was typed. */
-  const SAFE_TINT = /^(?:#[0-9a-fA-F]{3,8}|var\(--color-[a-z-]+\))$/;
+     value or a palette `var(--color-…)` (every form the app writes, TINTS
+     above), or what a person types by hand: rgb()/hsl() holding only
+     numbers, units, commas, spaces and `/`, or a bare colour name. None of
+     those can carry a `;`, a url() or any other function, so nothing can ride
+     in on a second declaration; anything else renders as the fallback, and
+     the cell itself is left alone — the app argues, it does not correct, so
+     a Save does not erase what was typed. */
+  const SAFE_TINT = /^(?:#[0-9a-fA-F]{3,8}|var\(--color-[a-z-]+\)|(?:rgba?|hsla?)\([0-9.,%\s/a-z+-]*\)|[a-zA-Z]+)$/;
   const tintOf = (env, fallback) => {
     const raw = ((env && env.tint) || '').trim();
     return SAFE_TINT.test(raw) ? raw : fallback;
