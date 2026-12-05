@@ -36,6 +36,9 @@
    silent rule they cannot see. Pure — no DOM, no obsidian import — so
    tests/currency.test.cjs runs it in bare node. */
 
+/* amount.js requires nothing, so this import cannot make a cycle. */
+const { roundCents } = require('./amount');
+
 /* The symbol to print this account's own figures in. Falls back to the
    household's, so every account in a single-currency vault — which is nearly
    all of them — is unchanged and needs no frontmatter key. */
@@ -128,7 +131,7 @@ function splitByCurrency(accounts, household) {
      and "¥ -0" beside a headline reads as a debt that does not exist. */
   return {
     primary,
-    others: [...bySymbol].map(([sym, v]) => [sym, (Math.round(v * 100) / 100) || 0]),
+    others: [...bySymbol].map(([sym, v]) => [sym, roundCents(v) || 0]),
   };
 }
 
@@ -142,21 +145,18 @@ function splitByCurrency(accounts, household) {
    danger red. */
 function primaryTotal(accounts, household) {
   const { primary } = splitByCurrency(accounts, household);
-  return (Math.round(primary.reduce((s, a) => s + (Number(a.balance) || 0), 0) * 100) / 100) || 0;
+  return roundCents(primary.reduce((s, a) => s + (Number(a.balance) || 0), 0)) || 0;
 }
 
 /* The one money-formatting routine, so a figure printed by a callout and one
    printed by money() on the same page never disagree.
 
-   Byte-for-byte the same rules as controller.js's formatMoney: symbol, a
-   space, then sign-and-digits (so "-100" reads "R -100,00", not "-R100,00"),
+   Symbol, a space, then sign-and-digits (so "-100" reads "R -100,00", not "-R100,00"),
    thousands grouped per `loc.thousands`, decimals joined with `loc.decimal`,
    and non-finite input rendered as 0 rather than "RNaN" or "RInfinity".
 
-   Duplicated here rather than imported from controller.js: controller.js
-   pulls in `obsidian` and mounts the live app, so nothing pure can require it
-   without dragging that in, and controller.js is out of scope for this
-   change to touch (it must keep working unchanged). `loc` only needs
+   controller.js's moneyIn() calls this function directly — there is no second
+   copy of it. `loc` only needs
    `{thousands, decimal}`, which both a locale.js country profile and a bare
    `{thousands, decimal}` object satisfy — so views/tax.js's second formatter
    (locale.js's fmtAmt) can delegate here instead of re-deriving the same
@@ -177,10 +177,7 @@ function primaryTotal(accounts, household) {
 
    A minus is the strongest claim a money label makes; it must not outlive the
    rounding that erased the number it belonged to. It survives only while a
-   digit does — -0,005 still rounds to a cent, so it keeps its sign.
-
-   controller.js's formatMoney carries this identical change; the two are held
-   byte-for-byte together by tests/controller-money.test.cjs. */
+   digit does — -0,005 still rounds to a cent, so it keeps its sign. */
 /* `toFixed` switches to exponential notation at 1e21 REGARDLESS of the
    decimals argument (that threshold is in the spec, not this codebase), so a
    dp=0 tile and a dp=2 sentence built from the same figure disagreed the
@@ -197,19 +194,31 @@ function primaryTotal(accounts, household) {
    recovers its exact integer digits with no exponent — it is not an
    approximation, it is the same bits toFixed was about to mis-render. Below
    1e21 nothing changes: this is the untouched fast path every other case in
-   tests/controller-money.test.cjs pins.
-
-   controller.js carries an identical copy — see this function's own header
-   for why the two files can't share one — pinned byte-for-byte together by
-   the same test. */
+   tests/controller-money.test.cjs pins. */
 function fixedNoExponent(v, decimals) {
   if (v < 1e21) return v.toFixed(decimals);
   const digits = BigInt(Math.trunc(v)).toString();
   return decimals > 0 ? `${digits}.${'0'.repeat(decimals)}` : digits;
 }
+/* The magnitude as printed. At two decimals it is rounded by roundCents —
+   half a cent away from zero on the DECIMAL value, the ruling every export
+   already follows — and only then written out. toFixed alone reads the binary
+   value, and 1.005, 2.675 and 0.015 are stored a hair below their half: the
+   screen printed "R 1,00", "R 2,67", "R 0,01" while the CSV, workbook and PDF
+   written by the same click printed 1.01, 2.68, 0.02 (2026-12-05 audit). The
+   rounded double is the nearest to a two-decimal number, so toFixed(2) of it
+   prints exactly those two digits and rounds nothing further.
+
+   Other decimals (the compact whole-unit tiles) keep toFixed: it already
+   rounds every exactly-representable half away from zero, and a whole-unit
+   half such as R 0,50 is exact in binary. src/figures.js's printedWhole
+   mirrors that and is held to it by tests/figures-ledger.test.cjs. */
+function fixedMagnitude(abs, decimals) {
+  return fixedNoExponent(decimals === 2 ? roundCents(abs) : abs, decimals);
+}
 function formatAmount(symbol, v, decimals, loc) {
   if (!Number.isFinite(v)) v = 0;
-  const abs = fixedNoExponent(Math.abs(v), decimals);
+  const abs = fixedMagnitude(Math.abs(v), decimals);
   const sign = v < 0 && Number(abs) !== 0 ? '-' : '';
   const parts = abs.split('.');
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, loc.thousands);
@@ -232,7 +241,7 @@ function formatAmount(symbol, v, decimals, loc) {
 function formatSigned(symbol, v, decimals, loc) {
   const x = Number.isFinite(v) ? v : 0;
   const body = module.exports.formatAmount(symbol, Math.abs(x), decimals, loc);
-  return (x < 0 && Number(fixedNoExponent(Math.abs(x), decimals)) !== 0 ? '\u2212' : '') + body;
+  return (x < 0 && Number(fixedMagnitude(Math.abs(x), decimals)) !== 0 ? '\u2212' : '') + body;
 }
 
 /* "Held in other currencies" has two honest readings of the same account: the

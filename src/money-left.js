@@ -41,9 +41,10 @@
 const { accountType } = require('./vocabulary');
 const { isForeign } = require('./currency');
 const { reconcile } = require('./reconcile');
+const { roundCents } = require('./amount');
 const { balanceReadable, liveBalance, printedParts, remainderDecimals } = require('./figures');
 
-const cents = v => Math.round(v * 100) / 100 || 0;
+const cents = v => roundCents(v) || 0;
 
 /* `accounts` is S.accounts (as loaded); `opts`:
      home      the household's currency symbol

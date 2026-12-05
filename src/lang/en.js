@@ -389,7 +389,6 @@ module.exports = {
   'wiz.echo.ratesOff': 'One currency, nothing fetched.',
 
   'wiz.done.connected': 'Connected to your budget folder.',
-  'wiz.done.created': 'Budget folder created — welcome!',
   'wiz.failed': 'Setup failed: {error}',
 
   /* ============================== Budget page ============================= */
@@ -429,10 +428,7 @@ module.exports = {
     one: '{count} row in this period\'s file has no category ({amount}). It stays in the file, but no figure counts it until it has one.',
     other: '{count} rows in this period\'s file have no category ({amount} in total). They stay in the file, but no figure counts them until each has one.',
   },
-  'bud.total.over': 'Over-budgeted',
-  'bud.total.overNote': 'budgeted beyond income',
   'bud.total.left': 'Left to budget',
-  'bud.total.leftNote': 'income not yet allocated',
   'bud.total.spent': 'Total spent',
   'bud.total.spentNote': '{pct}% of spending budget used',
   'bud.total.spentNoteAssumed': '{pct}% of spending budget used · includes {amount} already spent',
@@ -1338,7 +1334,6 @@ module.exports = {
   'dash.stat.allocated': '{pct}% of income',
   'dash.stat.allocatedOf': '{pct}% of planned income ({amount})',
   'dash.stat.setAside': '{amount} for savings',
-  'dash.stat.setAsideMoved': '{moved} of {amount} saved so far',
   'dash.stat.ofWhichSetAside': '{moved} of {amount} saved so far',
   'dash.stat.setAsideUnseen': '{amount} for savings — fund statements stop on {date}, so what was saved cannot be seen yet',
   'dash.scheduledAhead': 'Up to today · {amount} more is dated later this period',
@@ -1412,8 +1407,6 @@ module.exports = {
   'dash.stale.line': '{line} — {age}.',
   /* Appended to the line above. How far the imported transactions have already
      moved those balances, so "old" carries a size rather than only an age. */
-  'dash.stale.driftUp': ' Transactions since then add up to {amount} more.',
-  'dash.stale.driftDown': ' Transactions since then add up to {amount} less.',
   'dash.stale.driftUpIncluded': ' Transactions since then add {amount}, already counted in these figures.',
   'dash.stale.driftDownIncluded': ' Transactions since then take off {amount}, already counted in these figures.',
   'dash.stale.btn': 'Review balances',
@@ -1474,20 +1467,7 @@ module.exports = {
     one: '{periods} left out: statements stop before it ended',
     other: '{periods} left out: statements stop before they ended',
   },
-  'dash.health.monthsUnit': 'months',
   'dash.health.months': 'of essential spending covered',
-  /* The emergency-fund earmarks, worded as the Score's reserves line words the
-     same total (score.now.reserves, 2026-10-20 audit D2-12): "set aside" is
-     CONTEXT.md's word for money moved under a savings or investment category
-     in a period, a different figure on the same Dashboard. */
-  'dash.health.meterTip': {
-    one: '{earmarked} in your emergency funds, of the {goal} that covers {count} month',
-    other: '{earmarked} in your emergency funds, of the {goal} that covers {count} months',
-  },
-  'dash.health.monthsMeta': {
-    one: 'Goal {count} month · {amount} in your emergency funds',
-    other: 'Goal {count} months · {amount} in your emergency funds',
-  },
   /* The setup hint doubles as the only documentation most readers will meet, so
      it names the CONTROL rather than the frontmatter key it writes: the key is
      still hand-editable, but sending a reader to YAML when a dropdown exists
@@ -1579,10 +1559,7 @@ module.exports = {
   'score.now.saving': 'Averaging {pct} of budget income saved · {amount} a month over recent periods — regular transfers into your funds; windfalls ticked Excl. budget are left out',
   'score.now.savingDown': 'Averaging {amount} a month drawn out of savings over recent periods, not added to it',
   'score.now.debt': 'Averaging {pct} of budget income going to interest over recent periods',
-  'score.now.fixed': 'fixed bills {pct} of income',
-  'score.now.living': 'living costs {pct}',
   'score.now.budget': 'budget used {pct}',
-  'score.now.wealth': 'Now: {amount} net worth · worth {times} years of income',
   'score.how.reserves': 'Money set aside that could carry the household with no income, counted in months of essential spending.',
   'score.how.reserves.essentialDef': '"Essential" excludes luxuries, giving, savings, investment, income and transfers, plus anything added under Settings → Non-essential groups.',
   'score.how.saving': 'What reaches your savings and investments each month, as a share of your budget income.',
@@ -1655,7 +1632,6 @@ module.exports = {
      line keeps "of income" (budget income). These replace score.now.fixed,
      score.now.living and dash.health.why.fixTrim on the Score. */
   'score.now.fixedHousehold': 'fixed bills {pct} of household income',
-  'score.now.livingHousehold': 'living costs {pct} of household income',
   'score.now.householdIncome': 'household income averages {amount} a month, counting money kept out of the budget',
   'dash.health.why.fixTrimHousehold': 'Spend {amount} less a month on day-to-day living to bring it under {pct}% of your household income.',
   'score.ring.aria': 'Score {score} of 100. {parts}.',
@@ -2321,7 +2297,6 @@ module.exports = {
   'score.flow.chip.incomeAbovePlan': 'Income above the plan',
   'score.flow.sub.savingMoved': 'Nothing went out under a savings or investment category · {amount} moved into your funds from your own accounts',
   'acct.hero.otherAsImplied': ' That counts the transactions since the balance was last typed; as typed, {list}.',
-  'acct.hero.otherAsStated': ' That is as typed; counting the transactions since, {list}.',
   'acct.new.namePlaceholder': 'e.g. Easy Equities TFSA',
   'acct.new.institutionPlaceholder': 'e.g. Easy Equities',
 

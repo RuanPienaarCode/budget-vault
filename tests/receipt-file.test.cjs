@@ -128,12 +128,16 @@ const text = rf.serializeReceipt(receipt);
 
 /* ---- 4b. merging into the memory ---------------------------------------- */
 {
-  const map = new Map([['6000000000011', { barcode: '6000000000011', name: 'MILK FCRM 2L', category: 'Dairy & eggs', healthy: false }]]);
-  eq(rf.mergeFoodItems(map, [{ barcode: '6000000000011', name: 'M1LK FCRN', category: 'Dairy & eggs', healthy: false }]), false,
+  /* The memory is an ordered list of the file's rows, not a Map: see
+     tests/food-items-keep-columns-and-rows.test.cjs for why. */
+  const rows = [{ barcode: '6000000000011', name: 'MILK FCRM 2L', category: 'Dairy & eggs', healthy: false }];
+  eq(rf.mergeFoodItems(rows, [{ barcode: '6000000000011', name: 'M1LK FCRN', category: 'Dairy & eggs', healthy: false }]), false,
     '4b: same filing, no change, no write');
-  eq(rf.mergeFoodItems(map, [{ barcode: '6000000000011', name: 'M1LK FCRN', category: 'Drinks', healthy: true }]), true, '4b: a re-file changes it');
-  eq(map.get('6000000000011'), { barcode: '6000000000011', name: 'MILK FCRM 2L', category: 'Drinks', healthy: true },
-    '4b: newest category and flag, but the first-remembered name survives an OCR misread');
+  eq(rf.mergeFoodItems(rows, [{ barcode: '6000000000011', name: 'M1LK FCRN', category: 'Drinks', healthy: true }]), true, '4b: a re-file changes it');
+  eq(rows, [{ barcode: '6000000000011', name: 'MILK FCRM 2L', category: 'Drinks', healthy: true }],
+    '4b: newest category and flag, but the first-remembered name survives an OCR misread, and no row is added');
+  eq(rf.mergeFoodItems(rows, [{ barcode: '6000000000028', name: 'RUSKS', category: 'Bakery', healthy: false }]), true, '4b: a product not yet remembered is added');
+  eq(rows.map(r => r.barcode), ['6000000000011', '6000000000028'], '4b: at the end');
 }
 
 /* ---- 5b. coverage ------------------------------------------------------- */

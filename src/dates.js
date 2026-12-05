@@ -190,5 +190,13 @@ function periodDaysOrZero(v) {
   if (!Number.isFinite(n) || n < MIN_PERIOD_DAYS || n > MAX_PERIOD_DAYS) return 0;
   return n;
 }
-module.exports = { ISO_DATE, isoOf, todayIso, nowLocalMinute, isoDayNumber, isoFromDayNumber, isRealIsoDate, periodDaysOrZero, daysBetween, daysUntil, REAL_DATE_CACHE_MAX, realDateCacheSize };
+/* Minutes east of UTC, or null when the caller handed no usable zone. Real
+   zones run from UTC-12 to UTC+14; anything past ±18 h (ISO 8601's own
+   bound) is not a zone, and writing it would make a date no reader parses. */
+function zoneMinutes(utcOffset) {
+  if (typeof utcOffset !== 'number' || !Number.isFinite(utcOffset) || Math.abs(utcOffset) > 18 * 60) return null;
+  return Math.round(utcOffset);
+}
+
+module.exports = { zoneMinutes, ISO_DATE, isoOf, todayIso, nowLocalMinute, isoDayNumber, isoFromDayNumber, isRealIsoDate, periodDaysOrZero, daysBetween, daysUntil, REAL_DATE_CACHE_MAX, realDateCacheSize };
 

@@ -42,7 +42,7 @@ const assert = require('assert');
 const { stubObsidian, makeVault, bookSeam } = require('./helpers/harness.cjs');
 stubObsidian();
 const { SEED, B } = require('./figures/household.cjs');
-const { buildApi } = require('../src/api');
+const { buildApi, apiInternals } = require('../src/api');
 
 let checks = 0;
 const ok = (c, m) => { assert.ok(c, m); checks++; };
@@ -146,7 +146,7 @@ async function unloadPending() {
   const late = api.onChange(() => { heard++; });
   eq(typeof late, 'function', 'subscribing after unload still hands back an unsubscribe');
   eq(h.handlerCount(), 0, 'but registers nothing on the unloaded plugin');
-  eq(await api._reload(), undefined, 'and a direct reload after unload does nothing');
+  eq(await apiInternals(api).reload(), undefined, 'and a direct reload after unload does nothing');
   eq(heard, 0, 'nobody is called');
 }
 

@@ -9,7 +9,7 @@
    injects poolCatType, never ctx.catType. Pure — no DOM, no obsidian
    import. Narrative: ADR-0007, savings-math.js — purpose. */
 
-const { ISO_DATE, todayIso, isRealIsoDate } = require('./dates');
+const { ISO_DATE, todayIso, isRealIsoDate, daysBetween: isoDaysBetween } = require('./dates');
 const { supersededBySplit } = require('./tx-role');
 /* reconcile() is the one reading of "what this account holds now" — period.js's
    impliedAccounts() is a map over it — so totalReturn measures growth on it
@@ -153,15 +153,21 @@ function accountFlows(account, rows, typeOf, opts) {
    own trust, because a late-starting history overstates growth silently. */
 
 const HISTORY_GAP_DAYS = 45;
-const MS_PER_DAY = 86400000;
 const DAYS_PER_YEAR = 365.2425;   // Gregorian mean, so leap years do not drift the rate
 
-function daysBetween(fromIso, toIso) {
-  if (!ISO_DATE.test(fromIso || '') || !ISO_DATE.test(toIso || '')) return null;
-  const a = new Date(`${fromIso}T00:00:00`), b = new Date(`${toIso}T00:00:00`);
-  if (isNaN(a.getTime()) || isNaN(b.getTime())) return null;
-  return Math.round((b.getTime() - a.getTime()) / MS_PER_DAY);
-}
+/* Whole days between two dates, null when either can't be counted — the
+   policy this module's callers were written against (a null gap is "no
+   disclosure", never 0 days). dates.js owns the counting, in UTC; this used
+   to redo it in LOCAL midnight and Math.round away the DST hour.
+
+   The one thing kept from that copy is what it refused: new Date() is Invalid
+   for a month 13, day 0 or day 32, so an `inception_date: 2025-13-05` typed by
+   hand read "no annualised return". dates.js's count rolls such a date into a
+   real one (Date.UTC does not complain), which would have printed a return
+   measured from a January nobody wrote — so the range check stays here. */
+const countableDay = s => ISO_DATE.test(s || '')
+  && +s.slice(5, 7) >= 1 && +s.slice(5, 7) <= 12 && +s.slice(8, 10) >= 1 && +s.slice(8, 10) <= 31;
+const daysBetween = (fromIso, toIso) => (countableDay(fromIso) && countableDay(toIso) ? isoDaysBetween(fromIso, toIso) : null);
 
 /* ADR-0007 · Undatable rows keep a bucket, or the total holds money the
    bands never show — see monthlyFlows below. */

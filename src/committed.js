@@ -12,7 +12,7 @@
    card settled in full is a commitment, not a debt. Pure — `today` is
    injected — so tests/committed.test.cjs drives it in bare node. */
 
-const { ISO_DATE, isRealIsoDate, daysBetween: isoDaysBetween, isoDayNumber, isoFromDayNumber } = require('./dates');
+const { ISO_DATE, isRealIsoDate, daysBetween, isoDayNumber, isoFromDayNumber } = require('./dates');
 const { isPoolAccount, accountType } = require('./vocabulary');
 const { isForeign } = require('./currency');
 const { matchCharges, chargeStats, chargeStatus, addCycles, normDesc, findRecurringCredit, STEP_DAYS, usualDay, circularGap } = require('./recurring');
@@ -389,7 +389,7 @@ function debitOrderCommitments({ rows, services, debts, from, to, periodStart, a
     let best = null, bestGap = Infinity;
     for (const r of outByCents.get(cents(c.amount)) || []) {
       if (paidToCard.has(r)) continue;
-      const gap = Math.abs(isoDaysBetween(c.date, r.date));
+      const gap = Math.abs(daysBetween(c.date, r.date));
       if (gap <= DAY_DRIFT && gap < bestGap) { best = r; bestGap = gap; }
     }
     if (best) paidToCard.add(best);
@@ -423,7 +423,7 @@ function debitOrderCommitments({ rows, services, debts, from, to, periodStart, a
        math audit). The 26-35 day band is findRecurringCredit's own. */
     if (!recent.every((r, i) => {
       if (i === 0) return true;
-      const gap = isoDaysBetween(recent[i - 1].date, r.date);
+      const gap = daysBetween(recent[i - 1].date, r.date);
       return gap >= ORDER_GAP_MIN && gap <= ORDER_GAP_MAX;
     })) continue;
     const newest = recent[recent.length - 1];
@@ -636,7 +636,9 @@ function whatsLeft({ accounts, services, debts, rows, settleRows, incomeRows, ca
   }
   const confirmDay = { count: sameDayCount, net: Math.round(sameDayNet * 100) / 100 || 0 };
 
-  const periodDays = daysBetween(periodStart, periodEnd) + 1;
+  /* An unusable window reads as no days rather than as an error the caller has
+     to guard against: dates.js's null is this module's 0. */
+  const periodDays = (daysBetween(periodStart, periodEnd) ?? 0) + 1;
   /* How fresh `cash` is: the EARLIEST day the imported accounts behind it
      are known up to, so nothing after it is in the figure. Only accounts
      that reached `cash` — an empty or opted-out one cannot age a total it is
@@ -664,7 +666,7 @@ function whatsLeft({ accounts, services, debts, rows, settleRows, incomeRows, ca
      above opens on today (a charge due today is still to come). Counting from
      tomorrow read "0 days" on the last day and "1 day" on the one before, and
      divided today's money across one day too few (2026-10-14 audit, L2a-N12). */
-  const daysLeft = now ? (now <= periodEnd ? daysBetween(now, periodEnd) + 1 : 0) : null;
+  const daysLeft = now ? (now <= periodEnd ? (daysBetween(now, periodEnd) ?? 0) + 1 : 0) : null;
   const committedOther = committed - cardDue;
 
   /* ADR-0007 · The owed remainder is per card: balances the chain did not
@@ -785,14 +787,6 @@ function whatsLeft({ accounts, services, debts, rows, settleRows, incomeRows, ca
       notImported: items.filter(i => i.basis === 'not-imported').length,
     },
   };
-}
-
-/* Whole days from a to b. dates.js owns the UTC counting; this module's own
-   policy is the 0 on an unusable date — a window this can't measure reads as
-   no days rather than as an error the caller has to guard against. */
-function daysBetween(a, b) {
-  const n = isoDaysBetween(a, b);
-  return n === null ? 0 : n;
 }
 
 /* ADR-0007 · The printed chain balances as printed. Each term is rounded once

@@ -137,7 +137,7 @@ atAuditDate(async () => {
     ok(!hero.includes('R2910'), 'never the figure that mixed unfilled envelopes with grocery overspend');
     ok(hero.includes(i18n.t('dash.fundedFromSavings', { amount: 'R 5000', count: 1 })),
       `and names the pram it stopped counting — got: ${hero}`);
-    ok(hero.includes(i18n.t('dash.stat.setAsideMoved', { amount: 'R 4000', moved: 'R 2000' })),
+    ok(hero.includes(i18n.t('dash.stat.ofWhichSetAside', { amount: 'R 4000', moved: 'R 2000' })),
       `and states what was budgeted to set aside beside what actually moved — got: ${hero}`);
   }
 

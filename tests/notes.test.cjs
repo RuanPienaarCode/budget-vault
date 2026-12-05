@@ -34,8 +34,8 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); checks++; };
 
 const notes = require('../src/note-file');
-/* classifyRename lives in controller.js beside formatMoney — both are pure
-   decisions pulled out of a live mount so they can be asked questions. */
+/* classifyRename lives in controller.js — a pure decision
+   pulled out of a live mount so it can be asked questions. */
 const { classifyRename } = require('../src/controller');
 const {
   NOTES_DIR, KIND_LABELS, NOTE_KINDS, hasOwnNote, isTracked, normalizeKind,

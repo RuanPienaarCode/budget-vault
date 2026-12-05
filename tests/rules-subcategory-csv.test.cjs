@@ -49,7 +49,16 @@ Module._load = function (request, parent, ...rest) {
 const { stubObsidian, makeCtx, loadInto } = require('./helpers/harness.cjs');
 stubObsidian();
 const { pinClock } = require('./helpers/figures.cjs');
-const { prepareRules, autoCategoriseWithSub } = require('../src/rules');
+const { prepareRules, matchRule, ruleSubcategory } = require('../src/rules');
+
+/* What the tests below ask of a match: the category and the subcategory the
+   winning rule sets beside it. This used to be rules.js's autoCategoriseWithSub,
+   which nothing in the product ever called — only these tests — so it lives
+   here, composed from the two functions the product does use. */
+const answerOf = (desc, rules) => {
+  const r = matchRule(desc, rules);
+  return r ? { category: r.category, subcategory: ruleSubcategory(r) } : { category: '', subcategory: '' };
+};
 const registerCategories = require('../src/categories');
 
 const B = 'Budget';
@@ -68,7 +77,7 @@ async function boot(files) {
 }
 const reload = ctx => boot(Object.fromEntries(ctx.vault._store));
 const onDisk = ctx => ctx.vault._store.get(RULES);
-const answer = (ctx, desc) => autoCategoriseWithSub(desc, prepareRules(ctx.S.rules));
+const answer = (ctx, desc) => answerOf(desc, prepareRules(ctx.S.rules));
 const writes = ctx => {
   const n = { count: 0 };
   for (const fn of ['create', 'modify']) {

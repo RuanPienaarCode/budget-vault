@@ -27,7 +27,7 @@ const { isSplitPart } = require('../tx-role');
 const { splitAroundTable } = require('../markdown');
 const { SCHEMAS } = require('../table-schema');
 const {
-  FOOD_ITEMS_FILE, FOOD_CATEGORIES, OTHER, itemKey, parseFoodItems, mergeFoodItems, coverage,
+  FOOD_ITEMS_FILE, FOOD_CATEGORIES, OTHER, itemKey, parseFoodItemsTable, mergeFoodItems, coverage,
   serializeReceipt, serializeFoodItems, refileReceiptText, receiptPath,
   matchReceipts, foodSummary, receiptPaid, foodTrend, priceChange, versusLastPeriod, findDuplicateReceipt,
 } = require('../receipt-file');
@@ -455,14 +455,19 @@ module.exports = function registerFood(ctx) {
 
   /* Remember how a product is filed. Written only when it changes, and from
      the file's current bytes (readFile clears io.js's staleness latch), so a
-     line the reader added to Food Items.md by hand survives. */
+     line the reader added to Food Items.md by hand survives. It survives as
+     the ROW it is: the file is read as an ordered list with its extra columns
+     (receipt-file.js parseFoodItemsTable), merged into in place, and written
+     in the order it was read - a Map keyed by barcode lost a hand-added
+     column, collapsed rows sharing a barcode and re-sorted the rest on every
+     receipt saved (2026-12 audit). */
   async function rememberItems(items, op = opWriterOf(ctx)) {
     const text = await readFile(FOOD_ITEMS_FILE);
-    const map = text ? parseFoodItems(text) : new Map();
-    if (!mergeFoodItems(map, items)) return;
+    const { rows, extraCols } = parseFoodItemsTable(text);
+    if (!mergeFoodItems(rows, items)) return;
     let lead = null, trail = null;
     if (text) ({ before: lead, after: trail } = splitAroundTable(text, SCHEMAS.foodItems.columns[0].header));
-    await op.writeFile(FOOD_ITEMS_FILE, serializeFoodItems(map, { lead, trail }));
+    await op.writeFile(FOOD_ITEMS_FILE, serializeFoodItems(rows, { lead, trail, extraCols }));
   }
 
   async function addReceipt() {
@@ -492,10 +497,18 @@ module.exports = function registerFood(ctx) {
     for (let n = 2; pathTaken(rel); n++) rel = receiptPath(got).replace(/\.md$/, ` ${n}.md`);
     try {
       await op.writeFile(rel, serializeReceipt(got));
-      await rememberItems(got.items, op);
     } catch (e) {
       return toast(`Could not save the receipt: ${e.message || e}`, true);
     }
+    /* Two files, two failures. The slip is on disk from here, so a failure of
+       the Food Items.md write below must not say it was not saved (it did, in
+       one try with the receipt write: the page was never reloaded, the new
+       slip was missing from the list, and saving again met the "already saved"
+       prompt for a slip the reader had been told was lost - 2026-12 audit).
+       The reload comes next either way; the reader hears about the filing
+       afterwards, in its own words. */
+    let rememberFailed = null;
+    try { await rememberItems(got.items, op); } catch (e) { rememberFailed = e; }
     await ctx.loadReceipts();
     /* Jump the header pill to the receipt's own period, so the reader sees
        what they just saved rather than an unchanged page.
@@ -508,7 +521,12 @@ module.exports = function registerFood(ctx) {
        saved either way and the toast says so (audit, 16 Nov 2026). */
     const budgetDraftDirty = typeof ctx.budgetDirty === 'function' && ctx.budgetDirty();
     if (!budgetDraftDirty) S.period = currentPeriod(got.date);
-    toast(`Saved ${got.items.length} line${got.items.length === 1 ? '' : 's'} from ${got.store}`);
+    const saved = `Saved ${got.items.length} line${got.items.length === 1 ? '' : 's'} from ${got.store}`;
+    if (rememberFailed) {
+      toast(`${saved}, but could not update Food Items.md, so how these products are filed was not remembered: ${rememberFailed.message || rememberFailed}`, true);
+    } else {
+      toast(saved);
+    }
     ctx.render();
   }
 
@@ -524,11 +542,18 @@ module.exports = function registerFood(ctx) {
        reload committing mid-loop stops it instead of re-filing the next book's
        receipts of the same name. */
     const op = opWriterOf(ctx);
+    const keys = new Set(it.members.map(itemKey));
+    /* Read after the Food Items.md write, where this loop always read it. */
+    let targets = [];
+    /* How far it got, for the message below: Food Items.md first, then each
+       receipt in turn, so a write that fails part-way leaves some re-filed and
+       some not, and the reader is owed which. */
+    let remembered = false, rewritten = 0;
     try {
       await rememberItems(it.members.map(m => ({ ...m, category, healthy })), op);
-      const keys = new Set(it.members.map(itemKey));
-      for (const r of S.receipts) {
-        if (!r.items.some(x => keys.has(itemKey(x)))) continue;
+      remembered = true;
+      targets = S.receipts.filter(r => r.items.some(x => keys.has(itemKey(x))));
+      for (const r of targets) {
         let text = await readFile(r.rel);
         if (text == null) continue;
         let changed = false;
@@ -536,10 +561,13 @@ module.exports = function registerFood(ctx) {
           const out = refileReceiptText(text, key, change);
           if (out != null) { text = out; changed = true; }
         }
-        if (changed) await op.writeFile(r.rel, text);
+        if (changed) { await op.writeFile(r.rel, text); rewritten++; }
       }
     } catch (e) {
-      toast(`Could not re-file ${it.name}: ${e.message || e}`, true);
+      const why = e.message || e;
+      toast(remembered
+        ? `Could not re-file ${it.name}: ${why}. Food Items.md has the new filing and ${rewritten} of ${targets.length} receipts were rewritten before it stopped; the rest still carry the old filing.`
+        : `Could not re-file ${it.name}: ${why}. Nothing was changed.`, true);
     }
     await ctx.loadReceipts();
     renderFood();

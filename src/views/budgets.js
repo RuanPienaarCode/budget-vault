@@ -1248,6 +1248,7 @@ module.exports = function registerBudgets(ctx) {
       // exactly what a brand-new period's fixed shape already means.
       leadRaw: (meta && meta.leadRaw) ?? null,
       trailRaw: (meta && meta.trailRaw) ?? null,
+      eol: (meta && meta.eol) || null,   // CRLF in, CRLF out — see serializeBudgetFile
       /* 2026-10-07 round-trip audit: the file's own row order (L3-22), its
          rows with no category (L3-12) and its hand-added columns (L3-25) —
          see load.js. All absent for a period whose file was never loaded. */
@@ -1261,14 +1262,10 @@ module.exports = function registerBudgets(ctx) {
     });
     // The period name IS the filename, for both shapes — no reassembling it
     // from parts, which is what limited this to 'YYYY-MM'.
-    /* Guarded for the same reason as every other save on this page's Save
-       button: before this, a rejected write was an unhandled rejection — no
-       try/catch meant no toast and no code path to run at all, so budDirty
-       was left exactly as it was (it is only set false below, on success,
-       never above) with nothing on screen to say the save had failed. The
-       button stayed lit and budDirty stayed true by ACCIDENT, not by design;
-       the only bug was the silence. Now the failure toasts and the same
-       left-dirty state is kept on purpose, so the same click retries. */
+    /* Guarded as every Save is (table-schema.js saveGuarded carries the why):
+       a failed write toasts and leaves budDirty set, since it is only cleared
+       below on success, so the same click retries. This page cannot call that
+       helper — its toasts are keyed and its post-save state is its own. */
     try {
       // ISSUE 97 — where this period was READ from. A period filed under
       // Budgets/2025/ used to be written back flat, forking the file.

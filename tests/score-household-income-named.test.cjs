@@ -85,7 +85,7 @@ atAuditDate(async () => {
     `and the row says what household income holds, and how much it is — got: ${now}`);
   ok(/household income/i.test(now) && /budget/i.test(i18n.t('score.now.householdIncome', { amount: '' })),
     'in words: "household income", defined against the budget');
-  ok(!now.includes(i18n.t('score.now.fixed', { pct: pct(M.fixedShare) })), 'the unqualified "of income" wording is gone from this row');
+  ok(!now.includes(`fixed bills ${pct(M.fixedShare)} of income`), 'the unqualified "of income" wording is gone from this row');
 
   /* ---- 2. the saving row keeps budget income, and says "of income" ------ */
   const saving = descend(nodes.get('#scoreHero')).find(e => hasCls(e, 'score-ring-row') && e.getAttribute('data-k') === 'saving');

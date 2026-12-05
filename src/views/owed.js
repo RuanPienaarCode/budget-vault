@@ -9,7 +9,7 @@ const { el, kpiTiles, dateInput, keepScroll, refocus, icoEl, caveatChip, tableCe
    since — the repaid chip below. */
 const i18n = require('../i18n');
 const { normalizeAmount } = require('../amount');
-const { SCHEMAS, mdTableFile } = require('../table-schema');
+const { SCHEMAS, mdTableFile, saveGuarded } = require('../table-schema');
 const { askFields } = require('../modal');
 const { daysSince } = require('../reconcile');
 /* A new entry is stamped with the day it was created — see addOwed for why a
@@ -269,22 +269,9 @@ module.exports = function registerOwed(ctx) {
     });
   }
 
-  /* Guarded like every other write on this page's Save button: a rejected
-     write — a full disk, a sync lock — used to be an unhandled rejection.
-     With no try/catch there was no toast and no cleanup to run, so the dirty
-     flag was left exactly as it was (clearDirty() sits AFTER the write and
-     never ran on a rejection) with nothing on screen to say the save had
-     failed. The button stayed lit and the flag stayed dirty by ACCIDENT, not
-     by design — the only bug was the silence. Now the failure toasts and the
-     same left-dirty state is kept on purpose, so the same click retries. */
+  /* Save writes one file through the shared guarded save (table-schema.js saveGuarded). */
   async function saveOwed() {
-    try {
-      await writeFile('Owed Money.md', serializeOwed());
-    } catch (e) {
-      return toast(`Could not save Owed Money.md (${e.message || e})`, true);
-    }
-    clearDirty();
-    toast('Saved Owed Money.md');
+    await saveGuarded({ writeFile, toast, clearDirty }, 'Owed Money.md', serializeOwed);
   }
 
   async function addOwed() {

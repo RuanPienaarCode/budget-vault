@@ -42,11 +42,50 @@
    Obsidian renders as one backslash — it now reads as Obsidian shows it, and
    is written back byte for byte.
 
-   For a value holding neither shape the bytes are exactly what they were;
+   A live bracket is the third shape (2026-12 audit). `![` and `[[` were left
+   raw, so a Description of `EFT ![x](https://attacker.example/p.png)` made
+   Obsidian FETCH that URL every time the month file was opened, and
+   `![[Settings]]` transcluded another note. Only those two openers are
+   written escaped, `!\[` and `\[\[`; a lone `[x]`, a `!` anywhere else and a
+   backslash before a lone bracket (a Windows path) keep the bytes they had.
+   Precisely, a `[` is LIVE when the first non-backslash character before it
+   is `!` or `[`, or the first non-backslash character after it is `[` -
+   backslashes are skipped so that a typed `!\[` is live too and cannot be
+   confused with the escape. Every backslash in the run before a live `[` is
+   doubled and one more is added, exactly as for a pipe, so the run is odd
+   (2k+1 for k typed) and unescMd reads it back as k. The reader decides
+   liveness from what is around the bracket in the written text, which is the
+   same characters, so the pair stays exact for every string
+   (tests/escape-pair-round-trips.test.cjs sweeps `!` and `[` with the rest).
+   A file already on disk with a raw `![` or `[[` has an EVEN run (none) in
+   front of it and loads as the same value; it heals on its next save. One
+   reading changes, as with the pipe: an odd run before a live bracket, which
+   the old escMd wrote for a typed `!\[`, now reads as the `![` it is
+   rendered as.
+
+   escMd is no longer a fixed point of escMdText for text holding `![` or
+   `[[`: escMdText writes those as `\!\[`, and escMd then reads the `\[` as a
+   typed backslash and protects it. Nothing composes them (the exports run
+   escMdText once, and are never read back) and they must not be: the two
+   serve opposite ends, one for text that is never parsed back, one for text
+   that is.
+
+   For a value holding none of these shapes the bytes are exactly what they were;
    tests/escape-pair-round-trips.test.cjs proves it over every string of up
    to five of the characters that matter, against the old pair frozen there.
    A character scan rather than chained .replace() calls, so an escape this
    adds is never seen by a later pass — the same reason as escMdText below. */
+/* Is the `[` at str[at] one that opens an image, an embed or a link? See the
+   header above. Used by both halves of the pair on the text each has in hand:
+   escMd on what was typed, unescMd on what was written, and a backslash is
+   skipped on both sides of the bracket, so the answer is the same for both. */
+function liveBracket(str, at) {
+  let b = at;
+  while (b > 0 && str[b - 1] === '\\') b--;
+  let a = at + 1;
+  while (a < str.length && str[a] === '\\') a++;
+  return (b > 0 && (str[b - 1] === '!' || str[b - 1] === '[')) || str[a] === '[';
+}
 function escMd(s) {
   const str = (s ?? '').toString();
   let out = '';
@@ -56,11 +95,12 @@ function escMd(s) {
       let j = i;
       while (str[j] === '\\') j++;
       const run = str.slice(i, j);
-      out += str[j] === '|' ? run + run : run;
+      out += str[j] === '|' || (str[j] === '[' && liveBracket(str, j)) ? run + run : run;
       i = j - 1;
       continue;
     }
     if (ch === '|') { out += '\\|'; continue; }
+    if (ch === '[' && liveBracket(str, i)) { out += '\\['; continue; }
     if (ch === '\r') { if (str[i + 1] === '\n') i++; out += '<br>'; continue; }
     if (ch === '\n') { out += '<br>'; continue; }
     out += ch;
@@ -80,6 +120,9 @@ function unescMd(s) {
       if (str[j] === '|') {
         out += '\\'.repeat(m % 2 ? (m - 1) / 2 : m - 1) + '|';
         i = j;
+      } else if (str[j] === '[' && m % 2 && liveBracket(str, j)) {
+        out += '\\'.repeat((m - 1) / 2) + '[';
+        i = j;
       } else {
         out += str.slice(i, j);
         i = j - 1;
@@ -92,11 +135,12 @@ function unescMd(s) {
 }
 
 /* Text for a GENERATED note — the Report today, the Transactions export next —
-   shown, never obeyed. escMd above guards only the TABLE: it escapes `|` and
-   newlines and leaves every other piece of markdown live, which is right for
-   the vault's own month files (unescMd must turn each one back into exactly
-   what the household typed) and wrong for a note this app writes once and
-   Obsidian then renders. A transaction's Description is written by whoever
+   shown, never obeyed. escMd above guards the TABLE and the two openers that
+   fetch or transclude (`![`, `[[`): it escapes `|`, newlines and those, and
+   leaves every other piece of markdown live, which is what the vault's own
+   month files can afford (unescMd must turn each one back into exactly what
+   the household typed, so every extra escape is one more thing to invert) and
+   wrong for a note this app writes once and Obsidian then renders. A transaction's Description is written by whoever
    wrote the EFT reference or the card descriptor, and import keeps it
    verbatim, so in a generated note `EFT ![x](https://attacker.example/p.png)`
    fetched that URL every time the note was opened, `![[Settings]]`
@@ -128,7 +172,9 @@ function unescMd(s) {
 
    One-way on purpose. A generated note is never parsed back in (see
    src/report.js's REPORT_DIR header), so there is no unescape to keep in
-   step; the month files are a separate decision because theirs would be.
+   step. The month files were a separate decision because theirs is read
+   back; escMd above now writes a live `![` and `[[` inert there too, as an
+   exact pair.
    Currency symbols and formatted money are not passed through here — they
    are the household's own configuration printed as part of a figure, and
    `$ 1 000` cannot open Obsidian's inline math (a `$` followed by a space
@@ -251,7 +297,7 @@ function parseFrontmatter(text) {
   return { fm, raw: m ? (m[1] || '') : '', body: m ? t.slice(m[0].length) : (t ? `\n${t}` : '') };
 }
 /* "Is the last character an unescaped pipe?" and "split on unescaped pipes".
-   Hand-rolled rather than /(?<!\\)\|/ on purpose: a lookbehind *literal* is a
+   Hand-rolled rather than a regex with a negative lookbehind on purpose: such a literal is a
    parse-time SyntaxError on WebKit before iOS 16.4, which would take down the
    whole bundle — not just this function — on a device Obsidian itself still
    supports (iOS 15 / WebKit 15.0 is the documented mobile floor — minAppVersion
@@ -309,6 +355,31 @@ function onlyTable(text, first) {
   const run = findTable(lines, first);
   return run ? lines.slice(run.start, run.end).join('\n') : '';
 }
+/* Is this line a table's separator row (`|---|:---:|---:|`)?
+
+   It was /^\|[\s:|-]+\|$/, which demands a closing pipe, while every row
+   reader here tolerates a missing one. A table written `| Date | Amount` over
+   `|---|---:` therefore had its divider read as a data row of dashes — a
+   transaction dated "---" — and saveTx wrote it back as a real row (2026-12
+   audit). Each cell between the pipes must now be dashes with optional colons,
+   the outer pipes are optional, and the line must still hold a PIPE: a bare
+   `---` is a thematic break or a frontmatter fence, never a separator, and
+   without that rule it would swallow the line under any `| header`. Checked
+   cell by cell rather than by one character class, so `| |`, `||` and
+   `| : |` (which the old class let through) are rows, not dividers.
+
+   Callers pass lines that already start with `|`, as the loaders trim and
+   test that first; the leading pipe is optional here only so the function
+   answers the question it is named for. */
+function isTableSeparator(line) {
+  const t = String(line == null ? '' : line).trim();
+  if (!t.includes('|')) return false;
+  let inner = t.startsWith('|') ? t.slice(1) : t;
+  if (inner.endsWith('|')) inner = inner.slice(0, -1);
+  const cells = inner.split('|');
+  for (const c of cells) if (!/^\s*:?-+:?\s*$/.test(c)) return false;
+  return true;
+}
 function parseMdTable(text, first) {
   text = onlyTable(text, first);
   const rows = [];
@@ -329,7 +400,7 @@ function parseMdTable(text, first) {
     /* Only the FIRST separator-shaped line, directly under the header, is the
        separator. A later one (a hand-typed placeholder `| - | - | - |`) is an
        ordinary row and is kept. */
-    if (rows.length <= 1 && !sepSeen && /^\|[\s:|-]+\|$/.test(t)) { if (rows.length) sepSeen = true; continue; }
+    if (rows.length <= 1 && !sepSeen && isTableSeparator(t)) { if (rows.length) sepSeen = true; continue; }
     // Drop the leading pipe; drop the trailing pipe only when it's actually
     // there and unescaped — a hand-edited row with no trailing pipe must not
     // lose its final cell's last character.
@@ -590,8 +661,8 @@ function parseMdTableWithSeparator(text, first) {
     const t = line.trim();
     if (!t.startsWith('|')) { if (rows.length) break; continue; }
     // A separator-shaped line BEFORE any header is skipped, as it always was.
-    if (rows.length === 0 && /^\|[\s:|-]+\|$/.test(t)) continue;
-    if (rows.length === 1 && !sep && /^\|[\s:|-]+\|$/.test(t)) {
+    if (rows.length === 0 && isTableSeparator(t)) continue;
+    if (rows.length === 1 && !sep && isTableSeparator(t)) {
       // The first separator-shaped line right after the header is THE
       // separator. Any later one (a hand-typed placeholder `| - | - |`) is an
       // ordinary row and falls through, so a save does not delete it.
@@ -818,6 +889,6 @@ function extraContent(body, knownNames, firstHeaders) {
 }
 
 module.exports = {
-  escMd, unescMd, escMdText, parseFrontmatter, parseMdTable, patchFrontmatter, yamlStr, unquoteYaml,
+  escMd, unescMd, escMdText, parseFrontmatter, parseMdTable, isTableSeparator, patchFrontmatter, yamlStr, unquoteYaml,
   parseMdTableWithSeparator, splitAroundTable, freshLeadLines, withLeadExtra, extraContent, headingOf, findTable,
 };

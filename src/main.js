@@ -17,7 +17,7 @@ const { defaultLanguage } = require('./i18n');
 const { BudgetView } = require('./view');
 const { BudgetSettingTab } = require('./settings-tab');
 const { OnboardingWizard } = require('./onboarding');
-const { buildApi } = require('./api');
+const { buildApi, apiInternals } = require('./api');
 const books = require('./books');
 
 /* data.json as the plugin holds it: the defaults, overlaid with whatever the
@@ -211,11 +211,11 @@ class BudgetPlugin extends Plugin {
     try {
       await this.reloadViews();
       /* The API read its own copy of the budget folder under the previous
-         book: _syncLock() retires any read it is holding as fresh (the same
-         call saveData makes for a settings change), then _reload() re-reads
+         book: syncLock() retires any read it is holding as fresh (the same
+         call saveData makes for a settings change), then reload() re-reads
          the new book and notifies subscribers once. Both are no-ops with no
          subscribers or while locked. */
-      if (this.api) { this.api._syncLock(); await this.api._reload(); }
+      if (this.api) { apiInternals(this.api).syncLock(); await apiInternals(this.api).reload(); }
     } catch (e) {
       /* The key is written and the views were asked to reload; a failure
          reading the new book is the reload's own to report (connectVault shows
@@ -490,7 +490,7 @@ class BudgetPlugin extends Plugin {
      plugin already showing a figure is told the lock moved (api.js's
      header). */
   setBudgetUnlocked(open) {
-    this.api._setUnlocked(open);
+    apiInternals(this.api).setUnlocked(open);
   }
 
   async loadSettings() {
@@ -514,7 +514,7 @@ class BudgetPlugin extends Plugin {
      replacing it: the settings tab and several closures hold `plugin.settings`
      by reference, and a toggle written into an orphaned object would be lost
      at its own save. Then:
-       - the headless API retires anything it was holding as fresh (_syncLock,
+       - the headless API retires anything it was holding as fresh (syncLock,
          the call saveData makes for a settings write of our own — the privacy
          lock or the home folder may be what changed);
        - every open switcher redraws (the list may have changed);
@@ -535,12 +535,12 @@ class BudgetPlugin extends Plugin {
     } else {
       this.settings = fresh;
     }
-    if (this.api) this.api._syncLock();
+    if (this.api) apiInternals(this.api).syncLock();
     this.refreshBookSwitchers();
     if (this.activeFolder() !== before) {
       try {
         await this.reloadViews();
-        if (this.api) await this.api._reload();
+        if (this.api) await apiInternals(this.api).reload();
       } catch (e) {
         console.error('Budget: reloading after a synced settings change failed', e);
       }
@@ -560,7 +560,7 @@ class BudgetPlugin extends Plugin {
      the write: the new value is already live in memory, and stays live if the
      write fails (settings.err.save). */
   async saveData(data) {
-    if (this.api) this.api._syncLock();
+    if (this.api) apiInternals(this.api).syncLock();
     /* An empty book list is single-book mode and is not written: ADR 0009 has
        single-book mode put no new key into data.json, and every save of every
        existing vault would otherwise add `"books": []` (src/books.js

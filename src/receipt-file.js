@@ -30,8 +30,11 @@
    map's flag. It is a flag beside the category, not a category: a chicken is
    both Meat & fish and healthy. */
 
-const { parseFrontmatter, parseMdTable, findTable, yamlStr } = require('./markdown');
-const { SCHEMAS, headerLines, rowLine, rowToObject } = require('./table-schema');
+const { parseFrontmatter, parseMdTable, parseMdTableWithSeparator, findTable, yamlStr, isTableSeparator } = require('./markdown');
+const {
+  SCHEMAS, headerLines, rowLine, rowToObject,
+  attachExtraCells, extraColsOf, headerLinesWithExtras, rowLineWithExtras,
+} = require('./table-schema');
 const { safeSeg } = require('./vault-path');
 const { roundCents } = require('./amount');
 
@@ -89,15 +92,42 @@ const fold = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
    line typed without one. `#` cannot start a barcode, so the two never meet. */
 const itemKey = it => (it.barcode ? String(it.barcode).trim() : '#' + fold(it.name));
 
-/* Food Items.md -> Map(key -> { barcode, name, category, healthy }) */
+/* Food Items.md as the ORDERED list of rows the household's file holds, plus
+   the columns it carries past the schema's four ("My note", say).
+
+   This used to read straight into a Map keyed by barcode, which is a lookup
+   and not a file: two rows sharing a barcode collapsed to the last, a row with
+   neither a barcode nor a name was dropped, and a column the schema does not
+   model was never read, so every receipt save rewrote the file without them
+   (2026-12 audit). A row here is whatever the table held, in the order it
+   held it; a cell past the schema's columns rides along on `extraCells`
+   (table-schema.js attachExtraCells, the same carrying the flat tables use)
+   and `extraCols` has the header and separator cells those belong under, or
+   is null for a file that has none. The row is only an object to look things
+   up by; what is written back is these rows. */
+function parseFoodItemsTable(text) {
+  if (!text) return { rows: [], extraCols: null };
+  const schema = SCHEMAS.foodItems;
+  const known = schema.columns.length;
+  const { header, sep, dataRows } = parseMdTableWithSeparator(parseFrontmatter(text).body, schema.columns[0].header);
+  const rows = dataRows.map(c => attachExtraCells(rowToObject(schema, c), known, c));
+  return { rows, extraCols: extraColsOf(known, header, sep, dataRows) };
+}
+
+/* Food Items.md -> Map(key -> { barcode, name, category, healthy }), the
+   lookup the Food page files a fresh line with (suggestFiling).
+
+   The FIRST row of a key wins. It was the last, by accident of Map.set, and
+   that is the one thing this changes: mergeFoodItems below updates the first
+   row of a key, so a lookup that answered with a later one would never show
+   an update the household had just made. A row with neither a barcode nor a
+   name is not a product and is not a key. */
 function parseFoodItems(text) {
   const map = new Map();
-  if (!text) return map;
-  const rows = parseMdTable(parseFrontmatter(text).body, SCHEMAS.foodItems.columns[0].header).slice(1);
-  for (const c of rows) {
-    const r = rowToObject(SCHEMAS.foodItems, c);
+  for (const r of parseFoodItemsTable(text).rows) {
     if (!r.barcode && !r.name) continue;
-    map.set(itemKey(r), r);
+    const k = itemKey(r);
+    if (!map.has(k)) map.set(k, r);
   }
   return map;
 }
@@ -111,17 +141,25 @@ function afterTable(trail) {
   return t ? ['', t] : [''];
 }
 
-function serializeFoodItems(map, { lead = null, trail = null } = {}) {
-  const rows = [...map.values()].sort((a, b) =>
-    (a.category || '').localeCompare(b.category || '') || (a.name || '').localeCompare(b.name || ''));
-  const [h, sep] = headerLines(SCHEMAS.foodItems);
+/* `rows` is parseFoodItemsTable's list, written in the order it holds and
+   never sorted: the household may have ordered it, and a row that moved on
+   every save would read as an edit in their sync history. (A Map is still
+   accepted, in its insertion order.) A product the file has not met is
+   appended by mergeFoodItems, so a new file lists products in the order they
+   were first filed. `extraCols` puts the household's own columns back, header
+   and cells, after the schema's. */
+function serializeFoodItems(rows, { lead = null, trail = null, extraCols = null } = {}) {
+  const list = rows instanceof Map ? [...rows.values()] : rows;
+  const schema = SCHEMAS.foodItems;
+  const [h, sep] = extraCols ? headerLinesWithExtras(schema, extraCols) : headerLines(schema);
   const head = lead != null ? lead.replace(/\s+$/, '') : [
     '---', 'kind: food-items', '---', '',
     '# Food items', '',
     'How each product on a receipt is filed. Change a category here or on the Food page;',
     'every receipt carrying that barcode follows it.', '',
   ].join('\n');
-  return [head, ...(lead != null ? [''] : []), h, sep, ...rows.map(r => rowLine(SCHEMAS.foodItems, r)),
+  return [head, ...(lead != null ? [''] : []), h, sep,
+    ...list.map(r => (extraCols ? rowLineWithExtras(schema, r, extraCols) : rowLine(schema, r))),
     ...afterTable(trail)].join('\n').replace(/\n*$/, '\n');
 }
 
@@ -136,19 +174,31 @@ function suggestFiling(it, map) {
   };
 }
 
-/* Fold newly filed lines into the household's memory. Returns whether the
-   map changed, so the caller writes Food Items.md only when it did. An entry
-   keeps the NAME it was first remembered by (a later OCR misread must not
-   rename a product the household already knows) and takes the newest
-   category and healthy flag. */
-function mergeFoodItems(map, items) {
+/* Fold newly filed lines into the household's memory: `rows` is
+   parseFoodItemsTable's list, changed in place. Returns whether anything
+   changed, so the caller writes Food Items.md only when it did. An entry keeps
+   the NAME it was first remembered by (a later OCR misread must not rename a
+   product the household already knows) and takes the newest category and
+   healthy flag.
+
+   A line matches the FIRST row carrying its key, and only that one. Two rows
+   can legitimately share a barcode (a "Milk 1L" and a "Milk 1L full cream"
+   under one code), and nothing in them says which the household meant, so the
+   second is left exactly as written rather than rewritten on a guess. The
+   first is the row parseFoodItems' lookup returns, so it is also the update
+   the next receipt will see. A row is updated by assigning into it, which
+   keeps the cells of a column the schema does not model. A product no row
+   carries is appended; nothing is deleted and nothing moves. */
+function mergeFoodItems(rows, items) {
   let changed = false;
   for (const it of items) {
+    if (!it.barcode && !it.name) continue;
     const k = itemKey(it);
-    const prev = map.get(k);
+    const prev = rows.find(r => (r.barcode || r.name) && itemKey(r) === k);
     const next = { barcode: it.barcode || '', name: it.name, category: it.category, healthy: !!it.healthy };
     if (prev && prev.category === next.category && !!prev.healthy === next.healthy) continue;
-    map.set(k, { ...(prev || {}), ...next, name: (prev && prev.name) || next.name });
+    if (prev) Object.assign(prev, next, { name: prev.name || next.name });
+    else rows.push(next);
     changed = true;
   }
   return changed;
@@ -279,7 +329,7 @@ function refileReceiptText(text, key, { category, healthy }) {
   let changed = false;
   for (let i = run.start + 1; i < run.end; i++) {
     const t = lines[i].trim();
-    if (/^\|[\s:|-]+\|$/.test(t)) continue;                      // the divider row
+    if (isTableSeparator(t)) continue;                           // the divider row, with or without its trailing pipe
     const parts = lineCells(lines[i]);
     const it = rowToObject(schema, parts.cells.map(c => c.trim()));
     if (!(it.name || it.barcode) || itemKey(it) !== key) continue;
@@ -544,7 +594,7 @@ module.exports = {
   foodTrend, priceChange, versusLastPeriod,
   RECEIPTS_DIR, FOOD_ITEMS_FILE, FOOD_CATEGORIES, OTHER,
   guessCategory, fold, itemKey, suggestFiling, mergeFoodItems, coverage,
-  parseFoodItems, serializeFoodItems,
+  parseFoodItems, parseFoodItemsTable, serializeFoodItems,
   receiptPath, serializeReceipt, parseReceiptFile, refileReceiptText,
   paidOf, receiptPaid, matchReceipts, foodSummary, findDuplicateReceipt,
 };

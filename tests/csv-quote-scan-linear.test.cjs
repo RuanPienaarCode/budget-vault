@@ -29,13 +29,29 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 /* The implementation as shipped in 1.52.0, verbatim apart from the name. */
 function reference(text, delim) {
   const rows = []; let row = [], field = '', inQ = false;
+  /* Not part of the 1.52.0 text: only notes WHERE the new parser is meant to
+     differ. A quoted cell that crossed a line break and then closed into
+     ordinary text (not a delimiter, line break or the end) is a stray quote
+     closed by the next field's opening quote, and the new parser re-reads it
+     as literal (tests/csv-stray-quote-closed-later.test.cjs). The rows this
+     function returns are untouched by the note. */
+  let crossed = false; reference.strayClosed = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (inQ) {
-      if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
-      else field += ch;
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else {
+          if (crossed) {
+            let j = i + 1; while (text[j] === ' ' || text[j] === '\t') j++;
+            if (!(j >= text.length || text[j] === delim || text[j] === '\n' || text[j] === '\r')) reference.strayClosed = true;
+          }
+          inQ = false;
+        }
+      }
+      else { if (ch === '\n' || ch === '\r') crossed = true; field += ch; }
     } else if (ch === '"' && field.trim() === '') {
-      inQ = true;
+      inQ = true; crossed = false;
     }
     else if (ch === delim) { row.push(field); field = ''; }
     else if (ch === '\n' || ch === '\r') {
@@ -79,13 +95,16 @@ for (let n = 0; n < 6000; n++) {
     /* Text that ends inside an unclosed quote is the one place the 1.52.0
        parser was WRONG (it swallowed every later line into one cell, audit A1);
        the new parser re-reads such a quote as literal text, covered by
-       tests/csv-unterminated-quote.test.cjs. Not compared here. */
-    if (reference.openAtEnd) continue;
+       tests/csv-unterminated-quote.test.cjs. Not compared here. Nor is a text
+       where a quoted cell crossed a line break and closed into ordinary text:
+       the new parser reads that quote as a stray
+       (tests/csv-stray-quote-closed-later.test.cjs). */
+    if (reference.openAtEnd || reference.strayClosed) continue;
     if (JSON.stringify(want) !== JSON.stringify(got)) assert.fail(`diverged on ${JSON.stringify(s)} delim ${d}: ${JSON.stringify(want)} vs ${JSON.stringify(got)}`);
     compared++;
   }
 }
 checks++;
-ok(compared > 6000, `${compared} generated texts (those without an unclosed quote at the end) read identically to the 1.52.0 parser`);
+ok(compared > 6000, `${compared} generated texts (those without an unclosed quote at the end, or a stray quote closed into text) read identically to the 1.52.0 parser`);
 
 console.log(`PASS csv-quote-scan-linear (${checks} checks)`);

@@ -74,7 +74,7 @@ function sharePercents(amounts) {
    boundary at any precision this app can render, which is also what keeps a
    true 0 printing "0" rather than "0,00"); everywhere else the label is the
    same whole percent every caller printed before. `decimalSep` is the locale's
-   own separator, the one formatMoney already prints, so "100,2%" and "R 97,80"
+   own separator, the one formatAmount already prints, so "100,2%" and "R 97,80"
    agree on what a decimal looks like. */
 const GUARDED = new Set([0, 100]);
 function sharePercentLabel(share, decimalSep) {
@@ -82,7 +82,7 @@ function sharePercentLabel(share, decimalSep) {
   if (!Number.isFinite(pct)) { return '0'; }
   const whole = Math.round(pct);
   /* `whole` is what String() would print, so -0 (from any pct in [-0.5, 0))
-     compares equal to 0 here and prints "0" — the same rule formatMoney
+     compares equal to 0 here and prints "0" — the same rule formatAmount
      applies to a minus that outlived its digits. */
   if (!GUARDED.has(Math.abs(whole)) || Math.abs(pct - whole) < 0.005) { return String(whole); }
   for (let d = 1; d <= 2; d++) {

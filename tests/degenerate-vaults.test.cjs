@@ -84,8 +84,8 @@ const VIEW_MODULES = ['dashboard', 'report', 'score', 'transactions', 'budgets',
    below used to call directly. Byte-identical to plain `.toFixed()` for every
    magnitude below the boundary (so every existing string assertion in this
    file is unaffected) and expands to the exact integer digits above it,
-   matching the real fix in src/controller.js's formatMoney and
-   src/currency.js's formatAmount — see those files' own headers for why any
+   matching the real fix in src/currency.js's formatAmount — see
+   that file's own header for why any
    double this large is already, unconditionally, an integer. */
 function fixedNoExponent(v, decimals) {
   if (Math.abs(v) < 1e21) return v.toFixed(decimals);

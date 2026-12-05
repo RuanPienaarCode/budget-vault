@@ -24,6 +24,7 @@
    hour's drift silently misfiles a day's transactions. */
 const { ISO_DATE, todayIso, isRealIsoDate, daysBetween: isoDaysBetween } = require('./dates');
 const { supersededBySplit } = require('./tx-role');
+const { roundCents } = require('./amount');
 
 /* A balance nobody has confirmed in this long is treated as unverified. Long
    enough that a monthly statement cycle doesn't trip it, short enough that a
@@ -154,7 +155,14 @@ function reconcile(a, rows, today) {
 
      'no-date' is the more fundamental answer of the two — without a date there
      is no window to place, whether or not there are rows to place in it. */
-  if (!ISO_DATE.test(a.balance_updated || '')) return { state: 'no-date' };
+  /* A real day, not just a date-shaped string: `2026-02-30` and `2026-04-31`
+     pass the shape test and name no day, and used to place a window anyway —
+     balance 1000 "confirmed" 2026-02-30 with rows on 02-10 (-100) and 03-01
+     (-50) answered a confident drift implying 950, dropping a row that sits
+     after any date February has. The future-dated case below already folds a
+     date that cannot be true into 'no-date'; this is the same answer for the
+     other kind of date that cannot be true. */
+  if (!isRealIsoDate(a.balance_updated || '')) return { state: 'no-date' };
   const now = ISO_DATE.test(today || '') ? today : todayIso();
   /* A confirmation dated in the FUTURE is a typo, not a confirmation — and it
      used to be the most effective way to silence an account completely. A year
@@ -229,9 +237,11 @@ function reconcile(a, rows, today) {
     (r.date > now ? ahead : since).push(r);
   }
   /* Cent precision, and `|| 0` to collapse the -0 a sum of signed floats
-     leaves behind — the same two steps formatMoney applies, so a disclosure
-     that says "R -0,00 was already counted" cannot happen. */
-  const sameDay = { count: sameDayCount, net: (Math.round(sameDayNet * 100) / 100) || 0 };
+     leaves behind — the same two steps formatAmount applies, so a disclosure
+     that says "R -0,00 was already counted" cannot happen. roundCents, not
+     Math.round, so a negative half cent rounds away from zero like a positive
+     one (2026-12 audit: -0.005 read as nothing while +0.005 read as a cent). */
+  const sameDay = { count: sameDayCount, net: roundCents(sameDayNet) || 0 };
   const delta = since.reduce((s, r) => s + r.amount, 0);
   if (!since.length) {
     return ahead.length
@@ -245,7 +255,7 @@ function reconcile(a, rows, today) {
      stale accounts in the queue. The row count survives so the view can still
      offer to move the confirmation date forward. Cent precision, because the
      rows are money and float noise is not a disagreement either. */
-  if (Math.round(delta * 100) === 0) {
+  if (roundCents(delta) === 0) {
     return { state: 'clean', count: since.length, ahead: ahead.length, unreadable, sameDay, since };
   }
   /* `since` travels with the verdict so the view can show WHICH rows moved the
@@ -255,7 +265,7 @@ function reconcile(a, rows, today) {
      at -R500 and settled to the cent implied -2.27e-13, and three callers
      testing `implied < 0` read that as R0,00 still owed, a card commitment and
      an overdrawn account on the Debt tile. */
-  const cents = v => Math.round(v * 100) / 100 || 0;
+  const cents = v => roundCents(v) || 0;
   return { state: 'drift', count: since.length, ahead: ahead.length, unreadable, sameDay, delta: cents(delta), implied: cents(a.balance + delta), since };
 }
 

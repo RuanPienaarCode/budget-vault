@@ -43,7 +43,7 @@ const { canvasMeasure, rasterisePages } = require('../pdf-raster');
 const { symbolOf } = require('../currency');
 const { nowLocalMinute, todayIso, isRealIsoDate } = require('../dates');
 const { typeOrder } = require('../groups');
-const { withBom } = require('../exporter');
+const { withBom, onDiskPath } = require('../exporter');
 const i18n = require('../i18n');
 const { bookUsesSubcategoriesIn } = require('../subcategories');
 
@@ -149,14 +149,10 @@ module.exports = function registerBudgetExport(ctx) {
      modify it. Asked only when vaultPathTaken says the path is used and the
      exact key is not; Obsidian's own getAbstractFileByPathInsensitive does
      the finding, and an Obsidian without it keeps the path as asked (the
-     preview still names it — vaultPathTaken is the warning). views/report.js
-     carries the same four lines for the same reason. */
-  function onDisk(path) {
-    if (fileAtVaultPath(path) || !vaultPathTaken(path)) return path;
-    const v = app.vault;
-    const hit = v && typeof v.getAbstractFileByPathInsensitive === 'function' ? v.getAbstractFileByPathInsensitive(path) : null;
-    return hit && hit.path && fileAtVaultPath(hit.path) ? hit.path : path;
-  }
+     preview still names it — vaultPathTaken is the warning). exporter.js's
+     onDiskPath carries the lookup, shared with views/report.js and
+     views/transactions.js. */
+  const onDisk = path => onDiskPath({ app, fileAtVaultPath, vaultPathTaken }, path);
 
   /* Every category a TRANSACTION can carry — transfers included, though they
      are never a budget row (figures.js drops them). The first checklist left

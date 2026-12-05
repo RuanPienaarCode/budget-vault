@@ -18,6 +18,7 @@ const { daysSince } = require('./reconcile');
    a repayment larger than the loan is somebody's typo, and letting it go
    negative would quietly pay off the NEXT person's loan inside a total. */
 const { isForeign, symbolOf } = require('./currency');
+const { roundCents } = require('./amount');
 
 function outstandingOf(o) {
   return Math.max(0, (o.amount || 0) - repaidOf(o));
@@ -168,7 +169,7 @@ function owedSummary(owed, today, household) {
     /* [symbol, outstanding] pairs, in each entry's own currency and never
        converted — the caller states them beside the total rather than
        inside it. Empty on every single-currency vault. */
-    otherCurrencies: [...others].map(([sym, v]) => [sym, (Math.round(v * 100) / 100) || 0]),
+    otherCurrencies: [...others].map(([sym, v]) => [sym, roundCents(v) || 0]),
     /* The other half of that ledger, in the same shape: what has come BACK in
        each foreign currency. Separate from `recovered` because that figure is
        in the household's own currency and adding a euro to it would be a wrong
@@ -177,7 +178,7 @@ function owedSummary(owed, today, household) {
        one a single list is showing them. Empty on every single-currency
        vault — and empty, like its sibling, when no household symbol was given
        at all, because then nothing was held out to report. */
-    recoveredOthers: [...backOthers].map(([sym, v]) => [sym, (Math.round(v * 100) / 100) || 0]),
+    recoveredOthers: [...backOthers].map(([sym, v]) => [sym, roundCents(v) || 0]),
   };
 }
 

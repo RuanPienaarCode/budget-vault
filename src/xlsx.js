@@ -50,6 +50,7 @@
    this module itself only ever builds strings and hands them to zipStore. */
 
 const { zipStore } = require('./zip');
+const { zoneMinutes } = require('./dates');
 
 const NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const NS_DOC_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -407,10 +408,6 @@ function workbookRelsXml(sheetCount) {
    Without one, `created` is taken to BE UTC, which is the contract this
    function always had, so its bytes for such a caller do not move. Pure
    arithmetic — Date.UTC reads no clock and no zone. */
-function zoneMinutes(utcOffset) {
-  if (typeof utcOffset !== 'number' || !Number.isFinite(utcOffset) || Math.abs(utcOffset) > 18 * 60) return null;
-  return Math.round(utcOffset);
-}
 function w3cdtf(created, utcOffset) {
   const off = zoneMinutes(utcOffset);
   if (off === null) return `${created}:00Z`;

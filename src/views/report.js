@@ -78,6 +78,7 @@ const {
    to be a local name in this particular file. */
 const i18n = require('../i18n');
 const { bookUsesSubcategoriesIn } = require('../subcategories');
+const { onDiskPath } = require('../exporter');
 
 module.exports = function registerReport(ctx) {
   /* fileAtVaultPath/readVaultFile/folderAtVaultPath — NOT fileAt/readFile/
@@ -274,18 +275,10 @@ module.exports = function registerReport(ctx) {
   }
 
   /* `path` as the vault already spells it, when a file differing only by
-     case is there — the four lines views/budget-export.js's onDisk() carries,
-     for the same reason (see its header): an exact-key miss on a
-     case-insensitive filesystem is not an absent file, and writing it through
-     vault.create throws. Asked only when vaultPathTaken says the path is used
-     and the exact key is not; Obsidian's own getAbstractFileByPathInsensitive
-     finds it, and without that lookup the path stays as asked. */
-  function onDisk(path) {
-    if (fileAtVaultPath(path) || !vaultPathTaken(path)) return path;
-    const v = app.vault;
-    const hit = v && typeof v.getAbstractFileByPathInsensitive === 'function' ? v.getAbstractFileByPathInsensitive(path) : null;
-    return hit && hit.path && fileAtVaultPath(hit.path) ? hit.path : path;
-  }
+     case is there — exporter.js's onDiskPath, for the reason its header gives:
+     an exact-key miss on a case-insensitive filesystem is not an absent file,
+     and writing it through vault.create throws. */
+  const onDisk = path => onDiskPath({ app, fileAtVaultPath, vaultPathTaken }, path);
 
   /* ------------------------------- render --------------------------------
      The FOLDER field is the one static shell.js control (a text input) — see

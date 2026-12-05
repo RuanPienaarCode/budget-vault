@@ -364,7 +364,6 @@ module.exports = {
   'wiz.echo.ratesOff': '通貨は 1 つ、何も取得しません。',
 
   'wiz.done.connected': '予算フォルダに接続しました。',
-  'wiz.done.created': '予算フォルダを作成しました — ようこそ！',
   'wiz.failed': 'セットアップに失敗しました: {error}',
 
   /* ============================== Budget page ============================= */
@@ -394,10 +393,7 @@ module.exports = {
   'bud.total.budgetedNote': '予定収入の {pct}%',
   'bud.total.setAsidePlanned': '貯蓄予定 {amount}',
   'bud.unnamed.note': { other: 'この期間のファイルにはカテゴリのない行が {count} 行あります（合計 {amount}）。ファイルには残りますが、カテゴリが付くまでどの数値にも含まれません。' },
-  'bud.total.over': '予算超過',
-  'bud.total.overNote': '収入を超えて予算を組んでいます',
   'bud.total.left': '未配分',
-  'bud.total.leftNote': 'まだ配分していない収入',
   'bud.total.spent': '支出合計',
   'bud.total.spentNote': '支出予算の {pct}% を使用',
   'bud.total.spentNoteAssumed': '支出予算の {pct}% を使用 · 支出済みの {amount} を含む',
@@ -1152,7 +1148,6 @@ module.exports = {
   'dash.stat.allocated': '収入の{pct}%',
   'dash.stat.allocatedOf': '予定収入（{amount}）の {pct}%',
   'dash.stat.setAside': '貯蓄用 {amount}',
-  'dash.stat.setAsideMoved': '{amount} のうち {moved} を貯蓄済み',
   'dash.stat.ofWhichSetAside': '{amount} のうち {moved} を貯蓄済み',
   'dash.stat.setAsideUnseen': '貯蓄用 {amount} — 積立口座の明細が {date} で止まっているため、貯蓄額はまだ確認できません',
   'dash.scheduledAhead': '本日まで · この期間の後の日付に {amount} があります',
@@ -1206,8 +1201,6 @@ module.exports = {
   'dash.stale.all': { other: '最近だれも確認していない残高 {count} 件から算出' },
   'dash.stale.some': '{total} 件中 {stale} 件の、最近だれも確認していない残高から算出',
   'dash.stale.line': '{line} — {age}。',
-  'dash.stale.driftUp': ' その後の取引を合計すると {amount} 多くなります。',
-  'dash.stale.driftDown': ' その後の取引を合計すると {amount} 少なくなります。',
   'dash.stale.driftUpIncluded': ' その後の取引で {amount} 増えており、これらの数字に含まれています。',
   'dash.stale.driftDownIncluded': ' その後の取引で {amount} 減っており、これらの数字に含まれています。',
   'dash.stale.btn': '残高を確認',
@@ -1254,14 +1247,7 @@ module.exports = {
   'dash.health.leftOut': {
     other: '{periods} は除外：明細が期間の終わりより前で止まっています',
   },
-  'dash.health.monthsUnit': 'か月',
   'dash.health.months': '分の必要支出をカバー',
-  'dash.health.meterTip': {
-    other: '{count} か月分にあたる {goal} のうち {earmarked} を確保済み',
-  },
-  'dash.health.monthsMeta': {
-    other: '目標 {count} か月 · {amount} を確保済み',
-  },
   'dash.health.setup': '「口座」ページで貯蓄口座を緊急資金に指定すると計測が始まります',
   'dash.health.needHistory': '収入履歴が必要です',
   'dash.health.noEssential': '比較できる必須支出の記録がありません',
@@ -1332,10 +1318,7 @@ module.exports = {
   'score.now.saving': '直近の期間平均で収入の{pct}を貯蓄 · 月{amount} — ファンドへの定期的な振替のみ。除外と印を付けた一時収入は含みません',
   'score.now.savingDown': '直近の期間平均で月{amount}を貯蓄から取り崩しています（積み立てではありません）',
   'score.now.debt': '直近の期間平均で収入の{pct}が利息へ',
-  'score.now.fixed': '固定費は収入の {pct}',
-  'score.now.living': '生活費 {pct}',
   'score.now.budget': '予算消化 {pct}',
-  'score.now.wealth': '現在: 純資産 {amount} · 年収 {times} 年分に相当',
   'score.how.reserves': '収入がなくても家計を支えられる蓄え。必要支出の何か月分かで数えます。',
   'score.how.reserves.essentialDef': '「必需品」には、ぜいたく品・寄付・貯蓄・投資・収入・振替は含まれません。加えて 設定 → 非必需グループ で追加したものも含まれません。',
   'score.how.saving': '毎月、貯蓄と投資に届く額。収入に対する割合で見ます。',
@@ -1399,7 +1382,6 @@ module.exports = {
   'score.flow.subA.overAllocated': '支出予算を {amount} 超過 · {beyond} は収入を超えて予算化',
   'score.flow.sub.setAsideToMove': '{amount} をまだ貯蓄に移す必要があります',
   'score.now.fixedHousehold': '固定費は世帯収入の {pct}',
-  'score.now.livingHousehold': '生活費は世帯収入の {pct}',
   'score.now.householdIncome': '世帯収入は月平均 {amount}（予算外に置いたお金を含む）',
   'dash.health.why.fixTrimHousehold': '日々の生活費を月 {amount} 減らすと、世帯収入の {pct}% を下回ります。',
   'score.ring.aria': 'スコア {score} / 100。{parts}。',
@@ -1895,7 +1877,6 @@ module.exports = {
   'score.flow.chip.incomeAbovePlan': '計画を上回った収入',
   'score.flow.sub.savingMoved': '貯蓄・投資カテゴリでの支出はありません · 自分の口座から資金へ{amount}を移動しました',
   'acct.hero.otherAsImplied': ' これは残高を最後に入力して以降の取引を含めた額です。入力どおりでは{list}。',
-  'acct.hero.otherAsStated': ' これは入力した残高どおりの額です。以降の取引を含めると{list}。',
   'acct.new.namePlaceholder': '例: Easy Equities TFSA',
   'acct.new.institutionPlaceholder': '例: Easy Equities',
 

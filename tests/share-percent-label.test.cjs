@@ -36,7 +36,7 @@ eq(sharePercentLabel(1.00001, ','), '100', 'within half a hundredth of a percent
 /* Formatting details. */
 eq(sharePercentLabel(1.002, '.'), '100.2', 'the caller\'s decimal separator is used verbatim');
 eq(sharePercentLabel(1.002), '100.2', 'no separator falls back to a dot');
-eq(sharePercentLabel(NaN, ','), '0', 'non-finite input degrades to 0, matching formatMoney\'s own guard');
+eq(sharePercentLabel(NaN, ','), '0', 'non-finite input degrades to 0, matching formatAmount\'s own guard');
 eq(sharePercentLabel(undefined, ','), '0', 'a missing share degrades the same way');
 
 console.log(`PASS  share-percent-label.test.cjs  (${checks} checks)`);

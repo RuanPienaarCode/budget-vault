@@ -159,10 +159,15 @@ const { escMdText } = require('./markdown');
    `EFT ![x](https://attacker.example/p.png)` made Obsidian fetch that URL
    every time the exported note was opened, `![[Settings]]` transcluded a note,
    `#word` joined the tag index, and a category "Home <Garden>" lost "<Garden>"
-   to the HTML parser (2026-10-07 audit, L4B-MD-INJECT). Its output is a fixed
-   point of escMd (no pipe, no line break left), so nothing here or in a
-   caller can double it. The vault's own month files stay on escMd: theirs is a
-   round-trip format (unescMd reads it back) and a separate decision. */
+   to the HTML parser (2026-10-07 audit, L4B-MD-INJECT). It is applied
+   once, and an export is never parsed back, so nothing here or in a caller
+   doubles it. The vault's own month files stay on escMd: theirs is a
+   round-trip format (unescMd reads it back), so it stays an exact pair with
+   unescMd. Since the 2026-12 audit that escMd also writes image embeds (`![`)
+   and wikilinks (`[[`) inert — the vault's own notes no longer fetch or
+   transclude what a payer typed. One cost of keeping the pair exact: escMd
+   is no longer a no-op on escMdText's output for those two shapes, which is
+   why nothing composes them. */
 
 /* Where exports land. A folder of its own so an export is never mistaken for
    one of the vault's own data files, and so deleting the lot is one action. */
@@ -562,8 +567,35 @@ function exportPaths(range, folder, filters) {
 const UTF8_BOM = '\uFEFF';
 const withBom = text => (String(text).charCodeAt(0) === 0xFEFF ? String(text) : UTF8_BOM + text);
 
+/* `path` as the vault already spells it, when a file differing only by case is
+   there. macOS and iOS resolve paths case-insensitively; Obsidian's index does
+   not. An export from an earlier run IS the file the new path names on those
+   devices — vaultPathTaken (io.js) folds case and the dialog says so — but
+   writing it missed the index's exact key, called vault.create, and
+   Vault.create (app.js 1.13.7) asks the ADAPTER whether the path exists,
+   case-insensitively there, and throws "File already exists.": the reader
+   agreed to a replacement and got "Could not write the export" (2026-10-07
+   audit, L4A-07 a; 2026-10-14 audit, L4a-06). An export replaces what is at
+   its path; this finds the file that IS at its path, so the preview can name
+   it and the write can modify it.
+
+   Asked only when vaultPathTaken says the path is used and the exact key is
+   not; Obsidian's own getAbstractFileByPathInsensitive does the finding, and an
+   Obsidian without it keeps the path as asked (the preview still names it).
+
+   The vault is reached only through `fileAtVaultPath`, `vaultPathTaken` and
+   `app.vault`, all handed in — so this stays pure. Views/budget-export.js,
+   views/report.js and views/transactions.js each carried the same four lines;
+   `app` is read at call time, as they did. */
+function onDiskPath({ app, fileAtVaultPath, vaultPathTaken }, path) {
+  if (fileAtVaultPath(path) || !vaultPathTaken(path)) return path;
+  const v = app && app.vault;
+  const hit = v && typeof v.getAbstractFileByPathInsensitive === 'function' ? v.getAbstractFileByPathInsensitive(path) : null;
+  return hit && hit.path && fileAtVaultPath(hit.path) ? hit.path : path;
+}
+
 module.exports = {
-  EXPORT_DIR, safeName, UTF8_BOM, withBom,
+  EXPORT_DIR, safeName, UTF8_BOM, withBom, onDiskPath,
   transactionsCsv, categoriesCsv, transactionsMarkdown, categoriesMarkdown, exportPaths, filterTag,
   appendTransactionsLog,
   /* txHeaderLines and transactionRow: published so views/report.js's own

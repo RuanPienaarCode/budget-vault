@@ -19,7 +19,7 @@
      node tests/dates.test.cjs */
 
 const assert = require('assert');
-const { nowLocalMinute, todayIso, isoOf, isoDayNumber, isoFromDayNumber, daysBetween, ISO_DATE } = require('../src/dates');
+const { nowLocalMinute, todayIso, isoOf, isoDayNumber, isoFromDayNumber, daysBetween, zoneMinutes, ISO_DATE } = require('../src/dates');
 
 let checks = 0;
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); checks++; };
@@ -131,6 +131,20 @@ try {
   eq(daysBetween('2026-02-28', '2026-03-01'), 1, 'a common year steps straight from 28 Feb to 1 Mar');
   eq(daysBetween('2024-02-28', '2024-03-01'), 2, 'a leap year has the extra day in between');
   eq(daysBetween('not a date', '2026-03-01'), null, 'a non-ISO argument is null, for the caller to decide about');
+}
+
+/* zoneMinutes — the one copy pdf.js and xlsx.js both read their export zone
+   through. Minutes east of UTC, or null where no usable zone was handed in. */
+{
+  eq(zoneMinutes(120), 120, 'Johannesburg is +120 minutes');
+  eq(zoneMinutes(-330), -330, 'west of Greenwich is negative');
+  eq(zoneMinutes(0), 0, 'UTC itself is a zone, not an absence');
+  eq(zoneMinutes(90.4), 90, 'a fractional offset rounds to a whole minute');
+  eq(zoneMinutes(18 * 60), 18 * 60, 'ISO 8601 allows up to 18 hours');
+  eq(zoneMinutes(18 * 60 + 1), null, 'past 18 hours is not a zone');
+  eq(zoneMinutes(NaN), null, 'NaN is not a zone');
+  eq(zoneMinutes('120'), null, 'a string is not a zone');
+  eq(zoneMinutes(undefined), null, 'no zone handed in');
 }
 
 console.log(`dates.test.cjs — ${checks} checks OK`);

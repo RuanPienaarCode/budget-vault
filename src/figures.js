@@ -22,7 +22,7 @@ const { isForeign, symbolOf, splitByCurrency } = require('./currency');
 const { assumedActual, budgetRowStatus, categoryGap: gapOf, incomeBaseFor, allocatedShare } = require('./money-flow');
 const { accountType } = require('./vocabulary');
 const { netByOwner } = require('./owners');
-const { normalizeAmount, parseNum } = require('./amount');
+const { normalizeAmount, parseNum, roundCents } = require('./amount');
 const { todayIso } = require('./dates');
 const { largestRemainder } = require('./share-percents');
 const { fileOutsideWindow } = require('./misfiled');
@@ -78,7 +78,7 @@ const amountUnreadable = row => !!row && row.amountRaw != null && !parseNum(row.
 
    Returns the decimals to hand to money(). */
 function remainderDecimals(v) {
-  const cents = Math.abs(Math.round(v * 100));
+  const cents = Math.abs(roundCents(v));
   return cents > 0 && Math.abs(v).toFixed(0) === '0' ? 2 : 0;
 }
 
@@ -92,11 +92,14 @@ function remainderDecimals(v) {
    figure can disagree is by both being zero-ish, which remainderDecimals then
    handles (parts equal, true figures not: print the cents).
 
-   Rounds the way formatAmount does (toFixed on the magnitude), not Math.round,
-   so a half-unit rounds the same way it prints. { value, decimals } for
-   money(Math.abs(value), decimals); value carries the sign. */
+   Rounds the way formatAmount does — roundCents at two decimals, toFixed on the
+   magnitude at none — not Math.round, so a half rounds the same way it prints
+   (a remainder of -0,005 is "-0,01", as formatAmount prints it and as the
+   exports write it). { value, decimals } for money(Math.abs(value), decimals);
+   value carries the sign. */
 /* A figure as money(v, 0) prints it, as a signed whole number: the magnitude
-   rounded by toFixed (formatAmount's own rounding), the sign put back. */
+   rounded by toFixed(0), which is formatAmount's own rule at no decimals (its
+   cent rule, roundCents, only applies at two), the sign put back. */
 const printedWhole = v => (v < 0 ? -1 : 1) * Number(Math.abs(v).toFixed(0));
 
 function printedRemainder(budget, spent) {
@@ -104,7 +107,7 @@ function printedRemainder(budget, spent) {
   if (diff !== 0) return { value: diff, decimals: 0 };
   const exact = budget - spent;
   const decimals = remainderDecimals(exact);
-  return { value: decimals ? Math.round(exact * 100) / 100 : 0, decimals };
+  return { value: decimals ? roundCents(exact) : 0, decimals };
 }
 
 /* The whole-unit parts of a whole-unit figure, allocated so they add up to it
@@ -336,7 +339,7 @@ module.exports = function registerFigures(ctx) {
     const args = { budgetIncome: totals.income, actualIncome, periodFinished };
     const incomeBase = incomeBaseFor(args);
     const allocated = allocatedShare({ budgeted: total, ...args });
-    const baseDiffers = allocated !== null && Math.round((incomeBase - actualIncome) * 100) !== 0;
+    const baseDiffers = allocated !== null && roundCents(incomeBase - actualIncome) !== 0;
     /* `unallocatedBase` is the income the remainder is taken from, named so
        the Budget strip can print the remainder from the figure its own
        income tile (or that tile's "received so far" note) prints beside it
@@ -500,7 +503,7 @@ module.exports = function registerFigures(ctx) {
         byType[t] = (byType[t] || 0) + bal;
         if (bal > 0) positive += bal; else negative -= bal;
       }
-      for (const t of Object.keys(byType)) byType[t] = Math.round(byType[t] * 100) / 100 || 0;
+      for (const t of Object.keys(byType)) byType[t] = roundCents(byType[t]) || 0;
       return {
         accounts, byType, byOwner: netByOwner(accounts, declared),
         /* The foreign accounts on the same base, named (pairs of symbol and
@@ -508,9 +511,9 @@ module.exports = function registerFigures(ctx) {
            home-currency figure — never summed into it. */
         others: splitByCurrency(all, cur).others,
         foreignAccounts: all.filter(a => isForeign(a, cur)),
-        positive: Math.round(positive * 100) / 100 || 0,
-        negative: Math.round(negative * 100) / 100 || 0,
-        net: Math.round((positive - negative) * 100) / 100 || 0,
+        positive: roundCents(positive) || 0,
+        negative: roundCents(negative) || 0,
+        net: roundCents(positive - negative) || 0,
       };
     };
     const statedAll = S.accounts.filter(balanceReadable);
@@ -519,12 +522,12 @@ module.exports = function registerFigures(ctx) {
     const implied = summarise(splitByCurrency(impliedAll, cur).primary, impliedAll);
     const driftByType = {};
     for (const t of new Set([...Object.keys(stated.byType), ...Object.keys(implied.byType)])) {
-      const d = Math.round(((implied.byType[t] || 0) - (stated.byType[t] || 0)) * 100) / 100;
+      const d = roundCents((implied.byType[t] || 0) - (stated.byType[t] || 0));
       if (d) driftByType[t] = d;
     }
     return {
       stated, implied,
-      drift: Math.round((implied.net - stated.net) * 100) / 100 || 0,
+      drift: roundCents(implied.net - stated.net) || 0,
       driftByType,
       others: stated.others,
     };

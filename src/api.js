@@ -255,10 +255,8 @@ function overCategories(rows) {
 }
 
 /* The hero's own formatter, for a ctx that has no view. controller.js's
-   money() is formatMoney(S.settings.currency, v, decimals,
-   localeFor(S.settings.country)); currency.js's formatAmount is its
-   byte-for-byte twin (tests/controller-money.test.cjs holds the two
-   together), so a figure inside a note reads exactly as it does on screen —
+   money() is currency.js's formatAmount(S.settings.currency, v, decimals,
+   localeFor(S.settings.country)), the same function called here, so a figure inside a note reads exactly as it does on screen —
    "R 2 000", not "R2000" or "R 2,000". */
 function moneyFor(ctx) {
   return (v, decimals = 2) => formatAmount(ctx.S.settings.currency, v, decimals, localeFor(ctx.S.settings.country));
@@ -603,7 +601,7 @@ function buildApi(plugin) {
     };
   }
 
-  return {
+  const api = {
     apiVersion: 2,
     currentPeriod,
     books: booksList,
@@ -616,22 +614,36 @@ function buildApi(plugin) {
       watch();
       return () => subscribers.delete(cb);
     },
-    /* Internal: the exact function the vault watcher above calls. Exposed so
-       a host with no live `vault.on` (bare-node tests, and any future
-       non-Obsidian embedding) can still exercise "a reload happened" without
-       faking a filesystem event bus. Not part of the apiVersion 2 contract. */
-    _reload: reloadAndNotify,
-    /* Internal, for main.js only: the session flag's writer (the gate, through
-       setBudgetUnlocked) and data.json's (saveData, where a toggled
-       privacyLock arrives). Not part of the apiVersion 2 contract. */
-    _setUnlocked: setUnlocked,
-    _syncLock: syncLock,
   };
+  /* The three writers below are NOT on the object above. That object is what
+     app.plugins.plugins['budget-app'].api hands every plugin in the vault, and
+     `_setUnlocked` used to sit on it: any sibling could open the splash's
+     session flag itself and read figures while the screen still said "tap to
+     enter" (the exact thing this file's header promises cannot happen). They
+     reach main.js — and the bare-node tests — through apiInternals() instead,
+     a lookup keyed by the public object that lives only in this module's
+     scope; the bundle exports nothing a sibling can call.
+       reload      the exact function the vault watcher above calls, so a host
+                   with no live `vault.on` (bare-node tests, any future
+                   non-Obsidian embedding) can exercise "a reload happened"
+                   without faking a filesystem event bus.
+       setUnlocked the session flag's writer (the gate, through
+                   setBudgetUnlocked).
+       syncLock    data.json's writer (saveData, where a toggled privacyLock
+                   arrives).
+     None of it is part of the apiVersion 2 contract. */
+  internals.set(api, { reload: reloadAndNotify, setUnlocked, syncLock });
+  return api;
 }
+
+/* The public api object -> its private writers. A WeakMap so the entry dies
+   with the api (an unloaded plugin's instance is not kept alive by this). */
+const internals = new WeakMap();
+function apiInternals(api) { return internals.get(api); }
 
 /* buildCtx is exported for scripts/headless.cjs — the same five-module ctx,
    assembled by the one function that knows the order, so a process outside
    Obsidian (the Pienaar MCP) reads figures through the wiring the plugin's own
    API does and cannot be left holding a copy that misses the sixth module the
    day one is added. Nothing in the plugin calls it from outside this file. */
-module.exports = { buildApi, buildCtx, DEFAULT_STATE_SETTINGS };
+module.exports = { buildApi, apiInternals, buildCtx, DEFAULT_STATE_SETTINGS };

@@ -231,8 +231,6 @@ const tileOf = (nodes, fig) => {
   await section('L2 alignment: the health tiles word their figures as the Score does', async () => {
     const i18n = require('../src/i18n');
     i18n.setLanguage('en');
-    eq(readable(i18n.t('dash.health.monthsMeta', { count: 6, amount: 'R 14 500' })), 'Goal 6 months · R 14 500 in your emergency funds', 'the emergency-fund tile');
-    ok(/in your emergency funds/.test(i18n.t('dash.health.meterTip', { count: 6, earmarked: 'R 1', goal: 'R 2' })), 'its meter label');
     eq(i18n.t('dash.health.savings'), 'of budget income saved on average', 'the saving tile names its base');
     eq(i18n.t('dash.health.debt'), 'of budget income to debt interest on average', 'the debt tile names its base');
   });

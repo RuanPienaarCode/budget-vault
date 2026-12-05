@@ -17,8 +17,9 @@
    The audit's default: GENERATED notes are escaped now; the vault's own month files
    keep their format (their escape pair must round-trip through unescMd, and
    ADR-0003's golden gate pins those bytes) — so a month file still holds the
-   household's text exactly as before, and the CSV, which is not Markdown,
-   keeps it raw (behind its formula guard).
+   household's text as before, bar a live `![` or `[[`, which escMd now writes
+   inert as an exact pair (2026-12 audit; see section 3) — and the CSV, which
+   is not Markdown, keeps it raw (behind its formula guard).
 
    Pinned:
      1. transactionRow: every text cell is escMdText(cell), once; the currency
@@ -131,7 +132,17 @@ const ACTIVE = [DESC, '![x](', '<Garden>', '[[Smart Budget]]', '%%', '<img'];
 
     S.txFiles['Cheque/2026-09'].dirty = true;
     await ctx.saveTransactions();
-    eq(ctx.vault._store.get(MONTH), TEXT, 'and the month file is written exactly as it was read — its own format is a separate decision');
+    /* The month file is the vault's own round-trip format, but Obsidian renders
+       it too: escMd now writes a live `![` and `[[` inert (2026-12 audit,
+       tests/escape-pair-round-trips.test.cjs), so the one row holding
+       `![x](...)` is healed on this save and every other byte is as it was
+       read. Read back, it is the same description. */
+    const saved = ctx.vault._store.get(MONTH);
+    eq(saved, TEXT.replace(DESC, require('../src/markdown').escMd(DESC)), 'and the month file is written as it was read, bar the live ![ now written inert');
+    ok(saved.includes('!\\[x](https://attacker.example/p.png)') && !saved.includes('![x]'), 'the remote image in the month file no longer fetches');
+    ctx.S.txFiles['Cheque/2026-09'].dirty = true;
+    await ctx.saveTransactions();
+    eq(ctx.vault._store.get(MONTH), saved, 'and a second save changes nothing');
   } finally { unpin(); }
 
   console.log(`PASS transactions-export-markdown-escape — the export's Markdown shows statement text and never obeys it (${checks} checks)`);

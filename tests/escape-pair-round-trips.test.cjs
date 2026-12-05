@@ -186,19 +186,66 @@ eq(cellsOf(`| x | ${escMd('path a\\|b')} | y |`).length, 3, 'this module\'s read
 eq(commonMarkCells(`| x | ${escMd('path a\\|b')} | y |`).length, 3, 'the CommonMark reader: one cell too');
 eq(commonMarkCells('| x | path a\\\\|b | y |').length, 4, 'and the old output really did split under the CommonMark reader');
 
+
+/* ---- 5. `![` and `[[` in a month file (2026-12 audit) ------------------- */
+
+/* escMd left both raw, so a Description of `EFT ![x](https://attacker.example/p.png)`
+   made Obsidian FETCH that URL whenever the month file was opened, and
+   `![[Settings]]` transcluded another note. The vault's own month files are
+   read by Obsidian as well as by this app, so the live bracket is escaped, and
+   unescMd reverses exactly that and nothing else. */
+eq(escMd('EFT ![x](https://attacker.example/p.png)'), 'EFT !\\[x](https://attacker.example/p.png)', 'a remote image is written inert');
+eq(escMd('![[Settings]]'), '!\\[\\[Settings]]', 'an embed is written inert');
+eq(escMd('See [[Smart Budget]]'), 'See \\[\\[Smart Budget]]', 'a wikilink is written inert');
+eq(escMd('[x] done, a [b] c, wow!'), '[x] done, a [b] c, wow!', 'a lone bracket, and a bang elsewhere, are left exactly as typed');
+eq(unescMd(escMd('EFT ![x](https://attacker.example/p.png)')), 'EFT ![x](https://attacker.example/p.png)', 'and the image reads back as typed');
+eq(unescMd(escMd('![[Settings]] and [[Smart Budget]]')), '![[Settings]] and [[Smart Budget]]', 'and so do the embed and the link');
+// A file already on disk with the raw shapes loads to the same value, and heals on its next save.
+eq(unescMd('EFT ![x](u) and [[Note]]'), 'EFT ![x](u) and [[Note]]', 'a raw ![ and [[ on disk still load as they always did');
+eq(escMd(unescMd('![x] [[y]]')), '!\\[x] \\[\\[y]]', 'and their next save writes the inert form');
+// A value that really holds a backslash before the bracket is not mistaken for the escape.
+eq(unescMd(escMd('!\\[x]')), '!\\[x]', 'a typed !\\[ reads back as typed');
+eq(escMd('!\\[x]') !== escMd('![x]'), true, 'and is written differently from ![');
+eq(unescMd(escMd('[[\\[')), '[[\\[', 'a typed [[\\[ reads back as typed');
+eq(escMd('C:\\[old]\\a'), 'C:\\[old]\\a', 'a backslash before a lone bracket (a Windows path) is untouched');
+eq(cellsOf(`| x | ${escMd('![[a|b]]')} | y |`).length, 3, 'a pipe inside an embed is still one cell');
+eq(unescMd(cellsOf(`| x | ${escMd('![[a|b]]')} | y |`)[1]), '![[a|b]]', 'and reads back');
+
 /* Exhaustive over every string of up to five symbols drawn from the ones
-   that matter here — a letter, a space, a pipe, a backslash, CR, LF, and a
-   literal <br> — so a run, a CRLF, a lone CR, a pipe at either end and
-   every adjacency between them are all covered.
+   that matter here — a letter, a space, a pipe, a backslash, CR, LF, a
+   literal <br>, a bang and an open bracket — so a run, a CRLF, a lone CR, a
+   pipe at either end, `![`, `[[` and every adjacency between them are all
+   covered.
 
    SHIPPED_* are escMd/unescMd exactly as 1.49.1 released them, frozen here as
    the reference for the byte-identity half of this claim. Never update them:
    their whole value is that they are the old bytes. */
 const SHIPPED_ESC = s => (s ?? '').toString().replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>').trim();
 const SHIPPED_UNESC = s => (s ?? '').replace(/<br>/g, '\n').replace(/\\\|/g, '|').trim();
-const ALPHABET = ['a', ' ', '|', '\\', '\r', '\n', '<br>'];
+const ALPHABET = ['a', ' ', '|', '\\', '\r', '\n', '<br>', '!', '['];
 const norm = s => s.replace(/\r\n|\r/g, '\n').replace(/<br>/g, '\n').trim();
-const touchedShape = s => /\r(?!\n)/.test(s) || /\\\|/.test(s);   // a lone CR, or a backslash right before a pipe
+/* A `[` the escape treats as live markup: one that follows a `!` or another
+   `[`, or is followed by one, with nothing but backslashes between them
+   (`![x](url)` is an image, `![[x]]` an embed, `[[x]]` a link). Written here
+   as its own oracle rather than imported, so the pin is on the rule. */
+const activeBracketAt = (s, at) => {
+  let b = at; while (b > 0 && s[b - 1] === '\\') b--;
+  let a = at + 1; while (a < s.length && s[a] === '\\') a++;
+  return (b > 0 && (s[b - 1] === '!' || s[b - 1] === '[')) || s[a] === '[';
+};
+const hasActiveBracket = s => [...s].some((c, i) => c === '[' && activeBracketAt(s, i));
+/* An odd run of backslashes right before a live `[`: what escMd now writes for
+   `![` and `[[`, and the only on-disk shape whose reading changed. */
+const oddRunBeforeActiveBracket = s => {
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] !== '\\') continue;
+    let j = i; while (s[j] === '\\') j++;
+    if (s[j] === '[' && (j - i) % 2 === 1 && activeBracketAt(s, j)) return true;
+    i = j - 1;
+  }
+  return false;
+};
+const touchedShape = s => /\r(?!\n)/.test(s) || /\\\|/.test(s) || hasActiveBracket(s);   // a lone CR, a backslash right before a pipe, or a live bracket
 const runOfTwoBeforePipe = s => /\\\\\|/.test(s);
 let corpus = [''];
 let all = [''];
@@ -220,9 +267,12 @@ for (const s of all) {
     assert.strictEqual(e, SHIPPED_ESC(s), `byte-identical to the shipped escMd when neither shape is present — ${JSON.stringify(s)}`);
     unchanged++;
   }
-  if (!runOfTwoBeforePipe(s)) {
+  /* Nothing the output holds can open an image, an embed or a link: every
+     live bracket has a backslash in front of it. */
+  assert.ok(!/!\[|\[\[/.test(e), `no live ![ or [[ is left in the output — ${JSON.stringify(s)}`);
+  if (!runOfTwoBeforePipe(s) && !oddRunBeforeActiveBracket(SHIPPED_ESC(s))) {
     const disk = SHIPPED_ESC(s);
-    assert.strictEqual(unescMd(disk), SHIPPED_UNESC(disk), `a cell the shipped escMd wrote loads exactly as before — ${JSON.stringify(s)}`);
+    assert.strictEqual(unescMd(disk), SHIPPED_UNESC(disk), `a cell the shipped escMd wrote loads exactly as before (bar an odd backslash run before a live bracket) — ${JSON.stringify(s)}`);
   }
   rowsChecked++;
 }

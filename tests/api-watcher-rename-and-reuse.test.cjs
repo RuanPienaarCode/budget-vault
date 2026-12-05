@@ -30,7 +30,7 @@ const { stubObsidian, makeVault, bookSeam } = require('./helpers/harness.cjs');
 stubObsidian();
 const { pinClock } = require('./helpers/figures.cjs');
 const { SEED, B, TODAY, PERIOD } = require('./figures/household.cjs');
-const { buildApi } = require('../src/api');
+const { buildApi, apiInternals } = require('../src/api');
 
 let checks = 0;
 const ok = (c, m) => { assert.ok(c, m); checks++; };
@@ -148,7 +148,7 @@ function reReader(h) {
       const held = new Promise(r => { release = r; });
       const realCached = h.vault.cachedRead;
       h.vault.cachedRead = async f => { await held; return realCached(f); };
-      const pending = h.api._reload();
+      const pending = apiInternals(h.api).reload();
       await settle(0);
       h.emit('modify', `${B}/Transactions/Cheque/2026-09.md`);   // lands while the folder is being read
       h.vault.cachedRead = realCached;
@@ -167,11 +167,11 @@ function reReader(h) {
       h.emit('modify', `${B}/Settings.md`);
       await settle(1000);
       eq(log.reads, [0], 'sanity: open, a change reads once');
-      h.api._setUnlocked(false);
+      apiInternals(h.api).setUnlocked(false);
       await settle(50);
       eq(log.got[1], { locked: true }, 'the lock closes: the subscriber is told and handed the lock');
       eq(log.reads[1], 0, 'reading nothing');
-      h.api._setUnlocked(true);
+      apiInternals(h.api).setUnlocked(true);
       await settle(50);
       eq(log.reads[2], R, 'the lock opens again: the folder is read again, not served from before the lock');
       ok(log.got[2] && log.got[2].locked === undefined, 'and the figure comes back');
@@ -185,7 +185,7 @@ function reReader(h) {
       h.emit('modify', `${B}/Settings.md`);
       await settle(1000);
       eq(heard, 1, 'sanity: reloaded');
-      h.api._syncLock();          // what main.js saveData() calls after every settings write
+      apiInternals(h.api).syncLock();          // what main.js saveData() calls after every settings write
       const reads = h.counts.reads;
       await h.api.currentPeriod();
       eq(h.counts.reads - reads, R, 'after a settings write the next read reads the folder');

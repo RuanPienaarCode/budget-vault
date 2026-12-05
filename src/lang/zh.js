@@ -364,7 +364,6 @@ module.exports = {
   'wiz.echo.ratesOff': '只有一种货币，不获取任何数据。',
 
   'wiz.done.connected': '已连接到你的预算文件夹。',
-  'wiz.done.created': '预算文件夹已创建 — 欢迎！',
   'wiz.failed': '设置失败：{error}',
 
   /* ============================== Budget page ============================= */
@@ -394,10 +393,7 @@ module.exports = {
   'bud.total.budgetedNote': '计划收入的 {pct}%',
   'bud.total.setAsidePlanned': '计划储蓄 {amount}',
   'bud.unnamed.note': { other: '本期文件中有 {count} 行没有分类（共 {amount}）。这些行仍保留在文件中，但在各自有分类之前，不会计入任何数字。' },
-  'bud.total.over': '超出预算',
-  'bud.total.overNote': '预算超过了收入',
   'bud.total.left': '待分配',
-  'bud.total.leftNote': '尚未分配的收入',
   'bud.total.spent': '支出合计',
   'bud.total.spentNote': '已用支出预算的 {pct}%',
   'bud.total.spentNoteAssumed': '已用支出预算的 {pct}% · 含已支出的 {amount}',
@@ -1152,7 +1148,6 @@ module.exports = {
   'dash.stat.allocated': '收入的 {pct}%',
   'dash.stat.allocatedOf': '计划收入（{amount}）的 {pct}%',
   'dash.stat.setAside': '储蓄 {amount}',
-  'dash.stat.setAsideMoved': '{amount} 中已储蓄 {moved}',
   'dash.stat.ofWhichSetAside': '{amount} 中已储蓄 {moved}',
   'dash.stat.setAsideUnseen': '储蓄 {amount} — 储蓄账户的对账单止于 {date}，所以还看不到存入的金额',
   'dash.scheduledAhead': '截至今天 · 本期稍后还有 {amount}',
@@ -1206,8 +1201,6 @@ module.exports = {
   'dash.stale.all': { other: '基于 {count} 个近期无人确认的余额' },
   'dash.stale.some': '{total} 个余额中，有 {stale} 个近期无人确认',
   'dash.stale.line': '{line} — {age}。',
-  'dash.stale.driftUp': ' 此后的交易合计多出 {amount}。',
-  'dash.stale.driftDown': ' 此后的交易合计少了 {amount}。',
   'dash.stale.driftUpIncluded': ' 此后的交易增加了 {amount}，已计入这些数字。',
   'dash.stale.driftDownIncluded': ' 此后的交易减少了 {amount}，已计入这些数字。',
   'dash.stale.btn': '查看余额',
@@ -1254,14 +1247,7 @@ module.exports = {
   'dash.health.leftOut': {
     other: '{periods} 未计入：对账单在该周期结束前就停止了',
   },
-  'dash.health.monthsUnit': '个月',
   'dash.health.months': '的必要支出已覆盖',
-  'dash.health.meterTip': {
-    other: '{count} 个月所需的 {goal} 中已预留 {earmarked}',
-  },
-  'dash.health.monthsMeta': {
-    other: '目标 {count} 个月 · 已预留 {amount}',
-  },
   'dash.health.setup': '在“账户”页面将某个储蓄账户标记为应急资金即可开始跟踪',
   'dash.health.needHistory': '需要收入历史',
   'dash.health.noEssential': '没有记录必需支出，无法据此衡量',
@@ -1332,10 +1318,7 @@ module.exports = {
   'score.now.saving': '近几期平均：收入的{pct}用于储蓄 · 每月{amount} — 仅计入定期转入基金的款项；标记为排除的一次性进账不计入',
   'score.now.savingDown': '近几期平均：每月从储蓄中取出{amount}，而非存入',
   'score.now.debt': '近几期平均：收入的{pct}用于支付利息',
-  'score.now.fixed': '固定支出占收入 {pct}',
-  'score.now.living': '生活成本 {pct}',
   'score.now.budget': '预算已用 {pct}',
-  'score.now.wealth': '现在：净资产 {amount} · 相当于 {times} 年收入',
   'score.how.reserves': '在没有收入时仍能支撑家庭的存款，以必要支出的月数计算。',
   'score.how.reserves.essentialDef': '「必要」不包括奢侈消费、捐赠、储蓄、投资、收入和转账，也不包括「设置 → 非必要分组」中添加的任何内容。',
   'score.how.saving': '每月进入储蓄和投资的钱，占收入的比例。',
@@ -1399,7 +1382,6 @@ module.exports = {
   'score.flow.subA.overAllocated': '超出支出预算 {amount} · {beyond} 超出收入纳入预算',
   'score.flow.sub.setAsideToMove': '{amount} 尚待转入储蓄',
   'score.now.fixedHousehold': '固定支出占家庭收入 {pct}',
-  'score.now.livingHousehold': '生活成本占家庭收入 {pct}',
   'score.now.householdIncome': '家庭收入月均 {amount}，包括预算之外的钱',
   'dash.health.why.fixTrimHousehold': '每月日常生活少花 {amount}，就能低于家庭收入的 {pct}%。',
   'score.ring.aria': '评分 {score} / 100。{parts}。',
@@ -1895,7 +1877,6 @@ module.exports = {
   'score.flow.chip.incomeAbovePlan': '高于计划的收入',
   'score.flow.sub.savingMoved': '没有任何支出属于储蓄或投资类别 · 从自己的账户转入资金 {amount}',
   'acct.hero.otherAsImplied': ' 这是计入上次输入余额之后交易的数字；按输入的余额则为 {list}。',
-  'acct.hero.otherAsStated': ' 这是按输入的余额；计入之后的交易则为 {list}。',
   'acct.new.namePlaceholder': '例如 Easy Equities TFSA',
   'acct.new.institutionPlaceholder': '例如 Easy Equities',
 
