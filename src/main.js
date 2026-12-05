@@ -42,7 +42,16 @@ class BudgetPlugin extends Plugin {
     /* The privacy splash's session flag, shared by every Budget view and the
        headless API: false until "Enter budget" is tapped in this session.
        setBudgetUnlocked() below is how the gate moves it; api.js's header
-       has the whole contract. */
+       has the whole contract.
+
+       shortcut: the flag and setBudgetUnlocked() are plain members of the
+       plugin instance, so another plugin CAN open the lock. That is the
+       limit, not an oversight: any plugin can already read Transactions/*.md
+       straight off the vault, so no flag here could keep figures from one.
+       The lock guards the screen — someone glancing at an open Obsidian, and
+       sibling cards that honour the API's { locked: true } — and the API's
+       own internals stay off its public object (apiInternals, 2026-12 audit)
+       so a well-behaved caller cannot unlock it by accident. */
     this.budgetUnlocked = false;
     /* Headless read API for a sibling plugin — app.plugins.plugins['budget-app'].api.
        Built here, before any view can exist, so the gate's hook always has an
