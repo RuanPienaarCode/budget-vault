@@ -237,6 +237,7 @@ let settingsWriteDone = false;
     getFileByPath: () => file,
     read: async () => before,
     modify: async (_f, text) => { written = text; },
+    process: async (_f, fn) => { written = fn(before); },
   } };
   (async () => {
     await p.updateBudgetSettingsMd('owners', yamlStr('Alex, Sam'));

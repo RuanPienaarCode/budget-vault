@@ -114,6 +114,9 @@ function makeVault(files) {
     async cachedRead(f) { return store.get(f.path); },
     async read(f) { return store.get(f.path); },
     async modify(f, content) { store.set(f.path, content); },
+    /* Obsidian's atomic read-modify-write. Routed through this.modify so a test
+       that wraps modify() to watch or fail writes still sees every one. */
+    async process(f, fn) { const next = fn(store.get(f.path)); await this.modify(f, next); return next; },
     async create(p, content) { store.set(p, content); rebuild(); return nodes.get(p); },
     async createFolder(p) { store.set(p + '/.folder', ''); rebuild(); },
     async modifyBinary(f, data) { store.set(f.path, data); },
