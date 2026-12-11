@@ -99,17 +99,17 @@ async function budgetTiles(files) {
      R 1 000 and R 1 000 — and the true remainder is still 30c. */
   {
     const t = await budgetTiles(vault({ income: 1000.10, food: 1000.40, spent: 10 }));
-    ok(/Over-budgeted R 0,30 /.test(t), `C: the over-budgeted tile states R 0,30, not R 0 — got: ${t}`);
+    ok(/R 0,30 over planned income/.test(t), `C: the over-planned-income line states R 0,30, not R 0 — got: ${t}`);
     const left = await budgetTiles(vault({ income: 1000.40, food: 1000.10, spent: 10 }));
-    ok(/Left to budget R 0,30 /.test(left), `C: and the mirror, left to budget — got: ${left}`);
+    ok(/R 0,30 left to budget/.test(left), `C: and the mirror, left to budget — got: ${left}`);
     /* And where the two tiles print different whole figures, the tile is
        their difference: R 1 000 planned against R 1 001 budgeted is R 1 over,
        not the R 0,30 a reader cannot find on the strip. */
     const apart = await budgetTiles(vault({ income: 1000.20, food: 1000.50, spent: 10 }));
-    ok(/Planned income R 1 000 .*Total budgeted R 1 001 .*Over-budgeted R 1 /.test(apart),
+    ok(/Planned income R 1 000 .*Total budgeted R 1 001 .*R 1 over planned income/.test(apart),
       `D2-01: the tile is the printed income less the printed plan — got: ${apart}`);
     const clean = await budgetTiles(vault({ income: 2000, food: 1500, spent: 10 }));
-    ok(/Left to budget R 500 /.test(clean), `control: a whole-unit remainder has no cents — got: ${clean}`);
+    ok(/R 500 left to budget/.test(clean), `control: a whole-unit remainder has no cents — got: ${clean}`);
   }
 
   console.log(`PASS whole-rand-remainder — the hero's remainder is the difference of its printed parts, and a real remainder that rounds to R0 is printed to the cent on the hero and the Budget page (${checks} checks)`);

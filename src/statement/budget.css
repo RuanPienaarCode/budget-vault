@@ -42,9 +42,10 @@
   min-width: 0;
   padding: 0 20px;
 }
-/* The wide column is the statement figure's; the last tile (Total spent) has
-   the longest notes, so it takes a little more than the plain ones. The figure
-   is nowrap, so min-content keeps a large number from being clipped. */
+/* The wide column is the statement figure's (Remaining, the FIRST tile since
+   2026-11-28); the last tile (Total spent) has the longest notes, so it takes
+   a little more than the plain ones. The figure is nowrap, so min-content
+   keeps a large number from being clipped. */
 .budget-app-root .bud-total-left { flex: 1.9 1 0; min-width: min-content; }
 .budget-app-root .bud-total:last-child { flex-grow: 1.2; }
 .budget-app-root .bud-total + .bud-total { border-left: 1px solid var(--border-color); }
@@ -65,7 +66,7 @@
 }
 .budget-app-root .bud-total-v.is-income { color: var(--color-primary); }
 
-/* "Left to budget": display size on top, figure size underneath. */
+/* "Remaining" (the statement figure): display size on top, figure size underneath. */
 .budget-app-root #budTotalsTop .bud-total-v.is-left {
   font-size: var(--st-display);
   line-height: .95;
@@ -124,7 +125,10 @@
 }
 
 /* One fact per line: each fragment of the note is its own block, and the
-   spent tile's two-fact sentence is split by a line break in the markup. */
+   spent tile's two-fact sentence is split by a line break in the markup.
+   The Remaining tile's first line is a SUM — "R 40 238 received − R 6 401
+   spent" — whose terms are inline spans inside one block (.bud-note-sum), so
+   it is one line and not one line per term. */
 .budget-app-root .bud-total-n {
   margin-top: 10px;
   font-size: var(--st-small);
@@ -132,6 +136,10 @@
   color: var(--text-light);
 }
 .budget-app-root .bud-total-n > span { display: block; }
+/* The minus between the Remaining sum's terms: a mark, not a figure, so it
+   keeps the note's colour and takes a hair of air on each side (the text
+   itself carries the spaces, which is what a screen reader and a copy get). */
+.budget-app-root .bud-note-sum .bud-op { white-space: pre; }
 /* The ' · ' between fragments stays in the text, out of sight. */
 .budget-app-root .bud-total-n > .bud-sep { display: none; }
 

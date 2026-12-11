@@ -1230,18 +1230,18 @@ function runChecks(G, pages) {
   /* The totals strip, drawn twice (top and bottom) from one set of operands. */
   for (const strip of ['budTotalsTop', 'budTotalsBottom']) {
     /* Kept for any tile that has not earned a name yet; every check below
-       addresses a data-fig instead, because the unallocated tile is omitted on
-       a running period with no income row and every index after it moved. */
+       addresses a data-fig instead (the strip is four tiles in a fixed order
+       since 2026-11-28, but a name survives the next reordering). */
     const at = (i, cls) => new RegExp(`^${strip}/div\\.bud-total\\[${i}\\]/div\\.${cls}`);
     dom({ page: BP, name: `${strip}: total income (budgeted)`, formula: 'budgetTotals(p).income', re: new RegExp(`^${strip}/@bud-income$`), globalValue: B.income, globalSource: 'budgetTotals.income' });
     dom({ page: BP, name: `${strip}: income received so far`, formula: 'periodSummary.income', re: new RegExp(`^${strip}/@bud-income-note$`), globalValue: S.income, globalSource: 'periodSummary.income' });
     dom({ page: BP, name: `${strip}: total budgeted (whole plan)`, formula: 'budgetTotals.spend + setAside', re: new RegExp(`^${strip}/@bud-budgeted$`), globalValue: F.planTotal, globalSource: 'whole plan' });
     dom({ page: BP, name: `${strip}: % of budgeted income`, formula: 'whole plan / budget income', kind: 'percent', re: new RegExp(`^${strip}/@bud-budgeted-note$`), globalValue: F.allocated == null ? null : F.allocated * 100, globalSource: 'allocated share' });
-    /* The tile prints a MAGNITUDE and its label carries the direction
-       ("Left to budget" / "Over-budgeted"), so it is compared to |unallocated|
-       off the registered seam. Named, too: this tile is omitted entirely on a
-       running period with no income row, which silently shifted every index
-       after it. */
+    /* The figure prints a MAGNITUDE and its words carry the direction
+       ("R X left to budget" / "R X over planned income"), so it is compared to
+       |unallocated| off the registered seam. It is a note line on the Total
+       budgeted card since 2026-11-28 (it was the third tile), still at the
+       same data-fig, and omitted on a running period with no income row. */
     /* The difference of the Income and Budgeted tiles AS PRINTED since the
        2026-10-20 audit (D2-01, figures.js printedRemainder): to the cent only
        when that difference is 0 and the true one is not. */
@@ -1249,9 +1249,52 @@ function runChecks(G, pages) {
       const { printedRemainder } = require('../src/figures');
       const p = F.plan;
       const rem = p && p.unallocated != null ? printedRemainder(p.unallocatedBase, p.total) : null;
-      dom({ page: BP, name: `${strip}: unallocated (left to budget / over-budgeted)`, formula: '|printed income − printed whole plan| (printedRemainder)',
+      dom({ page: BP, name: `${strip}: unallocated (left to budget / over income)`, formula: '|printed income − printed whole plan| (printedRemainder)',
         re: new RegExp(`^${strip}/@bud-unallocated$`),
         globalValue: rem ? Math.abs(rem.value) : null, globalSource: '|printedRemainder(plan.unallocatedBase, plan.total)|' });
+    }
+    /* The two figures that replaced the old third tile (2026-11-28 owner
+       decisions), and the amendment that moved the statement figure first and
+       took savings off it. Each is the printed difference of figures the strip
+       prints (figures.js stripRemainders / printedDifference), compared as a
+       MAGNITUDE — the words carry the direction, as for bud-unallocated above.
+
+       Three readings of the Remaining tile: the page; the registered seams
+       (periodSummary().income, budgetUsed().spent, movedToFunds()); and the
+       oracle's own loop (G.oracle, no ledger.js), which supplies the income and
+       the spend less its set-aside, with only the assume-spent provision and the
+       moved-to-funds figure — rules this script does not restate — taken from
+       the seams. The oracle reading is a check of its own so a disagreement
+       between the ledger and the oracle surfaces HERE, on the figure a
+       household reads, and not only in the global block. */
+    {
+      const { printedRemainder, printedDifference } = require('../src/figures');
+      const savedTerm = G.moved > 0 ? G.moved : 0;
+      const budgetRem = printedRemainder(F.planTotal, U.spent);
+      const incomeRem = printedDifference(S.income, [U.spent, savedTerm]);
+      const oracleSpent = or.budget.spend - or.budget.setAside + (U.assumed || 0);
+      const incomeRemOracle = printedDifference(or.budget.income, [oracleSpent, savedTerm]);
+      dom({ page: BP, name: `${strip}: budget remaining (total budgeted − total spent)`, formula: '|printedRemainder(whole plan, budgetUsed.spent)|',
+        re: new RegExp(`^${strip}/@bud-budget-remaining$`), globalValue: Math.abs(budgetRem.value), globalSource: '|printedRemainder(budgetTotals.spend + setAside, budgetUsed.spent)|' });
+      dom({ page: BP, name: `${strip}: remaining (income received − spent − saved)`, formula: '|printedDifference(periodSummary.income, [budgetUsed.spent, movedToFunds])|',
+        re: new RegExp(`^${strip}/@bud-remaining$`), globalValue: Math.abs(incomeRem.value), globalSource: '|printedDifference(periodSummary.income, [budgetUsed.spent, movedToFunds])|' });
+      dom({ page: BP, name: `${strip}: remaining, against the oracle's own income and spend`, formula: '|printedDifference(oracle income, [oracle spend − set-aside + assumed, movedToFunds])|',
+        re: new RegExp(`^${strip}/@bud-remaining$`), globalValue: Math.abs(incomeRemOracle.value), globalSource: '|printedDifference(oracle.income, [oracle.spend − oracle.setAside + budgetUsed.assumed, movedToFunds])|' });
+      /* The three terms of the sum on the tile's first note line. */
+      dom({ page: BP, name: `${strip}: remaining sum - income received`, formula: 'periodSummary.income',
+        re: new RegExp(`^${strip}/@bud-remaining-received$`), globalValue: S.income, globalSource: 'periodSummary.income' });
+      dom({ page: BP, name: `${strip}: remaining sum - spent`, formula: 'budgetUsed(p).spent',
+        re: new RegExp(`^${strip}/@bud-remaining-spent$`), globalValue: U.spent, globalSource: 'budgetUsed.spent' });
+      /* Drawn when the saved term prints as a whole rand or more (budgets.js,
+         stripRemainders' movedWhole): half a unit and up. */
+      dom({ page: BP, name: `${strip}: remaining sum - saved`, formula: 'movedToFunds(p)',
+        re: new RegExp(`^${strip}/@bud-remaining-saved$`), globalValue: savedTerm, globalSource: 'movedToFunds(p), a net withdrawal read as nothing', renderedFrom: 0.5 });
+      /* Line two repeats the Total budgeted card's remainder; omitted at or
+         under zero. Gated on the positive part so an over-budget household,
+         which correctly prints nothing, reads as absent by design. */
+      dom({ page: BP, name: `${strip}: remaining - still budgeted`, formula: '|printedRemainder(whole plan, budgetUsed.spent)|, when positive',
+        re: new RegExp(`^${strip}/@bud-remaining-budgeted$`), globalValue: Math.abs(budgetRem.value),
+        globalSource: 'the same remainder as the Total budgeted card', renderedFrom: 0.005, renderedWhen: budgetRem.value > 0 ? budgetRem.value : 0 });
     }
     dom({ page: BP, name: `${strip}: total spent`, formula: 'budgetUsed(p).spent', re: new RegExp(`^${strip}/@bud-spent$`), globalValue: U.spent, globalSource: 'budgetUsed.spent' });
     dom({ page: BP, name: `${strip}: % of budget used`, formula: 'budgetUsed(p).used', kind: 'percent', re: new RegExp(`^${strip}/@bud-note-spent$`), globalValue: U.used == null ? null : U.used * 100, globalSource: 'budgetUsed.used' });

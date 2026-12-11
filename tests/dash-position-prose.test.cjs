@@ -132,9 +132,9 @@ const tileOf = (nodes, fig) => {
     };
     const s = await strip([['Salary', 'income', 24000.40], ['Groceries', 'expense', 8000.30], ['Phone', 'expense', 7999.30]]);
     eq([s.income, s.budgeted], ['R 24 000', 'R 16 000'], 'premise: the two tiles it is the difference of');
-    eq(s.left, 'R 8 000', `Left to budget is 24 000 − 16 000 as printed, not the rounded 8 000,80: ${s.all}`);
+    eq(s.left, 'R 8 000 left to budget', `Left to budget (a line on the Total budgeted card since 2026-11-28) is 24 000 − 16 000 as printed, not the rounded 8 000,80: ${s.all}`);
     const c = await strip([['Salary', 'income', 1000.30], ['Groceries', 'expense', 1000.10]]);
-    eq(c.left, 'R 0,20', 'a real remainder that rounds to nothing keeps its cents');
+    eq(c.left, 'R 0,20 left to budget', 'a real remainder that rounds to nothing keeps its cents');
   });
 
   /* ---- 4. D2-11 / MT-08 ------------------------------------------------ */

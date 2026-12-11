@@ -286,16 +286,26 @@ money	R 9 000,00	9000	budTable/tbody/tr[5]/td.num[2]/div.bud-amt-wrap/div.bud-re
 money	R 0,00	0	budTable/tbody/tr[5]/td.num[3]
 money	R 200,00	200	budTable/tbody/tr[6]/td.num[2]/div.bud-amt-wrap/div.bud-remaining
 money	R 0,00	0	budTable/tbody/tr[6]/td.num[3]
+money	R 28 500	28500	budTotalsTop/@bud-remaining
+money	R 30 000	30000	budTotalsTop/@bud-remaining-received
+money	R 1 500	1500	budTotalsTop/@bud-remaining-spent
+money	R 13 100	13100	budTotalsTop/@bud-remaining-budgeted
 money	R 30 000	30000	budTotalsTop/@bud-income
 money	R 30 000	30000	budTotalsTop/@bud-income-note
 money	R 14 600	14600	budTotalsTop/@bud-budgeted
+money	R 13 100	13100	budTotalsTop/@bud-budget-remaining
 percent	49%	-	budTotalsTop/@bud-budgeted-note
 money	R 15 400	15400	budTotalsTop/@bud-unallocated
 money	R 1 500	1500	budTotalsTop/@bud-spent
 percent	10%	-	budTotalsTop/@bud-note-spent
+money	R 28 500	28500	budTotalsBottom/@bud-remaining
+money	R 30 000	30000	budTotalsBottom/@bud-remaining-received
+money	R 1 500	1500	budTotalsBottom/@bud-remaining-spent
+money	R 13 100	13100	budTotalsBottom/@bud-remaining-budgeted
 money	R 30 000	30000	budTotalsBottom/@bud-income
 money	R 30 000	30000	budTotalsBottom/@bud-income-note
 money	R 14 600	14600	budTotalsBottom/@bud-budgeted
+money	R 13 100	13100	budTotalsBottom/@bud-budget-remaining
 percent	49%	-	budTotalsBottom/@bud-budgeted-note
 money	R 15 400	15400	budTotalsBottom/@bud-unallocated
 money	R 1 500	1500	budTotalsBottom/@bud-spent

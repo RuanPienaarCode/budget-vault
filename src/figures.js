@@ -107,6 +107,82 @@ function printedRemainder(budget, spent) {
   return { value: decimals ? Math.round(exact * 100) / 100 : 0, decimals };
 }
 
+/* printedRemainder for any number of subtracted terms: `from` less each of
+   `takeAway`, taken from the figures AS PRINTED, so a reader who writes the
+   sum out ("R 40 238 − R 6 401 − R 500") lands on the figure beside it.
+
+   With one term it IS printedRemainder (tests/strip-remainders pins that).
+   With two or more it cannot lean on that function's monotonicity argument:
+   one rounded term at a time stays on the right side of the true figure, but
+   three can pile their roundings up — 1,4 less 0,5 less 0,5 is a true 0,4 and
+   prints as 1 − 1 − 1 = −1, an "over" for a household that is not. So when the
+   printed difference lands on the wrong side of the true remainder (or on
+   zero while the true one is not) the TRUE remainder is printed, to the cent,
+   the same escape printedRemainder takes when its parts are equal and the
+   figures are not. The sign is never the one thing a rounding may change. */
+function printedDifference(from, takeAway) {
+  const terms = takeAway.map(Number).map(v => (Number.isFinite(v) ? v : 0));
+  const diff = terms.reduce((d, v) => d - printedWhole(v), printedWhole(from));
+  const exact = terms.reduce((d, v) => d - v, from);
+  const exactCents = Math.round(exact * 100);
+  if (diff !== 0) {
+    return Math.sign(diff) === Math.sign(exactCents)
+      ? { value: diff, decimals: 0 }
+      : { value: exactCents / 100, decimals: 2 };
+  }
+  /* Printed zero. With one term the true figure is under a unit and
+     remainderDecimals decides; with more, three roundings can hide up to a
+     unit and a half, so any true remainder that is not nothing is printed. */
+  const decimals = remainderDecimals(exact) || (terms.length > 1 && exactCents !== 0 ? 2 : 0);
+  return { value: decimals ? exactCents / 100 : 0, decimals };
+}
+
+/* The Budget strip's two "what is left" figures (2026-11-28 owner decisions,
+   which replaced the strip's third tile — the "Left to budget / Over-budgeted"
+   statement figure — with these two, then moved the statement figure to the
+   front and took savings off it).
+
+     ofBudget  Total budgeted less Total spent
+                 -> the Total budgeted card's first note line
+     ofIncome  income RECEIVED less Total spent less what moved into funds
+                 -> the first tile, "Remaining"
+
+   Both are printed differences of figures the strip prints as whole units, for
+   the reason printedRemainder gives: R 41 250 and R 6 401 must read
+   "R 34 849 remaining", not whatever the unrounded difference rounds to. The
+   operands are the PRINTED ones — `planTotal` is the Total budgeted tile's own
+   figure, `received` the figure the Planned income tile's note prints
+   (periodSummary().income, NOT the planned income: the tile's whole claim is
+   what has actually arrived), `spent` the Total spent tile's, and `moved` the
+   "R X of R Y saved so far" sentence's first figure (movedToFunds) — so a
+   reader subtracting the numbers off the strip lands on the third.
+
+   Why savings come off: Remaining answers "what is actually left to use", and
+   a rand moved into a fund is neither spent (budgetUsed leaves set-aside out
+   of `spent`, ADR-0005) nor available. Without this term, R 500 moved to a
+   savings account left Remaining R 500 too high. Only money moving IN counts:
+   movedToFunds is net of withdrawals, and a net withdrawal is not income
+   received, so a negative `moved` is read as nothing rather than raising the
+   figure past what arrived.
+
+   `over` is the sign, carried apart from the magnitude because both surfaces
+   print a MAGNITUDE and let the words carry the direction ("R 268 over", never
+   "R -268"). `movedWhole` is the saved term as printed, so the caller shows
+   its fragment exactly when it is worth a line (a whole rand or more) and
+   never prints "R 0 saved" in a sum. Pure, so the guard test and the
+   reconcile script read the same arithmetic the page does.
+   Returns { ofBudget, ofIncome, movedWhole }, the first two { value,
+   decimals, over }. */
+function stripRemainders({ planTotal, received, spent, moved }) {
+  const saved = Number(moved) > 0 ? Number(moved) : 0;
+  const shape = r => ({ value: r.value, decimals: r.decimals, over: r.value < 0 });
+  return {
+    ofBudget: shape(printedRemainder(planTotal, spent)),
+    ofIncome: shape(printedDifference(received, [spent, saved])),
+    movedWhole: printedWhole(saved),
+  };
+}
+
 /* The whole-unit parts of a whole-unit figure, allocated so they add up to it
    AS PRINTED (2026-10-20 audit, D2-01). The Dashboard's Where-you-stand tiles
    print a total in whole rands with its parts on the line beneath ("R 1 000
@@ -537,6 +613,8 @@ module.exports.liveBalance = liveBalance;
 module.exports.amountUnreadable = amountUnreadable;
 module.exports.remainderDecimals = remainderDecimals;
 module.exports.printedRemainder = printedRemainder;
+module.exports.printedDifference = printedDifference;
+module.exports.stripRemainders = stripRemainders;
 module.exports.printedParts = printedParts;
 module.exports.usedToneClass = usedToneClass;
 module.exports.assumedNoteAmount = assumedNoteAmount;

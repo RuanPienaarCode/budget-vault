@@ -286,9 +286,10 @@
   /* ----------------------------------------------------------------
      8. BUDGET: THE TOTALS BAND, COMPACTED
      Four tiles one per line put the first category 1005px down the page. Two
-     columns for the two plain tiles above, "Left to budget" (the page's
-     statement) and the spent tile each across the full width: about 350px
-     shorter, every figure still at figure-small or above, DOM order untouched.
+     columns for the two plain tiles (Planned income, Total budgeted), with
+     "Remaining" (the page's statement, FIRST since 2026-11-28) and the spent
+     tile each across the full width: about 350px shorter, every figure still at
+     figure-small or above, DOM order untouched.
      ---------------------------------------------------------------- */
   .budget-app-root .bud-totals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -302,7 +303,11 @@
   }
   .budget-app-root .bud-total-left,
   .budget-app-root .bud-total:last-child { grid-column: 1 / -1; }
-  .budget-app-root .bud-total:nth-child(2) { border-left: 1px solid var(--border-color); }
+  /* The right-hand plain tile is the THIRD child now that the statement tile
+     leads (it was the second when the statement tile sat third). Its own rule
+     rather than the base layer's odd/even one, which would leave the two plain
+     tiles with no rule between them. */
+  .budget-app-root .bud-total:nth-child(3) { border-left: 1px solid var(--border-color); }
 
   /* The four header buttons wrapped to two rows of 44px. One sideways rail
      instead, to the card's edges (14px = .card-h's side padding).

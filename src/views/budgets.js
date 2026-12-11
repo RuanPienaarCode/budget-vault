@@ -20,7 +20,7 @@ const { askBudgetReslice, askSubcategories, confirmModal } = require('../modal')
 const { inferIntervalFromKeys, resliceBudget } = require('../reslice');
 const { ISO_DATE, isoDayNumber } = require('../dates');
 const { sharePercentLabel } = require('../share-percents');
-const { amountUnreadable, printedRemainder, usedToneClass, assumedNoteAmount } = require('../figures');
+const { amountUnreadable, printedRemainder, stripRemainders, usedToneClass, assumedNoteAmount } = require('../figures');
 /* Namespace import — this file binds `t` as a local (`const t = $('#budTable')`),
    so a bare `t` from i18n would be shadowed inside renderBudgets(). */
 const i18n = require('../i18n');
@@ -536,6 +536,10 @@ module.exports = function registerBudgets(ctx) {
        share and what is left — the same assembly the Dashboard hero reads. */
     const plan = planFigures(S.period, { rows: draft });
     const income = plan.income, budgeted = plan.total;
+    /* Moved-to-funds is read ONCE, and both the Remaining tile's sum and the
+       "R X of R Y saved so far" sentence below take it from this one reading —
+       two calls would be two expressions of a figure the page prints twice. */
+    const moved = movedToFunds(S.period);
     /* Assume-spent rows have no transactions to find, so periodSummary knows
        nothing about them — and "Total spent" read R1 900 low all month while
        the row itself claimed R1 900 still to go. Added here, off the LIVE draft
@@ -664,7 +668,7 @@ module.exports = function registerBudgets(ctx) {
        inside this fragment. */
     if ((plan.setAside || 0) > 0) {
       addPart('bud-note-setaside', sep() + i18n.t('dash.stat.ofWhichSetAside', {
-        amount: money(plan.setAside, 0), moved: money(movedToFunds(S.period), 0),
+        amount: money(plan.setAside, 0), moved: money(moved, 0),
       }));
     }
     const fromFunds = sum.fundedFromSavings || { spend: 0, count: 0 };
@@ -688,41 +692,106 @@ module.exports = function registerBudgets(ctx) {
        in-progress period's actual income is a part-period figure — so the tile
        is simply omitted. Once the period is FINISHED, actual income is a whole,
        settled figure and stands in, exactly as renderHero's incomeBase does. */
-    /* `plan.unallocated` is null exactly when this tile has nothing honest
-       to say: a running period whose plan names no income row. */
-    let unallocatedTile = null;
+    /* `plan.unallocated` is null exactly when there is nothing honest to say:
+       a running period whose plan names no income row.
+
+       2026-11-28 owner decision: this was the strip's third tile and its
+       statement figure ("Left to budget" / "Over-budgeted"). It is now a line
+       on the Total budgeted card, under the words that carry its direction, and
+       the statement figure went to the new fourth tile (Remaining, below). The
+       figure itself is unchanged: income less the plan, `data-fig` and all, so
+       the reconciliation keeps checking the same number at the same address.
+
+       The difference of the two figures this strip prints beside it, as
+       printed (2026-10-20 audit, D2-01): the income tile (or, with no income
+       row on a finished period, its "received so far" note) less the Budgeted
+       tile — planFigures' `unallocatedBase` is whichever of the two the
+       remainder was taken from. Rounding the true remainder on its own printed
+       "R 8 001" between "R 24 000" and "R 16 000" for a plan of 24 000,40
+       against 15 999,60 (made up): the Dashboard hero's own defect (L2a-N07),
+       on this page's figure. printedRemainder keeps that fix's cents rule with
+       it — a real over/left that rounds to R0 prints to the cent, because
+       "R 0 over planned income" says the plan is over and states no amount —
+       and never flips the sign of the true remainder, so the words still
+       follow the direction. A MAGNITUDE is printed and the words carry the
+       direction, so a reconciliation compares it to |unallocated|: reading it
+       as a signed figure is how the check on this figure once disagreed with
+       the page by exactly twice itself.
+
+       "planned income" only when the plan has an income row, the rule the
+       share line below follows: on a finished period with no income row the
+       base is the income that arrived, and calling it planned would be wrong. */
+    let unallocatedPart = null;
     if (plan.unallocated !== null) {
-      const unallocated = plan.unallocated;
-      /* The difference of the two figures this strip prints beside it, as
-         printed (2026-10-20 audit, D2-01): the income tile (or, with no income
-         row on a finished period, its "received so far" note) less the
-         Budgeted tile — planFigures' `unallocatedBase` is whichever of the two
-         the remainder was taken from. Rounding the true remainder on its own
-         printed "R 8 001" between "R 24 000" and "R 16 000" for a plan of
-         24 000,40 against 15 999,60 (made up): the Dashboard hero's own defect
-         (L2a-N07), on this page's statement figure. printedRemainder keeps
-         that fix's cents rule with it — a real over/left that rounds to R0
-         prints to the cent, because "Over-budgeted R 0" says the plan is over
-         and states no amount — and never flips the sign of the true
-         remainder, so the label still reads `unallocated`. */
       const rem = printedRemainder(plan.unallocatedBase, plan.total);
-      unallocatedTile = {
-        label: i18n.t(unallocated < 0 ? 'bud.total.over' : 'bud.total.left'),
-        value: money(Math.abs(rem.value), rem.decimals),
-        /* One name for both branches. The tile prints a MAGNITUDE and the
-           label carries the direction, so a reconciliation must compare it to
-           |unallocated| — reading it as a signed figure is how the check on
-           this tile came to disagree with the page by exactly twice itself. */
+      const over = plan.unallocated < 0;
+      const amount = money(Math.abs(rem.value), rem.decimals);
+      unallocatedPart = {
         fig: 'bud-unallocated',
-        over: unallocated < 0,
-        /* The page's statement figure (Statement type, Oct 2026). `pos` is the
-           one state that earns the gradient; zero and over keep their plain and
-           red inks. */
-        left: true, pos: unallocated > 0,
-        note: unallocated < 0 ? i18n.t('bud.total.overNote')
-          : (plan.incomeBase > 0 ? i18n.t('bud.total.leftNote') : ''),
+        text: over
+          ? i18n.t(plan.hasIncomeRow ? 'bud.total.overPlannedIncome' : 'bud.total.overIncome', { amount })
+          : i18n.t('bud.total.leftToBudget', { amount }),
+        ...(over ? { cls: 'text-danger' } : {}),
       };
     }
+    /* The two "what is left" figures, off one pure function (figures.js
+       stripRemainders) so the guard test and the reconcile script read the
+       arithmetic the page does. Each subtracts figures as this strip prints
+       them, so a reader with the strip in front of them can check it.
+
+       Total budgeted less Total spent pairs two bases, in ADR-0005's terms:
+       `spent` leaves the set-aside paid out of its numerator and `plan.total`
+       still carries the set-aside envelopes. It is the owner's definition
+       (2026-11-28), kept as asked. The Dashboard hero's "remaining" is the
+       spending budget less spent, so on a plan with set-aside the two differ
+       by exactly the set-aside planned — the amount the card's "planned for
+       savings" line names a few lines down.
+
+       `moved` is read once, at the top of this function. */
+    const left = stripRemainders({ planTotal: plan.total, received: sum.income, spent, moved });
+    /* ONE computation, read twice: the Total budgeted card's "remaining" line
+       and the Remaining tile's "still budgeted" line are the same string, so
+       they cannot come to print two figures for one quantity. */
+    const budgetLeftText = money(Math.abs(left.ofBudget.value), left.ofBudget.decimals);
+    /* The sum, term by term (2026-11-28, owner): "R 40 238 received − R 6 401
+       spent", and " − R 500 saved" only once the savings are a whole rand or
+       more (stripRemainders' movedWhole, the printed term). Each term is its
+       own named fragment — the reconciliation addresses "the received term",
+       not "the first money figure in the note" — and the minus signs sit
+       between them as marks of their own, outside any figure: a "−" inside a
+       fragment is the sign the reconciliation's number parser would read. */
+    const remainingSum = [
+      { fig: 'bud-remaining-received', text: i18n.t('bud.total.remainingReceived', { amount: money(sum.income, 0) }) },
+      { op: true },
+      { fig: 'bud-remaining-spent', text: i18n.t('bud.total.remainingSpent', { amount: money(spent, 0) }) },
+      ...(left.movedWhole >= 1 ? [
+        { op: true },
+        { fig: 'bud-remaining-saved', text: i18n.t('bud.total.remainingSaved', { amount: money(moved, 0) }) },
+      ] : []),
+    ];
+    const remainingParts = [{ sum: remainingSum, text: remainingSum.map(x => (x.op ? ' \u2212 ' : x.text)).join('') }];
+    /* How much of it is still spoken for: the plan's own remainder (above),
+       named so a reader sees both the money left and the part of it the plan
+       has already given a job. Omitted at or under zero — over budget, nothing
+       is still budgeted and the card beside it says so in red. */
+    if (left.ofBudget.value > 0) {
+      remainingParts.push({ fig: 'bud-remaining-budgeted',
+        text: NOTE_SEP + i18n.t('bud.total.stillBudgeted', { amount: budgetLeftText }) });
+    }
+    /* FIRST on the strip and the page's statement figure (Statement type, Oct
+       2026; moved here from the removed "Left to budget" tile, 2026-11-28).
+       Income received less spent less saved: "what is actually left to use".
+       A MAGNITUDE with the label carrying direction. `pos` is the one state
+       that earns the gradient; zero and over keep their plain and red inks. */
+    const remainingTile = {
+      label: i18n.t(left.ofIncome.over ? 'bud.total.remainingOver' : 'bud.total.remaining'),
+      value: money(Math.abs(left.ofIncome.value), left.ofIncome.decimals),
+      fig: 'bud-remaining',
+      over: left.ofIncome.over,
+      left: true, pos: left.ofIncome.value > 0,
+      note: remainingParts.map(x => x.text).join(''),
+      noteParts: remainingParts,
+    };
     /* "Total budgeted" is the WHOLE plan; the percentage on the Total spent
        tile is of the SPENDING budget (ADR-0005), which is the plan less its
        set-aside envelopes. Without the second line a reader dividing the
@@ -735,8 +804,22 @@ module.exports = function registerBudgets(ctx) {
     const budgetedNote = allocPct === null ? ''
       : plan.hasIncomeRow ? i18n.t('bud.total.budgetedNote', { pct: allocPct })
         : i18n.t('dash.stat.allocated', { pct: allocPct });
+    /* "Budget remaining" opens the card (2026-11-28 owner decision): the plan
+       less what has been spent, the difference of the two figures printed on
+       this strip (see stripRemainders above). Over, it is worded as over budget
+       and toned red, the magnitude printed — "R 41 250 less R 6 401" reads
+       "R 34 849 remaining", and R 1 200 past the plan reads "R 1 200 over
+       budget", never a minus sign. Always present: the plan total and the
+       spent figure are numbers on every period. */
     const budgetedParts = [];
-    if (budgetedNote) budgetedParts.push({ fig: 'bud-budgeted-note', text: budgetedNote });
+    const budgetedSep = () => (budgetedParts.length ? ' · ' : '');
+    budgetedParts.push({ fig: 'bud-budget-remaining',
+      text: i18n.t(left.ofBudget.over ? 'bud.total.budgetOver' : 'bud.total.budgetRemaining', { amount: budgetLeftText }),
+      ...(left.ofBudget.over ? { cls: 'text-danger' } : {}) });
+    if (budgetedNote) budgetedParts.push({ fig: 'bud-budgeted-note', text: budgetedSep() + budgetedNote });
+    /* Income less the plan, the removed statement tile's figure, beside the
+       share it is the other half of. */
+    if (unallocatedPart) budgetedParts.push({ ...unallocatedPart, text: budgetedSep() + unallocatedPart.text });
     /* PLANNED, and worded so (2026-10-07 audit: two rules, one wording).
        "{amount} for savings" is the Dashboard hero's and the Report's words
        for the set-aside PAID this period (budgetUsed's setAside). This tile
@@ -749,19 +832,23 @@ module.exports = function registerBudgets(ctx) {
        already names the same planned Y — so it changes its words instead. */
     if (plan.setAside > 0) {
       budgetedParts.push({ fig: 'bud-budgeted-setaside',
-        text: (budgetedNote ? ' · ' : '') + i18n.t('bud.total.setAsidePlanned', { amount: money(plan.setAside, 0) }) });
+        text: budgetedSep() + i18n.t('bud.total.setAsidePlanned', { amount: money(plan.setAside, 0) }) });
     }
-    /* Every tile names itself. The unallocated one is conditional (a running
-       period with no income row omits it), so addressing any of these by
-       position means the tile after it is read as the tile before it the
-       moment a household differs from the one the reader had in mind. */
+    /* Every tile names itself, though the strip is now always four: the
+       conditional tile (a running period with no income row omitted it) became
+       a note line on Total budgeted, and the statement tile that replaced it is
+       always present because received income is always a number. Addressing a
+       tile by position would still read one as another the moment a household
+       differs from the one the reader had in mind, so the data-fig stays. */
     return [
+      /* FIRST (2026-11-28 owner decision): the statement figure leads the
+         strip, ahead of the plan it is the outcome of. */
+      remainingTile,
       { label: i18n.t('bud.total.income'), value: money(income, 0), grad: true, fig: 'bud-income',
         note: i18n.t('bud.total.incomeNote', { amount: money(sum.income, 0) }) },
       { label: i18n.t('bud.total.budgeted'), value: money(budgeted, 0), fig: 'bud-budgeted',
         note: budgetedParts.map(x => x.text).join(''),
         noteParts: budgetedParts },
-      ...(unallocatedTile ? [unallocatedTile] : []),
       { label: i18n.t('bud.total.spent'), value: money(spent, 0), over: used.budgeted > 0 && spent > used.budgeted,
         fig: 'bud-spent', note: spentNote + gapText(),
         /* The percentage's tone is the Dashboard hero's, from one rule
@@ -784,6 +871,15 @@ module.exports = function registerBudgets(ctx) {
      list is "£ · €") and is left alone. */
   const NOTE_SEP = ' · ';
   function noteFragment(pt) {
+    /* A line made of several named figures (the Remaining tile's sum): ONE
+       block carrying its terms inline, each term its own data-fig, the
+       operators between them plain marks. The block is the unit the one-fact-
+       per-line rule sees; the terms are what the reconciliation addresses. */
+    if (pt.sum) {
+      return [el('span', { class: 'bud-note-sum' }, ...pt.sum.map(x => (x.op
+        ? el('span', { class: 'bud-op' }, ' \u2212 ')
+        : el('span', { 'data-fig': x.fig }, x.text))))];
+    }
     const lead = pt.text.startsWith(NOTE_SEP);
     const rest = lead ? pt.text.slice(NOTE_SEP.length) : pt.text;
     const out = [];
@@ -798,7 +894,7 @@ module.exports = function registerBudgets(ctx) {
   /* longFig (.is-long in statement/budget.css) is dom.js's, shared with the
      Dashboard hero — see there. */
 
-  // Same three tiles above and below the table, so the totals are in reach
+  // The same four tiles above and below the table, so the totals are in reach
   // from either end of a long category list.
   function renderBudgetTotals() {
     const tiles = budgetTotalsStrip();

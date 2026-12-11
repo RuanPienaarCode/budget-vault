@@ -87,9 +87,9 @@ async function mount(period) {
     ok(S.period === ctx.currentPeriod(), 'sanity: this IS the running period');
     ctx.renderBudgets();
     const totals = $('#budTotalsTop').textContent;
-    ok(!totals.includes('Over-budgeted'),
+    ok(!/over (planned )?income/.test(totals),
       'no income row and a running period: never asserts over-budgeted against a denominator nobody stated');
-    ok(!totals.includes('Left to budget'),
+    ok(!/left to budget/.test(totals),
       'and no false "left to budget" either — there is no honest income figure to measure against yet');
   }
 
@@ -102,7 +102,7 @@ async function mount(period) {
     // The fallback income here is the R10 000 Salary-named deposit — real,
     // settled, and known once the period is over, unlike a running period's
     // part-month figure.
-    ok(totals.includes('Left to budget'),
+    ok(/R 6000 left to budget/.test(totals),
       'a finished period falls back to actual income (10 000) against 4 000 budgeted -> 6 000 left, like renderHero\'s incomeBase');
   }
 

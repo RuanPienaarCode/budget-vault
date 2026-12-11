@@ -1,0 +1,478 @@
+<!doctype html>
+<!-- MOCKUP ONLY. Design exploration for the Accounts list (views/accounts.js renderTable).
+     Hand-written CSS + a little JS, no build step. Numbers and names are invented.
+     Scratch folder, do not git add. 8 Nov 2026. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accounts list: three options, 8 Nov 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'BV Geist';src:url('../assets/fonts/geist-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;font-family:'BV Geist','Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#12151c;background:#f4f5f7;line-height:1.45;-webkit-font-smoothing:antialiased}
+body.dark{background:#04050b;color:#f2f4fe}
+button{font:inherit;color:inherit}
+a{color:#065f46}
+.page{max-width:1180px;margin:0 auto;padding:0 20px 90px}
+header.top{padding:40px 0 18px}
+header.top h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em}
+header.top p{margin:4px 0;color:#4b5262;max-width:800px}
+body.dark header.top p{color:#b3bad6}
+.problems{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.problems li{font-size:13px;background:#fff;border:1px solid rgba(15,23,32,.1);border-radius:999px;padding:5px 12px;color:#33394a}
+body.dark .problems li{background:#12162a;border-color:rgba(255,255,255,.1);color:#b3bad6}
+
+nav.idx{position:sticky;top:0;z-index:20;background:rgba(244,245,247,.94);backdrop-filter:blur(8px);border-bottom:1px solid rgba(15,23,32,.09);margin:0 -20px;padding:10px 20px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+body.dark nav.idx{background:rgba(4,5,11,.9);border-color:rgba(255,255,255,.1)}
+nav.idx a{text-decoration:none;color:inherit;font-size:14px;padding:8px 12px;border-radius:10px;border:1px solid rgba(15,23,32,.12);background:#fff;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+body.dark nav.idx a{background:#12162a;border-color:rgba(255,255,255,.12)}
+nav.idx a b{color:#065f46}
+body.dark nav.idx a b{color:#6ee7b7}
+.seg{display:inline-flex;border:1px solid rgba(15,23,32,.16);border-radius:10px;overflow:hidden;background:#fff}
+body.dark .seg{background:#12162a;border-color:rgba(255,255,255,.14)}
+.seg button{border:0;background:none;padding:8px 12px;min-height:40px;cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:#065f46;color:#fff}
+.spacer{flex:1}
+.ctl-l{font-size:12px;color:#5f6779;margin-right:4px}
+a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid #0d9488;outline-offset:2px}
+
+section.opt{margin-top:60px}
+section.opt h2{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+.intent{margin:0 0 6px;font-size:16px;max-width:860px}
+.tag{display:inline-block;font-size:13px;color:#5f6779;margin-bottom:16px}
+.trade{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.trade div{background:#fff;border:1px solid rgba(15,23,32,.09);border-radius:14px;padding:12px 16px;font-size:14px}
+body.dark .trade div{background:#12162a;border-color:rgba(255,255,255,.1)}
+.trade b{display:block;font-size:13px;margin-bottom:4px}
+.trade .gain b{color:#047857}.trade .cost b{color:#9a5c09}
+body.dark .trade .gain b{color:#6ee7b7}body.dark .trade .cost b{color:#f59e0b}
+
+/* ---------- plugin backdrop + tokens (mirrors the sealed light/dark preset) ---------- */
+.stage{background:#eef1f4;border-radius:20px;padding:24px;overflow-x:auto}
+body.dark .stage{background:#04050b;border:1px solid rgba(255,255,255,.06)}
+.bv{--surface:#fff;--card:color-mix(in srgb,#065f46 3%,rgba(255,255,255,.86));--border:rgba(15,23,32,.09);--line:rgba(15,23,32,.07);
+  --ink:#12151c;--muted:#4b5262;--faint:#6a7184;--p:#065f46;--pl:#dcf5ec;--pi:#065f46;--up:#047857;--upl:#e3f6ee;
+  --warn:#f59e0b;--warn-ink:#9a5c09;--warnl:#fff6e5;--warnl2:#fffaf0;--danger:#f43f5e;--danger-ink:#be123c;--dangerl:#ffe9ed;
+  --hover:rgba(15,23,32,.035);--sel:color-mix(in srgb,#065f46 7%,#fff);--shadow:0 18px 50px -30px rgb(15 23 32/.3);--track:rgba(15,23,32,.08);
+  container-type:inline-size;margin:0 auto;color:var(--ink);font-variant-numeric:tabular-nums lining-nums;transition:width .25s ease}
+body.dark .bv{--surface:#12162a;--card:rgba(18,24,44,.78);--border:rgba(255,255,255,.1);--line:rgba(255,255,255,.07);
+  --ink:#f2f4fe;--muted:#b3bad6;--faint:#8f97b8;--p:#10b981;--pl:rgba(16,185,129,.16);--pi:#6ee7b7;--up:#6ee7b7;--upl:rgba(16,185,129,.14);
+  --warn:#f59e0b;--warn-ink:#fbbf24;--warnl:rgba(245,158,11,.12);--warnl2:rgba(245,158,11,.06);--danger-ink:#fb7185;--dangerl:rgba(244,63,94,.14);
+  --hover:rgba(255,255,255,.035);--sel:rgba(16,185,129,.09);--shadow:0 40px 90px -40px rgb(0 0 0/.8);--track:rgba(255,255,255,.1)}
+.w-pane .bv{width:760px}.w-wide .bv{width:1080px}.w-phone .bv{width:375px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:26px;box-shadow:var(--shadow)}
+
+/* shared page header inside the frame */
+.ph{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;padding:26px 28px 14px}
+.ph h3{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.ph .sub{font-size:13px;color:var(--faint);margin-top:3px}
+.ph .grow{flex:1}
+.fchips{display:flex;gap:6px;flex-wrap:wrap}
+.fchip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--muted);cursor:pointer;min-height:32px}
+.fchip[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.fchip .n{opacity:.7;margin-left:4px}
+.fchip.warnc .n{color:var(--warn-ink);opacity:1;font-weight:600}
+.fchip[aria-pressed=true].warnc .n{color:var(--warn)}
+.addb{border:1px solid var(--p);background:var(--p);color:#fff;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:500;min-height:34px;cursor:pointer}
+@container (max-width:520px){.ph{padding:20px 16px 12px}.ph .grow{display:none}.ph>div:first-child{flex:1 1 100%}}
+
+/* shared atoms */
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.nm{font-weight:600;font-size:14.5px;line-height:1.25;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns{font-size:12.5px;color:var(--faint);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bal{font-weight:600;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.bal.neg{color:var(--danger-ink)}
+.bsub{font-size:12px;color:var(--faint);white-space:nowrap}
+.flow{font-size:13px;font-weight:600;white-space:nowrap}
+.flow.up{color:var(--up)}.flow.down{color:var(--danger-ink)}
+.dash{color:var(--faint)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;border:1px solid;white-space:nowrap;line-height:1.5}
+.pill.ok{color:var(--pi);border-color:color-mix(in srgb,var(--p) 45%,transparent);background:var(--pl)}
+.pill.warn{color:var(--warn-ink);border-color:color-mix(in srgb,var(--warn) 55%,transparent);background:var(--warnl)}
+.pill.muted{color:var(--faint);border-color:var(--border);border-style:dashed;background:transparent}
+.sdot{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.sdot i{width:7px;height:7px;border-radius:50%;background:var(--p)}
+.sdot.warn i{background:var(--warn)}.sdot.warn{color:var(--warn-ink);font-weight:500}
+.sdot.muted i{background:transparent;border:1.5px dashed var(--faint)}
+.mbar{display:block;height:6px;border-radius:99px;background:var(--track);overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:99px;background:var(--p)}
+.mbar i.warn{background:var(--warn)}.mbar i.danger{background:var(--danger)}
+.mlab{font-size:12px;color:var(--faint);margin-top:4px;white-space:nowrap}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:9px;padding:5px 11px;font-size:12.5px;font-weight:500;cursor:pointer;min-height:32px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.btn.primary{background:var(--p);border-color:var(--p);color:#fff}
+.btn.text{border-color:transparent;background:transparent;color:var(--faint)}
+.btn svg{width:13px;height:13px}
+.noteb{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--surface);display:inline-grid;place-items:center;color:var(--faint);cursor:pointer}
+.noteb svg{width:14px;height:14px}
+.spark{display:block}
+
+/* ================= OPTION A: compact table + action strip ================= */
+.a-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.a-tbl col.c-name{width:auto}.a-tbl col.c-bal{width:150px}.a-tbl col.c-per{width:118px}.a-tbl col.c-prog{width:132px}.a-tbl col.c-state{width:128px}
+.a-tbl thead th{font-size:12.5px;font-weight:600;color:var(--faint);text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.a-tbl thead th.r,.a-tbl td.r{text-align:right}
+.a-tbl thead th:first-child,.a-tbl td:first-child{padding-left:28px}
+.a-tbl thead th:last-child,.a-tbl td:last-child{padding-right:24px}
+.a-tbl th .sort{opacity:.55;margin-left:3px}
+.a-tbl tbody td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.a-row{cursor:pointer}
+.a-row:hover td{background:var(--hover)}
+.a-row .nmw{display:flex;align-items:center;gap:10px;min-width:0}
+.a-row .nmw>div{min-width:0}
+.a-row.flag td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.a-row.flag td{border-bottom:0}
+.a-per{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.a-grp td{background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:13px;font-weight:600;padding:8px 12px;border-bottom:1px solid var(--line)}
+.a-grp .gt{float:right;font-weight:600;color:var(--muted)}
+.a-grp .gc{font-weight:500;color:var(--faint);margin-left:6px}
+.a-state{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.a-state .when{white-space:nowrap}
+.a-state .when{font-size:12px;color:var(--faint)}
+.a-attn td{padding:0 24px 12px 28px;border-bottom:1px solid var(--line);box-shadow:inset 3px 0 0 var(--warn)}
+.a-attn .strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--warnl2);border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);border-radius:12px;padding:8px 8px 8px 12px;margin-left:19px}
+.a-attn .why{flex:1 1 220px;font-size:13px;color:var(--muted);min-width:0}
+.a-attn .why b{color:var(--ink);font-weight:600}
+.a-attn .acts{display:flex;gap:6px;flex-wrap:wrap}
+.a-row .ph-pill{display:none}
+@container (max-width:900px){.a-tbl col.c-prog{width:0}.a-tbl .c-prog-cell{display:none}}
+@container (max-width:600px){
+  .a-tbl col.c-per,.a-tbl col.c-state{width:0}.a-tbl .c-per-cell,.a-tbl .c-state-cell{display:none}
+  .a-tbl col.c-bal{width:132px}
+  .a-tbl thead th:first-child,.a-tbl td:first-child{padding-left:16px}
+  .a-tbl thead th:last-child,.a-tbl td:last-child{padding-right:16px}
+  .a-attn td{padding:0 16px 12px 16px}.a-attn .strip{margin-left:0}
+  .a-row .ph-pill{display:inline-flex;margin-top:4px}
+}
+
+/* ================= OPTION B: ledger list ================= */
+.b-body{padding:0 20px 22px}
+.b-grp{margin-top:14px}
+.b-gh{display:flex;align-items:baseline;gap:8px;padding:6px 8px 8px;border-bottom:1px solid var(--border)}
+.b-gh h4{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
+.b-gh .gc{font-size:12px;color:var(--faint)}
+.b-gh .gt{margin-left:auto;font-size:14px;font-weight:600}
+.b-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 84px minmax(128px,auto) 18px;align-items:center;gap:4px 14px;padding:11px 8px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:0}
+.b-row:hover{background:var(--hover)}
+.b-row .who{display:flex;align-items:center;gap:10px;min-width:0}
+.b-row .who>div{min-width:0}
+.b-row .money{text-align:right}
+.b-row .chev{color:var(--faint);transition:transform .2s}
+.b-row[aria-expanded=true] .chev{transform:rotate(90deg)}
+.b-row .flowc{text-align:right}
+.b-flag{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0 19px;font-size:12.5px;color:var(--warn-ink)}
+.b-flag .t{flex:1 1 200px;min-width:0}
+.b-flag .lnk{border:0;background:none;padding:2px 0;font-size:12.5px;font-weight:600;color:var(--pi);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.b-flag .lnk.q{color:var(--faint);font-weight:500}
+.b-detail{display:none;margin:0 0 4px;padding:14px 16px 16px 27px;background:var(--surface);border:1px solid var(--border);border-top:0;border-radius:0 0 14px 14px}
+.b-row[aria-expanded=true]+.b-detail{display:block}
+.b-row[aria-expanded=true]{background:var(--sel);border-bottom-color:transparent}
+.b-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;margin:0}
+.b-dl dt{font-size:12px;color:var(--faint)}.b-dl dd{margin:2px 0 0;font-size:14px;font-weight:600}
+.b-dacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.b-row .money .flow{display:none;font-size:12px;margin-top:1px}
+@container (max-width:600px){
+  .b-body{padding:0 10px 16px}
+  .b-row{grid-template-columns:minmax(0,1fr) auto 14px;gap:2px 10px}
+  .b-row .sparkc{display:none}
+  .b-row .flowc{display:none}
+  .b-row .money .flow{display:block}
+  .b-flag{margin-left:19px}
+}
+
+/* ================= OPTION C: quiet list + inspector ================= */
+.c-wrap{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:0;border-top:1px solid var(--border)}
+.c-list{padding:6px 0 18px;min-width:0}
+.c-grp{display:flex;align-items:baseline;gap:8px;padding:14px 20px 6px 28px;font-size:12.5px;font-weight:600;color:var(--faint)}
+.c-grp .gt{margin-left:auto;color:var(--muted)}
+.c-row{display:grid;grid-template-columns:minmax(0,1fr) auto 92px;align-items:center;gap:12px;padding:10px 20px 10px 28px;cursor:pointer;position:relative}
+.c-row:hover{background:var(--hover)}
+.c-row[aria-selected=true]{background:var(--sel)}
+.c-row[aria-selected=true]::before{content:'';position:absolute;left:12px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--p)}
+.c-row .who{display:flex;align-items:center;gap:10px;min-width:0}
+.c-row .who>div{min-width:0}
+.c-row .money{text-align:right}
+.c-insp{border-left:1px solid var(--border);padding:22px 20px 24px;background:color-mix(in srgb,var(--surface) 55%,transparent);border-radius:0 0 26px 0}
+.c-insp .k{font-size:12.5px;color:var(--faint)}
+.c-insp h4{margin:2px 0 0;font-size:17px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.c-big{font-size:36px;font-weight:600;letter-spacing:-.03em;margin:14px 0 2px;line-height:1.05}
+.c-big .cur{font-size:.5em;margin-right:.12em;color:var(--muted);vertical-align:.38em}
+.c-recon{margin:14px 0;border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);background:var(--warnl2);border-radius:14px;padding:12px}
+.c-recon.ok{border-color:color-mix(in srgb,var(--p) 30%,transparent);background:var(--pl)}
+.c-recon .t{font-size:13px;color:var(--muted);margin-bottom:10px}
+.c-recon .t b{color:var(--ink)}
+.c-recon .line{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.c-recon .line.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:7px;font-weight:600}
+.c-acts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.c-acts .btn{justify-content:center;min-height:36px}
+.c-acts .row2{display:flex;gap:6px}.c-acts .row2 .btn{flex:1}
+.c-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.c-meta dt{font-size:12px;color:var(--faint)}.c-meta dd{margin:2px 0 0;font-size:13.5px;font-weight:600}
+.c-sheet-grip{display:none}
+.c-row .ph-st{display:none;width:8px;height:8px;border-radius:50%;background:var(--p)}
+@container (max-width:700px){
+  .c-wrap{grid-template-columns:1fr}
+  .c-insp{border-left:0;border-top:1px solid var(--border);border-radius:22px 22px 26px 26px;box-shadow:0 -14px 40px -24px rgb(15 23 32/.35);margin:0 6px 6px;background:var(--surface)}
+  .c-sheet-grip{display:block;width:40px;height:4px;border-radius:4px;background:var(--track);margin:-10px auto 14px}
+  .c-row{padding-left:20px;grid-template-columns:minmax(0,1fr) auto 18px}
+  .c-row .stc{display:none}.c-row .ph-st{display:inline-flex}
+  .c-grp{padding-left:20px}
+  .c-row[aria-selected=true]::before{left:6px}
+}
+.c-row .ph-st.warn{background:var(--warn)}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <h1>Accounts list, three options</h1>
+  <p>The current table puts nine columns into an Obsidian pane about 760px wide. The State column then has to hold a pill, a sentence and three buttons, so each flagged row grows to about 270px tall, and Balance spills into a wide gap. All three options keep every figure and every decision the page has today: live balance, stated balance and its date, this period's movement and shape, progress against goal or limit, reconciliation state, Review / Confirm / Ignore, and notes. They differ in where the decision lives.</p>
+  <ul class="problems"><li>Flagged rows ~270px tall</li><li>Buttons clipped by the State column</li><li>"November 2026" header wraps</li><li>Dead space between Account and Balance</li><li>Balance sub-line too long to scan</li></ul>
+</header>
+
+<nav class="idx" aria-label="Options and controls">
+  <a href="#opt-a"><b>A</b> Compact table</a>
+  <a href="#opt-b"><b>B</b> Ledger list</a>
+  <a href="#opt-c"><b>C</b> List + inspector</a>
+  <span class="spacer"></span>
+  <span class="ctl-l">Frame</span>
+  <span class="seg" id="wseg">
+    <button type="button" data-w="w-pane" aria-pressed="true">Pane 760</button>
+    <button type="button" data-w="w-wide" aria-pressed="false">Wide 1080</button>
+    <button type="button" data-w="w-phone" aria-pressed="false">Phone 375</button>
+  </span>
+  <span class="seg"><button type="button" id="darkb" aria-pressed="false">Dark</button></span>
+</nav>
+
+<section class="opt" id="opt-a">
+  <h2>A · Compact table, decisions on a strip</h2>
+  <p class="intent">This keeps the table you already have, with fewer and fixed-width columns. Confirmed folds under the State pill, and the sparkline sits under this period's figure. A flagged account gets a full-width amber strip directly beneath its row, holding the sentence and Review / Confirm / Ignore laid out horizontally. Rows go back to a single line height.</p>
+  <span class="tag">Smallest change to accounts.js: same &lt;table&gt;, one extra &lt;tr&gt; per flagged row (the drawer row already works this way).</span>
+  <div class="stage"><div class="bv"><div class="card" id="A"></div></div></div>
+  <div class="trade">
+    <div class="gain"><b>Gains</b>Sorting, column resizing and the reconcile-gate selectors (<code>data-fig</code>) all survive. Flagged rows shrink from ~270px to ~110px, and clean rows are 56px.</div>
+    <div class="cost"><b>Costs</b>It's still a table, so the phone keeps the card fallback. Progress drops out below 900px, which most panes are.</div>
+  </div>
+</section>
+
+<section class="opt" id="opt-b">
+  <h2>B · Ledger list</h2>
+  <p class="intent">Each account is one line: who it is, its shape this period, the movement, and the balance on the right. A flagged account carries its reason as a quiet amber line underneath, with text-link actions. Clicking a row opens its detail in place. There are no column headers, and sorting moves to the filter row.</p>
+  <span class="tag">Reads like a bank app's account list. It is also the same layout at 375px, so the phone card hack goes away.</span>
+  <div class="stage"><div class="bv"><div class="card" id="B"></div></div></div>
+  <div class="trade">
+    <div class="gain"><b>Gains</b>The calmest of the three, with a single layout from phone to wide. Group totals read as section headers, and the balance is always the right-most, largest figure.</div>
+    <div class="cost"><b>Costs</b>Column sorting and drag-to-resize go (sort becomes a dropdown). Progress moves into the expanded detail, so you can't compare it across rows.</div>
+  </div>
+</section>
+
+<section class="opt" id="opt-c">
+  <h2>C · Quiet list + inspector</h2>
+  <p class="intent">The list only says who, how much and whether it agrees, and it carries no buttons. Selecting a row fills a right-hand inspector with the reconciliation worked out line by line (stated → movement → implied), the actions stacked full width, and the account's details. On a phone the inspector becomes a bottom sheet. Click any row to try it.</p>
+  <span class="tag">"The app argues, it doesn't correct": the inspector shows the whole argument, not a one-line summary.</span>
+  <div class="stage"><div class="bv"><div class="card" id="C"></div></div></div>
+  <div class="trade">
+    <div class="gain"><b>Gains</b>The list is very scannable, and the reconciliation finally gets room to show its working. It scales to 30+ accounts without the page getting taller.</div>
+    <div class="cost"><b>Costs</b>It's the biggest rewrite: a new pane and a selection state. You can't act on a flagged account without selecting it first (one extra click), and period movement and sparklines leave the list.</div>
+  </div>
+</section>
+</div>
+
+<script>
+/* ---------- invented household ---------- */
+const ACCTS = [
+  {g:'Bank accounts', name:'Everyday Credit Card', type:'credit card', inst:'Discovery Bank', col:'#e11d48', live:10230.98, stated:9150.62, at:'1 Sep', iso:'2026-09-01', days:68, flow:7296, n:177, state:'drift', prog:{pct:11.4, lab:'11% of R 90 000'}, seed:3},
+  {g:'Bank accounts', name:'Business Account (Sam)', type:'checking', inst:'FNB', col:'#0ea5e9', live:229.28, stated:260.98, at:'10 Aug', iso:'2026-08-10', days:90, flow:268, n:10, state:'drift', prog:null, seed:7},
+  {g:'Bank accounts', name:'Transaction Account (Alex)', type:'checking', inst:'Discovery Bank', col:'#6366f1', live:24610.40, stated:24610.40, at:'2 Nov', iso:'2026-11-02', days:6, flow:-3140, n:64, state:'ok', prog:null, seed:11},
+  {g:'Bank accounts', name:'PayPal', type:'checking', inst:'PayPal', col:'#38bdf8', live:82, stated:82, at:'3 Aug', iso:'2026-08-03', days:97, flow:null, n:0, state:'notx', muted:true, prog:null, seed:0},
+  {g:'Savings', name:'Emergency fund', type:'savings', inst:'Capitec', col:'#10b981', live:38400, stated:38400, at:'31 Oct', iso:'2026-10-31', days:8, flow:2000, n:2, state:'ok', prog:{pct:64, lab:'64% of R 60 000'}, seed:5},
+  {g:'Savings', name:'Holiday pot', type:'savings', inst:'TymeBank', col:'#14b8a6', live:6200, stated:6200, at:'23 Sep', iso:'2026-09-23', days:46, flow:500, n:1, state:'stale', prog:{pct:41, lab:'41% of R 15 000'}, seed:9},
+  {g:'Investments', name:'Tax-free savings', type:'investment', inst:'Satrix', col:'#8b5cf6', live:112300, stated:112300, at:'1 Nov', iso:'2026-11-01', days:7, flow:3000, n:3, state:'ok', prog:{pct:100, lab:'+8,4% on R 103 600', grow:true}, seed:13},
+  {g:'Investments', name:'Retirement annuity', type:'investment', inst:'Allan Gray', col:'#a855f7', live:284900, stated:284900, at:'1 Nov', iso:'2026-11-01', days:7, flow:2500, n:1, state:'ok', prog:{pct:100, lab:'+12,1% on R 254 150', grow:true}, seed:17},
+];
+const GROUPS = ['Bank accounts','Savings','Investments'];
+const PERIOD = 'November';
+
+/* ---------- formatting (en-ZA: space thousands, comma decimal) ---------- */
+const nb = ' ';
+function grp(s){ return s.replace(/\B(?=(\d{3})+(?!\d))/g, nb); }
+function money(n, dec=2){ const a = Math.abs(n); const [i,f] = a.toFixed(dec).split('.'); return (n<0?'−':'')+'R'+nb+grp(i)+(dec?','+f:''); }
+function signed(n){ return (n>=0?'+':'−')+money(Math.abs(n),0); }
+const flagged = a => !a.muted && a.state !== 'ok';
+const WHY = {
+  drift: a => `<b>${a.n} transactions</b> since ${a.at} imply <b>${money(a.live)}</b>, not ${money(a.stated)}`,
+  stale: a => `Unconfirmed for <b>${a.days} days</b>, last checked ${a.at}`,
+  notx:  a => `A folder is linked, but nothing has imported into it yet`,
+};
+const DO = { drift: a => `Confirm ${money(a.live)}`, stale: () => 'Confirm balance', notx: () => 'Import transactions' };
+const STATE = { ok:'agrees', drift:'to confirm', stale: a => `${a.days} days old`, notx:'nothing imported' };
+const stLabel = a => typeof STATE[a.state] === 'function' ? STATE[a.state](a) : STATE[a.state];
+
+/* ---------- tiny DOM helper (mockup only; the plugin uses el() and never innerHTML) ---------- */
+function h(html){ const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; }
+const ICO = {
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
+  chev:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+};
+
+/* deterministic running-total sparkline */
+function spark(a, W=88, H=22){
+  if (!a.n || a.n < 2) return '<span class="dash">—</span>';
+  let s = a.seed * 9301 + 49297, run = 0; const pts = [0]; const steps = Math.min(24, a.n + 4);
+  for (let i=0;i<steps;i++){ s = (s*9301+49297)%233280; const r = s/233280 - .45; run += r * (Math.abs(a.flow)/steps*2.4); pts.push(run); }
+  pts[pts.length-1] = a.flow;
+  const lo = Math.min(...pts), hi = Math.max(...pts), sp = (hi-lo)||1, pad=2;
+  const d = pts.map((v,i)=>`${i?'L':'M'}${(i/(pts.length-1)*W).toFixed(1)} ${(H-pad-((v-lo)/sp)*(H-pad*2)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="${a.col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/></svg>`;
+}
+function prog(a){
+  if (!a.prog) return '<span class="dash">—</span>';
+  const tone = a.prog.grow ? '' : a.prog.pct > 90 ? 'danger' : a.prog.pct > 75 && a.type==='credit card' ? 'warn' : '';
+  return `<span class="mbar"><i class="${tone}" style="width:${Math.min(100,a.prog.pct)}%"></i></span><div class="mlab">${a.prog.lab}</div>`;
+}
+function pill(a){
+  if (a.muted) return `<span class="pill muted" title="${stLabel(a)}, ignored">ignored</span>`;
+  return `<span class="pill ${a.state==='ok'?'ok':'warn'}">${stLabel(a)}</span>`;
+}
+function sdot(a){
+  const c = a.muted ? 'muted' : a.state==='ok' ? '' : 'warn';
+  return `<span class="sdot ${c}"><i></i>${a.muted?'ignored':stLabel(a)}</span>`;
+}
+const total = g => ACCTS.filter(a=>a.g===g).reduce((s,a)=>s+a.live,0);
+const count = g => ACCTS.filter(a=>a.g===g).length;
+const nFlag = ACCTS.filter(flagged).length;
+const sub = a => [a.type, a.inst].join(' · ');
+const balSub = a => a.live !== a.stated ? `${money(a.stated)} on ${a.at}` : '';
+function header(extra=''){
+  return `<div class="ph"><div><h3>All accounts</h3><div class="sub">${ACCTS.length} accounts · ${money(ACCTS.reduce((s,a)=>s+a.live,0),0)} · grouped by kind</div></div>
+    <span class="grow"></span>
+    <div class="fchips"><button class="fchip" aria-pressed="true">All<span class="n">${ACCTS.length}</span></button><button class="fchip warnc" aria-pressed="false">Needs a look<span class="n">${nFlag}</span></button>${extra}</div>
+    <button class="addb">+ Add</button></div>`;
+}
+
+/* ================= A ================= */
+function renderA(){
+  let rows = '';
+  for (const g of GROUPS){
+    rows += `<tr class="a-grp"><td colspan="5">${g}<span class="gc">${count(g)}</span><span class="gt">${money(total(g))}</span></td></tr>`;
+    for (const a of ACCTS.filter(x=>x.g===g)){
+      const f = flagged(a);
+      rows += `<tr class="a-row${f?' flag':''}" tabindex="0">
+        <td><div class="nmw"><span class="dot" style="background:${a.col}"></span><div><div class="nm">${a.name}</div><div class="ns">${sub(a)}</div><span class="ph-pill">${pill(a)}</span></div></div></td>
+        <td class="r"><div class="bal">${money(a.live)}</div>${balSub(a)?`<div class="bsub">${balSub(a)}</div>`:''}</td>
+        <td class="r c-per-cell"><div class="a-per">${a.flow==null?'<span class="dash">—</span>':`<span class="flow ${a.flow>=0?'up':'down'}">${signed(a.flow)}</span>`}${a.n>=2?spark(a,76,18):''}</div></td>
+        <td class="c-prog-cell">${prog(a)}</td>
+        <td class="c-state-cell"><div class="a-state">${pill(a)}<span class="when">on ${a.at}</span></div></td>
+      </tr>`;
+      if (f) rows += `<tr class="a-attn"><td colspan="5"><div class="strip"><span class="why">${WHY[a.state](a)}</span><span class="acts">
+        <button class="btn text">Ignore</button><button class="btn">Review</button><button class="btn primary">${ICO.check}${DO[a.state](a)}</button></span></div></td></tr>`;
+    }
+  }
+  const el = document.getElementById('A');
+  el.replaceChildren(h(header() + `<table class="a-tbl"><colgroup><col class="c-name"><col class="c-bal"><col class="c-per"><col class="c-prog"><col class="c-state"></colgroup>
+    <thead><tr><th>Account<span class="sort">↕</span></th><th class="r">Balance<span class="sort">↓</span></th><th class="r c-per-cell">${PERIOD}<span class="sort">↕</span></th><th class="c-prog-cell">Progress</th><th class="c-state-cell">State<span class="sort">↕</span></th></tr></thead>
+    <tbody>${rows}</tbody></table><div style="height:14px"></div>`));
+}
+
+/* ================= B ================= */
+function renderB(){
+  let body = '<div class="b-body">';
+  for (const g of GROUPS){
+    body += `<div class="b-grp"><div class="b-gh"><h4>${g}</h4><span class="gc">${count(g)}</span><span class="gt">${money(total(g))}</span></div>`;
+    for (const a of ACCTS.filter(x=>x.g===g)){
+      const f = flagged(a);
+      const open = a.name === 'Everyday Credit Card';
+      const flowTxt = a.flow==null ? '<span class="dash">—</span>' : `<span class="flow ${a.flow>=0?'up':'down'}">${signed(a.flow)}</span>`;
+      body += `<div class="b-row" tabindex="0" role="button" aria-expanded="${open}">
+        <div class="who"><span class="dot" style="background:${a.col}"></span><div><div class="nm">${a.name}</div><div class="ns">${sub(a)}${a.muted?' · <span style="font-style:italic">ignored, nothing imported</span>':''}</div></div></div>
+        <div class="sparkc">${a.n>=2?spark(a):''}</div>
+        <div class="flowc">${flowTxt}</div>
+        <div class="money"><div class="bal">${money(a.live)}</div>${balSub(a)?`<div class="bsub">${balSub(a)}</div>`:''}${a.flow!=null?`<span class="flow ${a.flow>=0?'up':'down'}">${signed(a.flow)} in ${PERIOD}</span>`:''}</div>
+        <span class="chev">${ICO.chev}</span>
+        ${f?`<div class="b-flag"><span class="t">● ${WHY[a.state](a).replace(/<\/?b>/g,'')}</span><button class="lnk">${DO[a.state](a)}</button><button class="lnk">Review</button><button class="lnk q">Ignore</button></div>`:''}
+      </div>
+      <div class="b-detail"><dl class="b-dl">
+        <div><dt>Stated</dt><dd>${money(a.stated)} <span class="bsub">on ${a.at}</span></dd></div>
+        <div><dt>Since then</dt><dd>${a.n} transactions · ${signed(a.live-a.stated).replace(/,\d+$/,'')}</dd></div>
+        <div><dt>${PERIOD}</dt><dd>${a.flow==null?'—':signed(a.flow)}</dd></div>
+        <div><dt>Progress</dt><dd style="font-weight:500">${prog(a)}</dd></div>
+        <div><dt>State</dt><dd>${pill(a)}</dd></div>
+      </dl><div class="b-dacts"><button class="btn">Show transactions</button><button class="btn">Edit balance</button><button class="btn">Open file</button><button class="noteb" aria-label="Notes">${ICO.note}</button></div></div>`;
+    }
+    body += '</div>';
+  }
+  body += '</div>';
+  const el = document.getElementById('B');
+  el.replaceChildren(h(header('<button class="fchip" aria-pressed="false">Sort: balance ↓</button>') + body));
+  el.querySelectorAll('.b-row').forEach(r => r.addEventListener('click', e => {
+    if (e.target.closest('button')) return;
+    r.setAttribute('aria-expanded', String(r.getAttribute('aria-expanded') !== 'true'));
+  }));
+}
+
+/* ================= C ================= */
+let selC = 'Everyday Credit Card';
+function inspector(a){
+  const f = flagged(a);
+  const [i, d] = Math.abs(a.live).toFixed(2).split('.');
+  const recon = a.state === 'drift'
+    ? `<div class="c-recon"><div class="t">The transactions since you last confirmed disagree with the figure you typed. <b>Which one is wrong?</b></div>
+        <div class="line"><span>Stated on ${a.at}</span><span>${money(a.stated)}</span></div>
+        <div class="line"><span>${a.n} transactions since</span><span>${signed(a.live-a.stated).replace('R'+nb,'R'+nb)}</span></div>
+        <div class="line tot"><span>Implied today</span><span>${money(a.live)}</span></div></div>`
+    : a.state === 'stale'
+    ? `<div class="c-recon"><div class="t">Unconfirmed for <b>${a.days} days</b>. Nothing has moved since, but nothing has checked it either.</div></div>`
+    : a.muted
+    ? `<div class="c-recon" style="border-style:dashed;background:transparent"><div class="t">Nothing has imported into this account. You chose to ignore that, so it stays out of "Needs a look".</div></div>`
+    : `<div class="c-recon ok"><div class="t"><b>Agrees.</b> ${a.n} transactions since ${a.at} land exactly on the stated balance.</div></div>`;
+  const acts = f
+    ? `<div class="c-acts"><button class="btn primary">${ICO.check}${DO[a.state](a)}</button><div class="row2"><button class="btn">Review rows</button><button class="btn text">Ignore</button></div></div>`
+    : `<div class="c-acts"><div class="row2"><button class="btn">Show transactions</button><button class="btn">Edit balance</button></div></div>`;
+  return `<div class="c-sheet-grip"></div><div class="k">${sub(a)}</div><h4><span class="dot" style="background:${a.col}"></span>${a.name}</h4>
+    <div class="c-big"><span class="cur">R</span>${grp(i)},${d}</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">${a.flow==null?'':`<span class="flow ${a.flow>=0?'up':'down'}">${signed(a.flow)} in ${PERIOD}</span>`}${a.n>=2?spark(a,110,24):''}</div>
+    ${recon}${acts}
+    <dl class="c-meta"><div><dt>Confirmed</dt><dd>${a.at}</dd></div><div><dt>State</dt><dd>${pill(a)}</dd></div>
+    ${a.prog?`<div style="grid-column:1/-1"><dt>Progress</dt><dd style="font-weight:500;margin-top:6px">${prog(a)}</dd></div>`:''}</dl>`;
+}
+function renderC(){
+  let list = '';
+  for (const g of GROUPS){
+    list += `<div class="c-grp">${g}<span class="gt">${money(total(g),0)}</span></div>`;
+    for (const a of ACCTS.filter(x=>x.g===g)){
+      const c = a.muted ? '' : a.state==='ok' ? '' : 'warn';
+      list += `<div class="c-row" role="option" tabindex="0" data-n="${a.name}" aria-selected="${a.name===selC}">
+        <div class="who"><span class="dot" style="background:${a.col}"></span><div><div class="nm">${a.name}</div><div class="ns">${sub(a)}</div></div></div>
+        <div class="money"><div class="bal">${money(a.live)}</div></div>
+        <div class="stc">${sdot(a)}</div><span class="ph-st ${c}"></span>
+      </div>`;
+    }
+  }
+  const a = ACCTS.find(x=>x.name===selC);
+  const el = document.getElementById('C');
+  el.replaceChildren(h(header() + `<div class="c-wrap"><div class="c-list" role="listbox" aria-label="Accounts">${list}</div><aside class="c-insp" aria-live="polite">${inspector(a)}</aside></div>`));
+  el.querySelectorAll('.c-row').forEach(r => {
+    const go = () => { selC = r.dataset.n; renderC(); };
+    r.addEventListener('click', go);
+    r.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); go(); } });
+  });
+}
+
+renderA(); renderB(); renderC();
+
+/* controls */
+document.querySelectorAll('#wseg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#wseg button').forEach(x => x.setAttribute('aria-pressed', String(x===b)));
+  document.body.classList.remove('w-pane','w-wide','w-phone'); document.body.classList.add(b.dataset.w);
+}));
+document.body.classList.add('w-pane');
+document.getElementById('darkb').addEventListener('click', e => {
+  const on = document.body.classList.toggle('dark'); e.currentTarget.setAttribute('aria-pressed', String(on));
+});
+</script>
+</body>
+</html>

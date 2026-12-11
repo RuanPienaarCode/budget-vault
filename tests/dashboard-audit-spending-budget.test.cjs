@@ -107,7 +107,11 @@ const files = () => ({
     const tile = name => textOf(find(strip, n => hasClass(n, 'bud-total') && find(n, m => m.attrs && m.attrs['data-fig'] === name).length)[0]);
 
     const budgetedTile = tile('bud-budgeted');
-    const [plan, aside] = moneys(budgetedTile);
+    /* Read by data-fig, not by position in the tile's text: the card's first
+       note line is "Budget remaining" since 2026-11-28, so the first money
+       figure in the tile after the headline is no longer the set-aside. */
+    const [plan] = moneys(textOf(fig('bud-budgeted')));
+    const [aside] = moneys(textOf(fig('bud-budgeted-setaside')));
     eq(plan, PLAN, 'Total budgeted is the whole plan');
     ok(/for savings/.test(budgetedTile), `and the tile says the set-aside is part of it: ${budgetedTile}`);
     eq(aside, SET_ASIDE, 'naming the set-aside envelopes');

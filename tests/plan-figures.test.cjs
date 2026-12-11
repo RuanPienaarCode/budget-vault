@@ -164,16 +164,16 @@ async function mountView(files, view) {
       const { ctx, text } = await mountView(WITH_INCOME, 'budgets');
       ctx.renderBudgets();
       const strip = text('budTotalsTop');
-      ok(/Total budgetedR 12000(?=80%)/.test(strip), `strip "Total budgeted" is the whole plan (whole rands on the strip since the Oct 2026 statement type) (got: ${strip.slice(0, 300)})`);
+      ok(/Total budgetedR 12000(?=R 9000 remaining)/.test(strip), `strip "Total budgeted" is the whole plan (whole rands on the strip since the Oct 2026 statement type) (got: ${strip.slice(0, 300)})`);
       ok(strip.includes('80% of planned income'), 'and its share of the plan\'s income');
-      ok(/Left to budgetR 3000(?=\D)/.test(strip), 'and what is left to budget');
+      ok(/R 3000 left to budget/.test(strip), 'and what is left to budget (a line on the Total budgeted card since 2026-11-28)');
     } finally { unpin(); }
     const unpin2 = pinClock('2026-09-05');
     try {
       const { ctx, text } = await mountView(NO_INCOME, 'budgets');
       ctx.renderBudgets();
       const strip = text('budTotalsTop');
-      ok(/Left to budgetR 2000(?=\D)/.test(strip),
+      ok(/R 2000 left to budget/.test(strip),
         'finished period, no income row: the settled actual income stands in, as the hero\'s rule says');
       ok(/\d% of income/.test(strip),
         'and the share is stated by the same rule the hero uses — it used to be blank here alone');
