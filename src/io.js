@@ -748,7 +748,7 @@ function makeIo(deps, { view = false } = {}) {
     const undo = ownRemember(path, hashText(content));
     try {
       const f = vault.getFileByPath(path);
-      if (f) { await vault.modify(f, content); }
+      if (f) { await vault.process(f, () => content); }
       else {
         await ensureFolder(path.split('/').slice(0, -1).join('/'));
         await vault.create(path, content);
@@ -758,7 +758,7 @@ function makeIo(deps, { view = false } = {}) {
     return path;
   }
   /* writeVaultFile's BINARY sibling, the way writeBinary is writeFile's — a PDF
-     or a workbook is bytes, and vault.modify() on bytes would UTF-8-encode
+     or a workbook is bytes, and a text write of bytes would UTF-8-encode
      them: every byte above 0x7F becomes two, which shifts every offset a PDF's
      xref table and a zip's central directory depend on. The file would exist,
      have a plausible size, and open nowhere. Same vault ring as writeVaultFile
@@ -828,7 +828,7 @@ function makeIo(deps, { view = false } = {}) {
       const undo = ownRemember(path, hashText(content));
       try {
         const f = vault.getFileByPath(path);
-        if (f) { await vault.modify(f, content); }
+        if (f) { await vault.process(f, () => content); }
         else {
           await ensureFolder(path.split('/').slice(0, -1).join('/'));
           await vault.create(path, content);
