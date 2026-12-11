@@ -3,6 +3,29 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.66.1 — 2026-12-11
+
+Fixes from the 5 Dec whole-repo audit. Nothing new on screen.
+
+### Fixed
+
+- **Lost statement rows.** A stray quote in a CSV could swallow the next line
+  and merge two transactions into one unreadable row; the quote is now read
+  literally.
+- **Junk rows.** A `|---|---` divider without outer pipes was loaded as a
+  transaction dated "---" and written back every time.
+- **Food Items** keep hand-added columns, rows that share a barcode and their
+  order when a receipt is saved, and a failed write is reported on its own.
+- **Inert embeds.** `![` and `[[` in a bank reference are written harmlessly,
+  so a reference can no longer make Obsidian fetch a remote image.
+- **Impossible balance dates** (such as 30 February) no longer show as drift.
+- **Plan tints.** Hand-typed `rgb()`, `hsl()` and colour names now tint an
+  envelope; hostile values are still refused.
+- **One rounding rule** (half away from zero) across exchange rates, worth,
+  owed, money left and the exports.
+- Windows line endings are kept when transactions, budgets, plans and tax are
+  saved.
+
 ## 1.66.0 — 2026-12-04
 
 The Budget page now shows how this period's spending compares with your usual.
