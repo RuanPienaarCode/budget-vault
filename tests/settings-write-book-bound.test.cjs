@@ -225,6 +225,14 @@ const FIELDS = [
     const reading = new Promise(r => { reached = r; });
     const realRead = w.vault.read;
     w.vault.read = async f => { const t = await realRead(f); reached(); await gate; return t; };
+    /* The updater no longer READS the file ahead of its write (2026-12 review,
+       finding 1: it patches the text vault.process hands in, so a change landing
+       mid-patch is not lost). The pause moves to where it now touches the file —
+       the instant before process() runs — and holds the same window open: the
+       book is resolved, the file is not yet written. The assertions below are
+       unchanged. */
+    const realProcess = w.vault.process;
+    w.vault.process = async function (f, fn) { reached(); await gate; return realProcess.call(this, f, fn); };
     const writing = w.p.updateBudgetSettingsMd('household', '"Typed for home"');   // the household's book is open
     await reading;
     w.open(BETA);                                                                 // …and stops being, mid-read
