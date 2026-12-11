@@ -13,7 +13,8 @@ const { Plugin, TFile, TFolder, Notice, normalizePath } = require('obsidian');
 const { VIEW_TYPE, DEFAULT_SETTINGS } = require('./constants');
 const { parseFrontmatter, patchFrontmatter } = require('./markdown');
 const { makeIo } = require('./io');
-const { defaultLanguage } = require('./i18n');
+const i18n = require('./i18n');
+const { defaultLanguage } = i18n;
 const { BudgetView } = require('./view');
 const { BudgetSettingTab } = require('./settings-tab');
 const { OnboardingWizard } = require('./onboarding');
@@ -74,7 +75,7 @@ class BudgetPlugin extends Plugin {
         // unlocked) view has. Nothing is written without the preview's OK.
         let ran = false;
         this.forEachView(ctl => { if (!ran) { ran = true; ctl.cleanupRules(); } });
-        if (!ran) new Notice('Budget: open the budget first, then run this again.', 5000);
+        if (!ran) new Notice(i18n.t('plugin.notice.openFirst'), 5000);
       },
     });
     this.addCommand({
@@ -96,7 +97,7 @@ class BudgetPlugin extends Plugin {
         await this.activateView();
         let went = false;
         this.forEachView(ctl => { if (!went) { went = true; ctl.showImport(); } });
-        if (!went) new Notice('Budget: open the budget first, then run this again.', 5000);
+        if (!went) new Notice(i18n.t('plugin.notice.openFirst'), 5000);
       },
     });
     this.addSettingTab(new BudgetSettingTab(this.app, this));
@@ -117,13 +118,12 @@ class BudgetPlugin extends Plugin {
           // nothing on screen. `onboarded` is already true in memory, so the
           // wizard will not open this session regardless of whether the write
           // landed — a failed save only means the adoption is retried (and
-          // may fail the same way) on the next launch. No i18n import here,
-          // same as the rest of this file — see settings.err.save for the
-          // string this mirrors.
+          // may fail the same way) on the next launch. The Notice below is
+          // keyed (plugin.notice.settingSaveFailed), same wording as ever.
           try {
             await this.saveSettings();
           } catch (e) {
-            new Notice(`Budget: could not save that setting (${e.message || e})`, 5000);
+            new Notice(i18n.t('plugin.notice.settingSaveFailed', { error: e.message || e }), 5000);
           }
           return;
         }

@@ -68,9 +68,9 @@ module.exports = function registerCategories(ctx) {
        null above and stays silent. */
     if (!r.name.trim()) { toast(i18n.t('cat.err.nameRequired'), true); return null; }
     const realName = r.name.trim();
-    if (S.categories.some(c => c.name.toLowerCase() === realName.toLowerCase())) { toast('Category already exists', true); return null; }
+    if (S.categories.some(c => c.name.toLowerCase() === realName.toLowerCase())) { toast(i18n.t('cat.err.exists'), true); return null; }
     const type = r.type;
-    if (!typeOrder(S.settings.groups).includes(type)) { toast('Invalid type', true); return null; }
+    if (!typeOrder(S.settings.groups).includes(type)) { toast(i18n.t('cat.err.invalidType'), true); return null; }
     // Income and a transfer are never a commitment to pay — the same rule
     // the Budget page's per-row toggle enforces by simply not offering itself
     // there (views/budgets.js). The form above can't hide the field reactively
@@ -81,13 +81,13 @@ module.exports = function registerCategories(ctx) {
     // write a dotfile Obsidian never indexes, so the category vanishes on the
     // next load and promptDeleteCategory can never find it again.
     const safe = safeSeg(realName);
-    if (!safe) { toast('That name has no usable characters for a filename', true); return null; }
+    if (!safe) { toast(i18n.t('cat.err.badFilename'), true); return null; }
     // Two display names can sanitise to one filename ("Kids/School" and
     // "Kids:School"). The name check above compares display names, so probe
     // the resolved path too — otherwise the second write silently replaces
     // the first category file.
     // ISSUE 64: pathTaken, not fileAt — the filesystem is case-insensitive.
-    if (pathTaken(`Categories/${safe}.md`)) { toast(`Categories/${safe}.md already exists`, true); return null; }
+    if (pathTaken(`Categories/${safe}.md`)) { toast(i18n.t('cat.err.fileExists', { path: `Categories/${safe}.md` }), true); return null; }
     const nameLine = safe !== realName ? `name: ${yamlStr(realName)}\n` : '';
     // Absent is `fixed`'s own default (load.js), so the key is only written
     // at all when it's true — mirrors toggleAssumeSpent's null-removes-the-key
@@ -108,7 +108,7 @@ module.exports = function registerCategories(ctx) {
     const order = typeOrder(S.settings.groups);
     S.categories.sort((a, b) => typeRank(a.type, order) - typeRank(b.type, order) || a.name.localeCompare(b.name));
     catsVersion++;
-    toast(`Created Categories/${safe}.md`);
+    toast(i18n.t('cat.toast.created', { path: `Categories/${safe}.md` }));
     return cat;
   }
 
@@ -433,19 +433,19 @@ module.exports = function registerCategories(ctx) {
          would trash whatever now sits at its path. The vault knows which
          object it holds, so ask it, and refuse rather than guess. */
       if (vault.getFileByPath(file.path) !== file) {
-        toast(`The file for "${name}" was moved or replaced while this dialog was open, so nothing was deleted.`, true);
+        toast(i18n.t('cat.err.deleteMoved', { name }), true);
         return false;
       }
       try {
         await op.trashFile(file);
       } catch (e) {
-        toast(`Could not delete that category: ${(e && e.message) || e}`, true);
+        toast(i18n.t('cat.err.deleteFailed', { error: (e && e.message) || e }), true);
         return false;
       }
     }
     S.categories = S.categories.filter(c => c.name !== name);
     catsVersion++;
-    toast(`Deleted category "${name}"`);
+    toast(i18n.t('cat.toast.deleted', { name }));
     return true;
   }
 
@@ -730,7 +730,7 @@ module.exports = function registerCategories(ctx) {
      as it is. Returns true when it is safe to go on. */
   function rulesWritable() {
     if (!S.rulesUnreadable) return true;
-    toast('Data/Categorisation Rules.csv has lines this app could not read as rules (it expects one rule per line: pattern, then category, separated by commas), so nothing was changed. Open it in a text editor and fix it, then reload.', true);
+    toast(i18n.t('cat.err.rulesUnreadable'), true);
     return false;
   }
 
@@ -777,7 +777,7 @@ module.exports = function registerCategories(ctx) {
       }
     }
     if (!S.rules.length && !descs.length) {
-      toast('No budget data loaded yet.', true);
+      toast(i18n.t('cat.err.noData'), true);
       return 0;
     }
     const report = analyseRules(S.rules, descs);
@@ -803,7 +803,7 @@ module.exports = function registerCategories(ctx) {
       try {
         await op.writeFile(backup, rulesCsv(S.rules));
       } catch (err) {
-        toast(`Could not write the backup — nothing was deleted. ${err && err.message ? err.message : err}`, true);
+        toast(i18n.t('cat.err.backupFailed', { error: err && err.message ? err.message : err }), true);
         return 0;
       }
     }
@@ -814,7 +814,7 @@ module.exports = function registerCategories(ctx) {
     if (goneNow) { toast(goneNow, true); return 0; }
     S.rules = S.rules.filter((_, i) => !drop.has(i));
     await writeRulesCsv(op);
-    toast(`Removed ${drop.size} categorisation ${drop.size === 1 ? 'rule' : 'rules'} — ${S.rules.length} left. Previous set saved to ${backup.split('/').pop()}`);
+    toast(i18n.t('cat.toast.rulesRemoved', { count: drop.size, left: S.rules.length, file: backup.split('/').pop() }));
     return drop.size;
   }
 

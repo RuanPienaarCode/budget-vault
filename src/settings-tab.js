@@ -433,7 +433,7 @@ class BudgetSettingTab extends PluginSettingTab {
             // Say so. A bare return left the rejected value sitting in the field
             // looking saved, and the period silently kept its old start day.
             if (!n || n < 1 || n > 28) {
-              new Notice(`Budget: "${v}" is not a valid month start day — enter a number from 1 to 28.`, 6000);
+              new Notice(i18n.t('settings.err.monthStart', { value: v }), 6000);
               return;
             }
             // Read the previous value before the write, same ordering as the
@@ -457,7 +457,7 @@ class BudgetSettingTab extends PluginSettingTab {
             // Say so, same as the month start day above — a bare return leaves
             // the rejected value sitting in the field looking saved.
             if (!Number.isFinite(n) || n < 1 || n > OVERSPEND_LAG_MAX) {
-              new Notice(`Budget: "${v}" is not a valid overspend lag — enter a number from 1 to ${OVERSPEND_LAG_MAX}.`, 6000);
+              new Notice(i18n.t('settings.err.overspendLag', { value: v, max: OVERSPEND_LAG_MAX }), 6000);
               return;
             }
             await this.plugin.updateBudgetSettingsMd('overspend_lag', String(n), book);
@@ -478,7 +478,7 @@ class BudgetSettingTab extends PluginSettingTab {
             // Say so, same as the two above — a bare return leaves the rejected
             // value sitting in the field looking saved.
             if (!Number.isFinite(n) || n < 1 || n > EMERGENCY_TARGET_MAX) {
-              new Notice(`Budget: "${v}" is not a valid emergency fund target — enter a number of months from 1 to ${EMERGENCY_TARGET_MAX}.`, 6000);
+              new Notice(i18n.t('settings.err.emergencyTarget', { value: v, max: EMERGENCY_TARGET_MAX }), 6000);
               return;
             }
             await this.plugin.updateBudgetSettingsMd('emergency_target_months', String(n), book);
@@ -521,7 +521,7 @@ class BudgetSettingTab extends PluginSettingTab {
           const n = periodDaysOrZero(v);
           await this.plugin.updateBudgetSettingsMd('period_days', String(n));
           if (n && !isRealIsoDate((md.period_anchor ?? '').toString().trim())) {
-            new Notice('Budget: set "Last payday" below so periods know where to start — until then they stay monthly.', 8000);
+            new Notice(i18n.t('settings.err.anchorNeeded', { name: i18n.t('settings.anchor.name') }), 8000);
           }
           this.noticeBudgetsKept(periodDaysOrZero(md.period_days), n);
           this.plugin.reloadViews();

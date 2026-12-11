@@ -78,9 +78,9 @@ module.exports = function registerDebts(ctx) {
      total, projection and ratio on the page reads exactly what it always
      did, and keeps the typed text in `<key>Raw`, which the serializer writes
      back while the field still holds that 0. The row says it counts as 0. */
-  const editMoney = (row, key, label, e, after) => {
+  const editMoney = (row, key, mustBeNumber, e, after) => {
     const v = normalizeAmount(e.target.value);
-    if (v === null) { toast(`${label} must be a number`, true); e.target.value = String(shownFigure(row, key)); return; }
+    if (v === null) { toast(mustBeNumber, true); e.target.value = String(shownFigure(row, key)); return; }
     const kept = flooredEntry(v, e.target.value);
     row[key] = kept.value; row[key + 'Raw'] = kept.raw; after();
   };
@@ -862,16 +862,16 @@ module.exports = function registerDebts(ctx) {
              as itself rather than as the blank its floored 0 would give. */
           el('td', { class: 'num' }, el('input', { type: 'number', step: '0.01', class: 'form-control form-control-sm', value: shownFigure(d, 'balance'),
             'aria-label': i18n.t('debt.aria.balance', { name: d.name }),
-            onchange: e => editMoney(d, 'balance', 'Balance', e, refreshAll) }), belowZero.balance),
+            onchange: e => editMoney(d, 'balance', i18n.t('debt.err.balanceNumber'), e, refreshAll) }), belowZero.balance),
           el('td', { class: 'num' }, el('input', { type: 'number', step: '0.01', class: 'form-control form-control-sm', value: shownFigure(d, 'rate'),
             'aria-label': i18n.t('debt.aria.rate', { name: d.name }),
-            onchange: e => editMoney(d, 'rate', 'Rate', e, refreshAll) }), belowZero.rate),
+            onchange: e => editMoney(d, 'rate', i18n.t('debt.err.rateNumber'), e, refreshAll) }), belowZero.rate),
           el('td', { class: 'num' }, el('input', { type: 'number', step: '0.01', class: 'form-control form-control-sm', value: shownFigure(d, 'payment'),
             'aria-label': i18n.t('debt.aria.payment', { name: d.name }),
-            onchange: e => editMoney(d, 'payment', 'Payment', e, refreshAll) }), belowZero.payment),
+            onchange: e => editMoney(d, 'payment', i18n.t('debt.err.paymentNumber'), e, refreshAll) }), belowZero.payment),
           el('td', { class: 'num' }, el('input', { type: 'number', step: '0.01', class: 'form-control form-control-sm', value: shownFigure(d, 'extra'),
             'aria-label': i18n.t('debt.aria.extra', { name: d.name }),
-            onchange: e => editMoney(d, 'extra', 'Extra', e, refreshAll) }), belowZero.extra),
+            onchange: e => editMoney(d, 'extra', i18n.t('debt.err.extraNumber'), e, refreshAll) }), belowZero.extra),
           // A category that no longer exists in Categories/ (renamed, or a
           // hand-edited Debts.md) still gets an option of its own. Without it
           // the select falls back to "— none —" and shows a link that IS on
@@ -937,7 +937,7 @@ module.exports = function registerDebts(ctx) {
 
   /* Save writes one file through the shared guarded save (table-schema.js saveGuarded). */
   async function saveDebts() {
-    await saveGuarded({ writeFile, toast, clearDirty }, 'Debts.md', serializeDebts);
+    await saveGuarded({ writeFile, toast, clearDirty, t: i18n.t }, 'Debts.md', serializeDebts);
   }
 
   async function addDebt() {
@@ -985,12 +985,12 @@ module.exports = function registerDebts(ctx) {
     // only typed, unparseable text is an error.
     const rateText = (r.rate || '').toString().trim();
     const balance = normalizeAmount(r.balance), rate = rateText ? normalizeAmount(rateText) : 0, payment = normalizeAmount(r.payment);
-    if ([balance, rate, payment].some(v => v === null)) return toast('Balance, rate and payment must be numbers', true);
+    if ([balance, rate, payment].some(v => v === null)) return toast(i18n.t('debt.err.numbers'), true);
     // Blank is the expected case (see the field's `desc` above) — only a
     // typed, unparseable value is an error, not an empty box.
     const originalRaw = (r.original || '').toString().trim();
     const originalTyped = originalRaw ? normalizeAmount(originalRaw) : null;
-    if (originalRaw && originalTyped === null) return toast('Original amount must be a number', true);
+    if (originalRaw && originalTyped === null) return toast(i18n.t('debt.err.originalNumber'), true);
     /* Below zero is kept as typed, exactly as the table's own fields keep it
        (editMoney) — floored in the field, the text in `<key>Raw` — rather
        than silently zeroed. */

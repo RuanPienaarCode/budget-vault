@@ -517,7 +517,7 @@ module.exports = function registerServices(ctx) {
 
   /* Save writes one file through the shared guarded save (table-schema.js saveGuarded). */
   async function saveServices() {
-    await saveGuarded({ writeFile, toast, clearDirty }, 'Services.md', serializeServices);
+    await saveGuarded({ writeFile, toast, clearDirty, t: i18n.t }, 'Services.md', serializeServices);
   }
 
   async function addService() {
