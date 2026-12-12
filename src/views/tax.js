@@ -18,6 +18,13 @@ const { todayIso, daysUntil } = require('../dates');
 // (EXPECTED_ENGLISH_ONLY in tests/i18n-render.test.cjs). Namespaced: `t` is
 // the open tax year throughout this file.
 const i18n = require('../i18n');
+/* What a country profile (locale.js) prints on this page, in the reader's language.
+   locale.js is a pure module that writes English, and what it writes is also pinned by
+   its own tests, so the words are looked up HERE by the sentence it wrote — never by
+   editing the profile. A sentence a profile adds without a key prints as written (and
+   tests/tax-profile-text-keyed.test.cjs says so before it ships). */
+const TAX_TEXT = require('../tax-text');
+const L = s => (Object.prototype.hasOwnProperty.call(TAX_TEXT, s) ? i18n.t(TAX_TEXT[s]) : s);
 
 module.exports = function registerTax(ctx) {
   const { S, $, app, toast, writeFile, writeBinary, fileAt, pathTaken, locale, money } = ctx;
@@ -33,9 +40,7 @@ module.exports = function registerTax(ctx) {
      deadline dates are country-profile defaults, not authoritative guidance. */
   function disclaimer() {
     const a = locale().authority;
-    return 'This tracker is a personal checklist, not tax advice. Seeded steps, documents and ' +
-      `deadline dates are editable starting points that change from year to year — confirm anything ` +
-      `important with ${a === 'Tax' ? 'your tax authority' : a} or a registered tax professional.`;
+    return i18n.t('tax.disclaimer', { authority: a === 'Tax' ? i18n.t('tax.authorityYour') : a });
   }
 
   /* ------------------------------ render -------------------------------- */
@@ -45,17 +50,15 @@ module.exports = function registerTax(ctx) {
     $('#taxEmptyCard').classList.toggle('hidden', years.length > 0);
     $('#taxContent').classList.toggle('hidden', !years.length);
     if (!years.length) {
-      $('#taxEmptyIntro').textContent = loc.taxIntro;
-      $('#taxEmptyHint').textContent =
-        `Labels, tax-year dates and the starter checklist follow your country — currently ${loc.label}, ` +
-        'changeable in the plugin settings. ' + disclaimer();
-      $('#taxStart').textContent = `Start tracking the ${currentTaxYear()} tax year`;
+      $('#taxEmptyIntro').textContent = L(loc.taxIntro);
+      $('#taxEmptyHint').textContent = i18n.t('tax.empty.hint', { country: L(loc.label) }) + ' ' + disclaimer();
+      $('#taxStart').textContent = i18n.t('tax.empty.start', { year: currentTaxYear() });
       return;
     }
 
     const t = T();
     $('#taxSubNote').empty();
-    $('#taxSubNote').append(`Tax year ${S.taxYear} (${loc.yearSpan(+S.taxYear)}) · saved to `,
+    $('#taxSubNote').append(i18n.t('tax.sub.year', { year: S.taxYear, span: loc.yearSpan(+S.taxYear) }) + ' ',
       el('code', {}, `Tax/${S.taxYear}.md`));
 
     const sel = $('#taxYearSel'); sel.empty();
@@ -78,7 +81,7 @@ module.exports = function registerTax(ctx) {
     box.append(' · ');
     for (const y of orphans) {
       const b = el('button', { class: 'btn-ghost', style: 'padding:0.1rem 0.5rem;font-size:0.78rem',
-        'aria-label': i18n.t('tax.aria.createYear', { year: y }) }, `Tax/${y}/ has files — add ${y}`);
+        'aria-label': i18n.t('tax.aria.createYear', { year: y }) }, i18n.t('tax.orphan', { year: y }));
       b.addEventListener('click', async () => {
         // Through the guarded switch: seeding straight into S.taxYear would
         // save the NEW year, clear S.taxDirty and disable Save while the
@@ -122,17 +125,17 @@ module.exports = function registerTax(ctx) {
        "3 d overdue" — the one abbreviated unit in the app, on the tile a
        household reads when it is already late — and a count of one read
        "1 days" either side of the deadline. */
-    const days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
-    tile('Deadline', d === null ? '—' : d < 0 ? `${days(-d)} overdue` : days(d),
+    const days = n => i18n.t('tax.days', { count: n });
+    tile(i18n.t('tax.kpi.deadline'), d === null ? '—' : d < 0 ? i18n.t('tax.overdue', { days: days(-d) }) : days(d),
       d !== null && d < 0 ? 'text-danger' : d !== null && d <= 30 ? 'text-warning' : '');
     const steps = t.steps.filter(s => s.status !== 'n/a');
-    tile('Steps done', `${steps.filter(s => s.status === 'done').length} / ${steps.length}`);
+    tile(i18n.t('tax.kpi.stepsDone'), `${steps.filter(s => s.status === 'done').length} / ${steps.length}`);
     const docs = t.docs.filter(x => x.status !== 'n/a');
     const ready = docs.filter(x => x.status === 'uploaded').length;
-    tile('Documents in', `${ready} / ${docs.length}`, ready === docs.length && docs.length ? 'text-success' : '');
-    tile('Figures', String((t.figures || []).length));
+    tile(i18n.t('tax.kpi.docsIn'), `${ready} / ${docs.length}`, ready === docs.length && docs.length ? 'text-success' : '');
+    tile(i18n.t('tax.kpi.figures'), String((t.figures || []).length));
     const typeLabel = (locale().taxpayerTypes.find(([v]) => v === t.taxpayer_type) || [])[1];
-    tile('Taxpayer', typeLabel || 'Unknown');
+    tile(i18n.t('tax.kpi.taxpayer'), typeLabel ? L(typeLabel) : i18n.t('tax.unknown'));
   }
 
   /* Editable fields never call renderTax(). `change` fires on blur, so on a
@@ -165,18 +168,18 @@ module.exports = function registerTax(ctx) {
        page — was sent to the top of it between the two (audit of 11 Nov 2026,
        task 16). */
     b.append(el('div', { class: 'row tax-season-row' },
-      field('Taxpayer type', el('select', { class: 'form-select form-select-sm', 'data-focus-key': 'taxpayer',
+      field(i18n.t('tax.field.taxpayerType'), el('select', { class: 'form-select form-select-sm', 'data-focus-key': 'taxpayer',
         onchange: e => { t.taxpayer_type = e.target.value; mark(); renderSeason(t); refreshDerived(t); refocus(b, 'taxpayer'); } },
         ...loc.taxpayerTypes
-          .map(([v, l]) => el('option', { value: v, ...(t.taxpayer_type === v ? { selected: '' } : {}) }, l)))),
-      field('Assessment', el('select', { class: 'form-select form-select-sm', 'data-focus-key': 'assessment',
+          .map(([v, l]) => el('option', { value: v, ...(t.taxpayer_type === v ? { selected: '' } : {}) }, L(l))))),
+      field(i18n.t('tax.field.assessment'), el('select', { class: 'form-select form-select-sm', 'data-focus-key': 'assessment',
         onchange: e => { t.assessment = e.target.value; mark(); renderSeason(t); refreshDerived(t); refocus(b, 'assessment'); } },
         ...loc.assessments
-          .map(([v, l]) => el('option', { value: v, ...(t.assessment === v ? { selected: '' } : {}) }, l)))),
+          .map(([v, l]) => el('option', { value: v, ...(t.assessment === v ? { selected: '' } : {}) }, L(l))))),
       // Only the Deadline KPI tile reads these.
-      field(loc.deadlineLabels[0], dateInput(t.deadline_standard, { class: 'form-control form-control-sm' },
+      field(L(loc.deadlineLabels[0]), dateInput(t.deadline_standard, { class: 'form-control form-control-sm' },
         v => { t.deadline_standard = v; mark(); refreshDerived(t); })),
-      field(loc.deadlineLabels[1], dateInput(t.deadline_provisional, { class: 'form-control form-control-sm' },
+      field(L(loc.deadlineLabels[1]), dateInput(t.deadline_provisional, { class: 'form-control form-control-sm' },
         v => { t.deadline_provisional = v; mark(); refreshDerived(t); }))));
 
     // Outcome fields only once there is an outcome — they are noise before it.
@@ -205,7 +208,7 @@ module.exports = function registerTax(ctx) {
           const raw = e.target.value.trim();
           const n = raw === '' ? null : normalizeAmount(raw);
           if (raw !== '' && n === null) {
-            toast(`${what} must be a number`, true);
+            toast(what(), true);
             e.target.value = shown(key);
             return;
           }
@@ -214,21 +217,21 @@ module.exports = function registerTax(ctx) {
         } }));
       b.append(el('div', { class: 'row tax-season-row' },
         // Nothing else displays the date or the reference — mark only.
-        field('Assessment date', dateInput(t.assessment_date, { class: 'form-control form-control-sm' },
+        field(i18n.t('tax.field.assessmentDate'), dateInput(t.assessment_date, { class: 'form-control form-control-sm' },
           v => { t.assessment_date = v; mark(); refreshDerived(t); })),
-        field('Reference', el('input', { type: 'text', class: 'form-control form-control-sm', value: t.assessment_ref,
-          placeholder: 'Notice / document no.', onchange: e => { t.assessment_ref = e.target.value.trim(); mark(); } })),
-        num('Result (− = refund)', 'Result', 'assessment_result', '-1250.00'),
-        num('Taxable income assessed', 'Taxable income', 'assessment_income', '0.00')));
+        field(i18n.t('tax.field.reference'), el('input', { type: 'text', class: 'form-control form-control-sm', value: t.assessment_ref,
+          placeholder: i18n.t('tax.field.referencePh'), onchange: e => { t.assessment_ref = e.target.value.trim(); mark(); } })),
+        num(i18n.t('tax.field.result'), () => i18n.t('tax.err.resultNumber'), 'assessment_result', '-1250.00'),
+        num(i18n.t('tax.field.incomeAssessed'), () => i18n.t('tax.err.incomeNumber'), 'assessment_income', '0.00')));
     }
 
-    b.append(el('p', { class: 'tax-season-msg' }, loc.seasonMsgs(t).join(' ')));
+    b.append(el('p', { class: 'tax-season-msg' }, loc.seasonMsgs(t).map(L).join(' ')));
 
     checksBox = el('div', {});
     b.append(checksBox);
     renderChecks(t);
 
-    b.append(el('p', { class: 'text-muted', style: 'font-size:12.5px;margin:0 0 6px' }, loc.safetyNote));
+    b.append(el('p', { class: 'text-muted', style: 'font-size:12.5px;margin:0 0 6px' }, L(loc.safetyNote)));
     b.append(el('p', { class: 'text-muted', style: 'font-size:12.5px;margin:0' }, disclaimer()));
   }
 
@@ -250,12 +253,11 @@ module.exports = function registerTax(ctx) {
     if (loc.currency && S.settings.currency && loc.currency !== S.settings.currency) {
       checksBox.append(el('p', { class: 'tax-check' },
         icoEl(['info', 'alert-circle']), ' ',
-        `Every figure below is in ${loc.currency} — tax figures come off your certificates and the thresholds are ${loc.authority || 'the tax authority'}'s, `
-        + `so this page is in ${loc.currency} even though the rest of your budget is in ${S.settings.currency}. Nothing is converted.`));
+        i18n.t('tax.currencyNote', { currency: loc.currency, authority: loc.authority || i18n.t('tax.authorityThe'), home: S.settings.currency })));
     }
     for (const m of loc.figureChecks(t.figures || [], +S.taxYear, t, S.settings.currency) || []) {
       checksBox.append(el('p', { class: `tax-check ${m.ok ? 'tax-check-ok' : 'tax-check-warn'}` },
-        icoEl(m.ok ? ['circle-check', 'check-circle'] : ['alert-triangle', 'triangle-alert']), ' ', m.text));
+        icoEl(m.ok ? ['circle-check', 'check-circle'] : ['alert-triangle', 'triangle-alert']), ' ', m.key ? i18n.t(m.key, m.params) : m.text));
     }
   }
 
@@ -263,15 +265,14 @@ module.exports = function registerTax(ctx) {
   function renderFigures(t) {
     const loc = locale();
     const figures = t.figures || (t.figures = []);
-    $('#taxFiguresSub').textContent =
-      'Amounts from your certificates, by source code — what the documents actually say, so the checks above have something to read.';
+    $('#taxFiguresSub').textContent = i18n.t('tax.figures.sub');
 
     const tbl = $('#taxFiguresTable');
     keepScroll(tbl, () => {
       tbl.empty();
       tbl.append(el('thead', {}, el('tr', {},
-        el('th', { scope: 'col' }, loc.figureCodeLabel), el('th', { scope: 'col' }, 'Description'),
-        el('th', { scope: 'col' }, 'Source'), el('th', { scope: 'col', class: 'num' }, 'Amount'),
+        el('th', { scope: 'col' }, L(loc.figureCodeLabel)), el('th', { scope: 'col' }, i18n.t('tx.col.desc')),
+        el('th', { scope: 'col' }, i18n.t('tax.col.source')), el('th', { scope: 'col', class: 'num' }, i18n.t('bud.col.amount')),
         el('th', { scope: 'col' }, ''))));
 
       const body = el('tbody', {});
@@ -286,8 +287,8 @@ module.exports = function registerTax(ctx) {
         body.append(el('tr', {},
           el('td', {}, el('input', { type: 'text', class: 'form-control form-control-sm', value: f.code,
             'aria-label': f.description
-              ? i18n.t('tax.aria.codeFor', { label: loc.figureCodeLabel, description: f.description })
-              : i18n.t('tax.aria.codeForThis', { label: loc.figureCodeLabel }),
+              ? i18n.t('tax.aria.codeFor', { label: L(loc.figureCodeLabel), description: f.description })
+              : i18n.t('tax.aria.codeForThis', { label: L(loc.figureCodeLabel) }),
             onchange: e => { f.code = e.target.value.trim(); refresh(); } })),
           el('td', {}, txt(f, 'description')),
           el('td', {}, txt(f, 'source')),
@@ -307,7 +308,7 @@ module.exports = function registerTax(ctx) {
               const raw = e.target.value.trim();
               const n = raw === '' ? 0 : normalizeAmount(raw);
               if (n === null) {
-                toast('Amount must be a number', true);
+                toast(i18n.t('owed.err.amountNumber'), true);
                 e.target.value = f.amount === 0 ? '' : String(f.amount);
                 return;
               }
@@ -325,7 +326,7 @@ module.exports = function registerTax(ctx) {
       }
       if (!figures.length) {
         body.append(el('tr', {}, el('td', { colspan: '5', class: 'text-muted' },
-          'No figures yet — add the amounts off your certificates to unlock the checks.')));
+          i18n.t('tax.figures.empty'))));
       }
       tbl.append(body);
       renderFigureTotals(t);
@@ -337,7 +338,7 @@ module.exports = function registerTax(ctx) {
      keep the column names and the table semantics (dom.js tableCells). The
      totals rows live in a <tfoot> that renderFigureTotals swaps on its own, so
      the stamp is re-applied there too; it is idempotent. */
-  const stampFigures = tbl => tableCells(tbl, [locale().figureCodeLabel, 'Description', 'Source', 'Amount', null]);
+  const stampFigures = tbl => tableCells(tbl, [L(locale().figureCodeLabel), i18n.t('tx.col.desc'), i18n.t('tax.col.source'), i18n.t('bud.col.amount'), null]);
 
   /* Totals grouped by code: one row per code, which is the shape a return asks
      for (three banks' interest is one 4201 line, not three). Replaced on its
@@ -379,7 +380,7 @@ module.exports = function registerTax(ctx) {
     for (const [code, total] of [...byCode].sort((a, b) => a[0].localeCompare(b[0]))) {
       foot.append(el('tr', { class: 'tax-fig-total' },
         el('td', { style: 'font-weight:600' }, code),
-        el('td', { colspan: '2', class: 'text-muted' }, `Total for ${code}`),
+        el('td', { colspan: '2', class: 'text-muted' }, i18n.t('tax.figures.total', { code })),
         el('td', { class: 'num', style: 'font-weight:600' }, figureMoney(total)),
         el('td', {})));
     }
@@ -388,7 +389,8 @@ module.exports = function registerTax(ctx) {
   }
 
   const STEP_CYCLE = { todo: 'busy', busy: 'done', done: 'n/a', 'n/a': 'todo' };
-  const STEP_LABEL = { todo: 'To do', busy: 'Busy', done: 'Done', 'n/a': 'N/A' };
+  // Keys, said when the pill is drawn (this runs before the reader's language is known).
+  const STEP_LABEL = { todo: () => i18n.t('tax.step.todo'), busy: () => i18n.t('tax.step.busy'), done: () => i18n.t('tax.step.done'), 'n/a': () => i18n.t('tax.step.na') };
   const STEP_ICO = { todo: ['circle'], busy: ['hourglass'], done: ['circle-check', 'check-circle'], 'n/a': ['circle-slash', 'slash'] };
 
   const stepOverdue = s => s.status !== 'done' && s.status !== 'n/a' && daysTo(s.due) !== null && daysTo(s.due) < 0;
@@ -410,14 +412,14 @@ module.exports = function registerTax(ctx) {
     keepScroll(tbl, () => {
       tbl.empty();
       tbl.append(el('thead', {}, el('tr', {},
-        el('th', { scope: 'col' }, 'Step'), el('th', { scope: 'col' }, 'Status'),
-        el('th', { scope: 'col' }, 'Due'), el('th', { scope: 'col' }, 'Notes'), el('th', { scope: 'col' }, ''))));
+        el('th', { scope: 'col' }, i18n.t('tax.col.step')), el('th', { scope: 'col' }, i18n.t('owed.col.status')),
+        el('th', { scope: 'col' }, i18n.t('tax.col.due')), el('th', { scope: 'col' }, i18n.t('bud.col.notes')), el('th', { scope: 'col' }, ''))));
       const body = el('tbody', {});
       for (const [i, s] of t.steps.entries()) {
         const pill = el('button', { class: `status-pill tax-${s.status.replace('/', '')}`, 'data-focus-key': `pill:${i}`,
           /* One key per status, spelled as the class beside it is: 'n/a' is 'na'. */
           'aria-label': i18n.t('tax.aria.step.' + s.status.replace('/', '')) },
-          icoEl(STEP_ICO[s.status]), STEP_LABEL[s.status]);
+          icoEl(STEP_ICO[s.status]), STEP_LABEL[s.status]());
         pill.addEventListener('click', () => { s.status = STEP_CYCLE[s.status]; mark(); renderSteps(t, `pill:${t.steps.indexOf(s)}`); renderTaxKpis(t); });
         body.append(el('tr', { class: s.status === 'n/a' ? 'svc-inactive' : '' },
           el('td', { style: 'font-weight:600' }, s.step),
@@ -438,31 +440,31 @@ module.exports = function registerTax(ctx) {
               renderSteps(t, [`del:${row}`, `del:${row - 1}`, $('#taxAddStep')]); renderTaxKpis(t);
             } }, '✕'))));
       }
-      if (!t.steps.length) body.append(el('tr', {}, el('td', { colspan: '5', class: 'text-muted' }, 'No steps yet.')));
+      if (!t.steps.length) body.append(el('tr', {}, el('td', { colspan: '5', class: 'text-muted' }, i18n.t('tax.steps.empty'))));
       tbl.append(body);
-      tableCells(tbl, ['Step', 'Status', 'Due', 'Notes', null]);
+      tableCells(tbl, [i18n.t('tax.col.step'), i18n.t('owed.col.status'), i18n.t('tax.col.due'), i18n.t('bud.col.notes'), null]);
     });
     if (landing !== undefined) refocus(tbl, landing);
   }
 
   const DOC_CYCLE = { needed: 'n/a', uploaded: 'needed', 'n/a': 'needed' };
-  const DOC_LABEL = { needed: 'Needed', uploaded: 'Uploaded', 'n/a': 'N/A' };
+  const DOC_LABEL = { needed: () => i18n.t('tax.doc.needed'), uploaded: () => i18n.t('tax.doc.uploaded'), 'n/a': () => i18n.t('tax.step.na') };
   const DOC_ICO = { needed: ['hourglass'], uploaded: ['circle-check', 'check-circle'], 'n/a': ['circle-slash', 'slash'] };
 
   function renderDocs(t, landing) {
     $('#taxDocsSub').empty();
-    $('#taxDocsSub').append('Certificates & records for the return · files stored in ', el('code', {}, `Tax/${S.taxYear}/`));
+    $('#taxDocsSub').append(i18n.t('tax.docs.sub') + ' ', el('code', {}, `Tax/${S.taxYear}/`));
     const tbl = $('#taxDocsTable');
     keepScroll(tbl, () => {
       tbl.empty();
       tbl.append(el('thead', {}, el('tr', {},
-        el('th', { scope: 'col' }, 'Document'), el('th', { scope: 'col' }, 'Source'), el('th', { scope: 'col' }, 'Status'),
-        el('th', { scope: 'col' }, 'File'), el('th', { scope: 'col' }, 'Notes'), el('th', { scope: 'col' }, ''))));
+        el('th', { scope: 'col' }, i18n.t('tax.col.document')), el('th', { scope: 'col' }, i18n.t('tax.col.source')), el('th', { scope: 'col' }, i18n.t('owed.col.status')),
+        el('th', { scope: 'col' }, i18n.t('tax.col.file')), el('th', { scope: 'col' }, i18n.t('bud.col.notes')), el('th', { scope: 'col' }, ''))));
       const body = el('tbody', {});
       for (const [i, d] of t.docs.entries()) {
         const pill = el('button', { class: `status-pill tax-${d.status.replace('/', '')}`, 'data-focus-key': `pill:${i}`,
           'aria-label': i18n.t('tax.aria.doc.' + d.status.replace('/', '')) },
-          icoEl(DOC_ICO[d.status]), DOC_LABEL[d.status]);
+          icoEl(DOC_ICO[d.status]), DOC_LABEL[d.status]());
         // Cycling away from "uploaded" only changes the status — the file link
         // (and the file itself) stays.
         pill.addEventListener('click', () => { d.status = DOC_CYCLE[d.status]; mark(); renderDocs(t, `pill:${t.docs.indexOf(d)}`); renderTaxKpis(t); });
@@ -478,7 +480,7 @@ module.exports = function registerTax(ctx) {
         }
         const addBtn = el('button', { class: 'btn-ghost btn-ghost-sm', 'data-focus-key': `upload:${i}`,
           'aria-label': d.file ? i18n.t('tax.aria.addFile', { name: d.name }) : i18n.t('tax.aria.uploadFile', { name: d.name }) },
-          icoEl(['cloud-upload', 'upload-cloud']), d.file ? ' Add' : ' Upload');
+          icoEl(['cloud-upload', 'upload-cloud']), ' ' + i18n.t(d.file ? 'tax.btn.add' : 'tax.btn.upload'));
         addBtn.addEventListener('click', () => { pendingDocTarget = d; $('#taxFileInput').click(); });
         fileCell.append(addBtn);
         body.append(el('tr', { class: d.status === 'n/a' ? 'svc-inactive' : '' },
@@ -495,9 +497,9 @@ module.exports = function registerTax(ctx) {
               const kept = fileList(d);
               const op = opWriterOf(ctx);   // the state this dialog was opened over (io.js opWriter)
               const go = !kept.length || await confirmModal(app, {
-                title: 'Remove document row',
-                message: `Remove "${d.name}" from the list? ${kept.length === 1 ? `The uploaded file ${kept[0]} stays` : `The ${kept.length} uploaded files stay`} in Tax/${S.taxYear}/ — delete them from the vault yourself if you want them gone.`,
-                confirmText: 'Remove row',
+                title: i18n.t('tax.doc.removeTitle'),
+                message: i18n.t('tax.doc.removeMessage', { name: d.name, count: kept.length, file: kept[0], folder: `Tax/${S.taxYear}/` }),
+                confirmText: i18n.t('tax.doc.removeConfirm'),
               });
               if (!go) return;
               if (op.replaced()) return toast(op.replaced(), true);
@@ -506,9 +508,9 @@ module.exports = function registerTax(ctx) {
               renderDocs(t, [`del:${row}`, `del:${row - 1}`, $('#taxAddDoc')]); renderTaxKpis(t);
             } }, '✕'))));
       }
-      if (!t.docs.length) body.append(el('tr', {}, el('td', { colspan: '6', class: 'text-muted' }, 'No documents yet.')));
+      if (!t.docs.length) body.append(el('tr', {}, el('td', { colspan: '6', class: 'text-muted' }, i18n.t('tax.docs.empty'))));
       tbl.append(body);
-      tableCells(tbl, ['Document', 'Source', 'Status', 'File', 'Notes', null]);
+      tableCells(tbl, [i18n.t('tax.col.document'), i18n.t('tax.col.source'), i18n.t('owed.col.status'), i18n.t('tax.col.file'), i18n.t('bud.col.notes'), null]);
     });
     if (landing !== undefined) refocus(tbl, landing);
   }
@@ -524,7 +526,7 @@ module.exports = function registerTax(ctx) {
 
   function openDoc(name) {
     const f = fileAt(`Tax/${S.taxYear}/${name}`);
-    if (!f) return toast(`File not found: Tax/${S.taxYear}/${name}`, true);
+    if (!f) return toast(i18n.t('tax.err.fileNotFound', { path: `Tax/${S.taxYear}/${name}` }), true);
     app.workspace.getLeaf('tab').openFile(f);
   }
 
@@ -564,7 +566,7 @@ module.exports = function registerTax(ctx) {
       seen = now;
       return true;
     };
-    const lost = () => toast(`The budget was read again while this upload was waiting, and the tax year ${year} or its row is no longer there, so nothing was saved. Upload it again from the Tax page.`, true);
+    const lost = () => toast(i18n.t('tax.err.uploadLost', { year }), true);
 
     const buf = await file.arrayBuffer();
 
@@ -573,32 +575,32 @@ module.exports = function registerTax(ctx) {
     const dupe = await findDuplicate(buf);
     if (dupe) {
       const reuse = await confirmModal(app, {
-        title: 'Already in this tax year',
-        message: `"${file.name}" is byte-identical to ${dupe}, already stored in Tax/${S.taxYear}/. Point the row at the existing file instead of saving a second copy?`,
-        confirmText: 'Use the existing file',
+        title: i18n.t('tax.dup.title'),
+        message: i18n.t('tax.dup.message', { file: file.name, existing: dupe, folder: `Tax/${S.taxYear}/` }),
+        confirmText: i18n.t('tax.dup.confirm'),
       });
       if (op.replaced()) return toast(op.replaced(), true);
       if (reuse) return attachExisting(t, dupe);
     }
 
     if (!target) {
-      const NEW = '＋ New document row';
+      const NEW = '＋ ' + i18n.t('tax.attach.newRow');
       // Options carry the row INDEX as their value. Two rows can share a label
       // — the ZA seed ships two "IT3(b) interest certificate" rows — and both
       // indexOf and the dropdown itself collapse duplicates, so a label lookup
       // silently attaches the second bank's certificate to the first row.
       const openRows = t.docs.filter(d => !d.file);
       const options = openRows.map((d, i) => ({ value: String(i), label: `${d.name} — ${d.source}` }));
-      const r = await askFields(app, `Attach "${file.name}"`, [
-        { key: 'to', label: 'Attach to', type: 'select',
+      const r = await askFields(app, i18n.t('tax.attach.title', { file: file.name }), [
+        { key: 'to', label: i18n.t('tax.attach.to'), type: 'select',
           options: [...options, { value: NEW, label: NEW }], value: options.length ? '0' : NEW },
       ]);
       if (!r) return;
       if (op.replaced()) return toast(op.replaced(), true);
       if (r.to === NEW) {
-        const n = await askFields(app, 'New document', [
-          { key: 'name', label: 'Document name', type: 'text', value: file.name.replace(/\.[^.]+$/, '') },
-          { key: 'source', label: 'Source', type: 'text' },
+        const n = await askFields(app, i18n.t('tax.doc.new'), [
+          { key: 'name', label: i18n.t('tax.doc.name'), type: 'text', value: file.name.replace(/\.[^.]+$/, '') },
+          { key: 'source', label: i18n.t('tax.col.source'), type: 'text' },
         ]);
         if (!n || !n.name.trim()) return;
         if (op.replaced()) return toast(op.replaced(), true);
@@ -636,7 +638,7 @@ module.exports = function registerTax(ctx) {
        the file is said, and nothing of the state that won is touched or saved.
        The same book re-read: the row is looked up again before it is linked. */
     if (op.replaced() || !rebind()) {
-      return toast(`${name} was saved, but the budget was read again while it was writing (another book opened, or its files changed), so no document row was linked to it. Open that book's Tax page to attach it.`, true);
+      return toast(i18n.t('tax.err.savedUnlinked', { name }), true);
     }
     setFileList(target, [...fileList(target), name]);
     target.status = 'uploaded';
@@ -647,9 +649,9 @@ module.exports = function registerTax(ctx) {
     if (isEncryptedPdf(buf)) {
       const hint = 'Password-protected — open outside Obsidian.';
       if (!target.notes.includes(hint)) target.notes = target.notes ? `${target.notes} ${hint}` : hint;
-      toast(`Uploaded ${name} — password-protected, so it won't preview in Obsidian.`);
+      toast(i18n.t('tax.toast.uploadedProtected', { name }));
     } else {
-      toast(`Uploaded ${name}`);
+      toast(i18n.t('tax.toast.uploaded', { name }));
     }
     // Show the new attachment (and the "Documents in" tile) before the write —
     // the row was only in memory until now, so nothing on screen reflected it.
@@ -689,20 +691,20 @@ module.exports = function registerTax(ctx) {
   }
 
   async function attachExisting(t, name) {
-    const NEW = '＋ New document row';
+    const NEW = '＋ ' + i18n.t('tax.attach.newRow');
     const options = t.docs.map((d, i) => ({ value: String(i), label: `${d.name} — ${d.source}` }));
     const op = opWriterOf(ctx);   // the state this dialog was opened over (io.js opWriter)
-    const r = await askFields(app, `Point a row at "${name}"`, [
-      { key: 'to', label: 'Attach to', type: 'select',
+    const r = await askFields(app, i18n.t('tax.attach.pointTitle', { name }), [
+      { key: 'to', label: i18n.t('tax.attach.to'), type: 'select',
         options: [...options, { value: NEW, label: NEW }], value: options.length ? '0' : NEW },
     ]);
     if (!r) return;
     if (op.replaced()) return toast(op.replaced(), true);
     let target;
     if (r.to === NEW) {
-      const n = await askFields(app, 'New document', [
-        { key: 'name', label: 'Document name', type: 'text', value: name.replace(/\.[^.]+$/, '') },
-        { key: 'source', label: 'Source', type: 'text' },
+      const n = await askFields(app, i18n.t('tax.doc.new'), [
+        { key: 'name', label: i18n.t('tax.doc.name'), type: 'text', value: name.replace(/\.[^.]+$/, '') },
+        { key: 'source', label: i18n.t('tax.col.source'), type: 'text' },
       ]);
       if (!n || !n.name.trim()) return;
       if (op.replaced()) return toast(op.replaced(), true);
@@ -725,7 +727,7 @@ module.exports = function registerTax(ctx) {
     if (!(await saveTax())) { mark(); renderTax(); refocus($('#taxDocsTable'), landing); return; }
     renderTax();
     refocus($('#taxDocsTable'), landing);
-    toast(`Linked ${name} — no second copy written.`);
+    toast(i18n.t('tax.toast.linked', { name }));
   }
 
   /* A PDF trailer carrying /Encrypt is password-protected. Scan the tail, where
@@ -837,9 +839,9 @@ module.exports = function registerTax(ctx) {
   /* ------------------------------ actions -------------------------------- */
   async function addTaxStep() {
     const op = opWriterOf(ctx, { book: true });   // bound to the BOOK, not the exact load: this only creates from what is typed (io.js opWriter({ book: true }))
-    const r = await askFields(app, 'New step', [
-      { key: 'step', label: 'Step', type: 'text' },
-      { key: 'due', label: 'Due (optional)', type: 'text', placeholder: 'YYYY-MM-DD' },
+    const r = await askFields(app, i18n.t('tax.step.new'), [
+      { key: 'step', label: i18n.t('tax.col.step'), type: 'text' },
+      { key: 'due', label: i18n.t('tax.step.dueOptional'), type: 'text', placeholder: 'YYYY-MM-DD' },
     ]);
     if (!r || !r.step.trim()) return;
     if (op.replaced()) return toast(op.replaced(), true);
@@ -849,9 +851,9 @@ module.exports = function registerTax(ctx) {
 
   async function addTaxDoc() {
     const op = opWriterOf(ctx, { book: true });   // bound to the BOOK, not the exact load: this only creates from what is typed (io.js opWriter({ book: true }))
-    const r = await askFields(app, 'New document', [
-      { key: 'name', label: 'Document name', type: 'text' },
-      { key: 'source', label: 'Source (who issues it)', type: 'text' },
+    const r = await askFields(app, i18n.t('tax.doc.new'), [
+      { key: 'name', label: i18n.t('tax.doc.name'), type: 'text' },
+      { key: 'source', label: i18n.t('tax.doc.sourceWho'), type: 'text' },
     ]);
     if (!r || !r.name.trim()) return;
     if (op.replaced()) return toast(op.replaced(), true);
@@ -862,11 +864,11 @@ module.exports = function registerTax(ctx) {
   async function addTaxFigure() {
     if (!S.taxYear) return;
     const op = opWriterOf(ctx, { book: true });   // bound to the BOOK, not the exact load: this only creates from what is typed (io.js opWriter({ book: true }))
-    const r = await askFields(app, 'New figure', [
-      { key: 'code', label: locale().figureCodeLabel, type: 'text' },
-      { key: 'description', label: 'Description', type: 'text' },
-      { key: 'source', label: 'Source (which certificate)', type: 'text' },
-      { key: 'amount', label: 'Amount', type: 'text', placeholder: '0.00' },
+    const r = await askFields(app, i18n.t('tax.figure.new'), [
+      { key: 'code', label: L(locale().figureCodeLabel), type: 'text' },
+      { key: 'description', label: i18n.t('tx.col.desc'), type: 'text' },
+      { key: 'source', label: i18n.t('tax.figure.sourceWhich'), type: 'text' },
+      { key: 'amount', label: i18n.t('bud.col.amount'), type: 'text', placeholder: '0.00' },
     ]);
     if (!r || !r.code.trim()) return;
     if (op.replaced()) return toast(op.replaced(), true);
@@ -876,7 +878,7 @@ module.exports = function registerTax(ctx) {
        adds nothing and says so, rather than a figure of 0 nobody typed. */
     const raw = (r.amount || '').trim();
     const amount = raw === '' ? 0 : normalizeAmount(raw);
-    if (amount === null) return toast('Amount must be a number', true);
+    if (amount === null) return toast(i18n.t('owed.err.amountNumber'), true);
     T().figures.push({
       code: r.code.trim(), description: (r.description || '').trim(),
       source: (r.source || '').trim(), amount,
@@ -920,13 +922,13 @@ module.exports = function registerTax(ctx) {
     const years = Object.keys(S.tax).map(Number);
     const suggested = years.length ? Math.max(...years) + 1 : currentTaxYear();
     const op = opWriterOf(ctx, { book: true });   // bound to the BOOK, not the exact load: this only creates from what is typed (io.js opWriter({ book: true }))
-    const r = await askFields(app, 'New tax year', [
-      { key: 'year', label: locale().yearHint, type: 'number', value: String(suggested) },
+    const r = await askFields(app, i18n.t('tax.year.new'), [
+      { key: 'year', label: L(locale().yearHint), type: 'number', value: String(suggested) },
     ]);
     if (!r) return;
     if (op.replaced()) return toast(op.replaced(), true);
     const year = parseInt(r.year, 10);
-    if (!year || year < 2000 || year > 2100) return toast('Not a valid year', true);
+    if (!year || year < 2000 || year > 2100) return toast(i18n.t('tax.err.badYear'), true);
     if (S.tax[String(year)]) return changeTaxYear(String(year));
     if (!await confirmDiscard()) return;
     const prevYear = S.taxYear;
@@ -963,17 +965,13 @@ module.exports = function registerTax(ctx) {
     const steps = (t.steps || []).length;
     const op = opWriterOf(ctx);   // the state this dialog was opened over (io.js opWriter)
     const go = await confirmModal(app, {
-      title: `Delete tax year ${year}`,
-      message: (file
-        ? `Move Tax/${year}.md to your vault trash? `
-        : `There is no Tax/${year}.md on disk yet, so the year is simply dropped from the app. `)
-        + `Its ${steps} checklist step${steps === 1 ? '' : 's'} and ${docs} document `
-        + `${docs === 1 ? 'row' : 'rows'} go with the page. `
-        + (folder
-          ? `Everything uploaded into Tax/${year}/ stays exactly where it is — the folder is left alone, `
-            + 'and this page will offer to build a fresh year around those files.'
-          : 'Nothing else in the vault changes.'),
-      confirmText: 'Delete year',
+      title: i18n.t('tax.del.title', { year }),
+      message: [
+        i18n.t(file ? 'tax.del.move' : 'tax.del.noFile', { file: `Tax/${year}.md` }),
+        i18n.t('tax.del.counts', { steps: i18n.t('tax.n.step', { count: steps }), docs: i18n.t('tax.n.docRow', { count: docs }) }),
+        folder ? i18n.t('tax.del.folder', { folder: `Tax/${year}/` }) : i18n.t('tax.del.nothing'),
+      ].join(' '),
+      confirmText: i18n.t('tax.del.confirm'),
     });
     if (!go) return;
     if (op.replaced()) return toast(op.replaced(), true);
@@ -981,7 +979,7 @@ module.exports = function registerTax(ctx) {
       try {
         await op.trashFile(file);
       } catch (e) {
-        return toast(`Could not delete that tax year: ${(e && e.message) || e}`, true);
+        return toast(i18n.t('tax.err.deleteYear', { error: (e && e.message) || e }), true);
       }
     }
     delete S.tax[year];
@@ -1003,7 +1001,7 @@ module.exports = function registerTax(ctx) {
        still standing the button is still there, holds focus, and this leaves
        it alone. */
     refocus($('#taxEmptyCard'), $('#taxStart'));
-    toast(`Deleted the ${year} tax year`);
+    toast(i18n.t('tax.toast.deleted', { year }));
   }
 
   /* Every path that changes S.taxYear goes through this first. Discarding
@@ -1013,9 +1011,9 @@ module.exports = function registerTax(ctx) {
   async function confirmDiscard() {
     if (!S.taxDirty) return true;
     const go = await confirmModal(app, {
-      title: 'Unsaved tax changes',
-      message: 'Switching tax year will discard your unsaved edits. Continue?',
-      confirmText: 'Discard & switch',
+      title: i18n.t('tax.discard.title'),
+      message: i18n.t('tax.discard.message'),
+      confirmText: i18n.t('tax.discard.confirm'),
     });
     if (!go) return false;
     /* A rejected reload here used to be an unhandled rejection that left the
@@ -1025,7 +1023,7 @@ module.exports = function registerTax(ctx) {
     try {
       await ctx.reloadFromDisk();
     } catch (e) {
-      toast(`Could not reload the vault (${e.message || e})`, true);
+      toast(i18n.t('tax.err.reload', { error: e.message || e }), true);
       return false;
     }
     return true;

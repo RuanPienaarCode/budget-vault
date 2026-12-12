@@ -624,13 +624,13 @@ const SHELL_HTML = `
       <section id="view-tax" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.tax">Tax</h1>
-          <div class="sub-note" id="taxSubNote">Tax return tracking · saved to <code>Tax/&lt;year&gt;.md</code></div>
+          <div class="sub-note" id="taxSubNote"><span data-i18n="tax.sub">Tax return tracking · saved to</span> <code>Tax/&lt;year&gt;.md</code></div>
         </div>
 
         <div class="card hidden" id="taxEmptyCard">
-          <div class="card-h"><h2>No tax year yet</h2></div>
+          <div class="card-h"><h2 data-i18n="tax.empty.h">No tax year yet</h2></div>
           <div class="body-pad">
-            <p id="taxEmptyIntro">Track a tax return season here — progress steps, the documents
+            <p id="taxEmptyIntro" data-i18n="tax.empty.intro">Track a tax return season here — progress steps, the documents
               you need and the files themselves, stored in the vault.</p>
             <p class="text-muted" id="taxEmptyHint" style="font-size:12.5px"></p>
             <p style="margin-top:1.2rem"><button class="btn-gradient" id="taxStart" style="padding:0.55rem 1.5rem"></button></p>
@@ -642,11 +642,11 @@ const SHELL_HTML = `
 
           <div class="card mb-4">
             <div class="card-h" style="align-items:center">
-              <div><h2>Season</h2><div class="sub">Taxpayer status, assessment &amp; deadlines</div></div>
+              <div><h2 data-i18n="tax.season.h">Season</h2><div class="sub" data-i18n="tax.season.sub">Taxpayer status, assessment &amp; deadlines</div></div>
               <div class="row">
                 <select id="taxYearSel" class="form-select form-select-sm" aria-label="Tax year" data-i18n-aria="tax.aria.year"></select>
-                <button class="btn-ghost" id="taxNewYear"><span class="ico" data-ico="plus"></span> New tax year</button>
-                <button class="btn-ghost" id="taxDeleteYear"><span class="ico" data-ico="trash-2|trash"></span> Delete year</button>
+                <button class="btn-ghost" id="taxNewYear"><span class="ico" data-ico="plus"></span> <span data-i18n="tax.year.new">New tax year</span></button>
+                <button class="btn-ghost" id="taxDeleteYear"><span class="ico" data-ico="trash-2|trash"></span> <span data-i18n="tax.del.confirm">Delete year</span></button>
               </div>
             </div>
             <div class="body-pad" id="taxSeasonBody"></div>
@@ -654,10 +654,10 @@ const SHELL_HTML = `
 
           <div class="card mb-4">
             <div class="card-h" style="align-items:center">
-              <div><h2>Progress</h2><div class="sub">Steps to a filed return · tap a status to advance it</div></div>
+              <div><h2 data-i18n="tax.progress.h">Progress</h2><div class="sub" data-i18n="tax.progress.sub">Steps to a filed return · tap a status to advance it</div></div>
               <div class="row">
-                <button class="btn-ghost" id="taxAddStep"><span class="ico" data-ico="plus"></span> Add step</button>
-                <button class="btn-gradient" id="taxSave" disabled>Save changes</button>
+                <button class="btn-ghost" id="taxAddStep"><span class="ico" data-ico="plus"></span> <span data-i18n="tax.step.add">Add step</span></button>
+                <button class="btn-gradient" id="taxSave" disabled data-i18n="shell.saveChanges">Save changes</button>
               </div>
             </div>
             <div class="body-pad body-pad-tight">
@@ -667,9 +667,9 @@ const SHELL_HTML = `
 
           <div class="card mb-4">
             <div class="card-h" style="align-items:center">
-              <div><h2>Figures</h2><div class="sub" id="taxFiguresSub"></div></div>
+              <div><h2 data-i18n="tax.figures.h">Figures</h2><div class="sub" id="taxFiguresSub"></div></div>
               <div class="row">
-                <button class="btn-ghost" id="taxAddFigure"><span class="ico" data-ico="plus"></span> Add figure</button>
+                <button class="btn-ghost" id="taxAddFigure"><span class="ico" data-ico="plus"></span> <span data-i18n="tax.figure.add">Add figure</span></button>
               </div>
             </div>
             <div class="body-pad body-pad-tight">
@@ -679,16 +679,16 @@ const SHELL_HTML = `
 
           <div class="card">
             <div class="card-h" style="align-items:center">
-              <div><h2>Documents</h2><div class="sub" id="taxDocsSub"></div></div>
+              <div><h2 data-i18n="tax.docs.h">Documents</h2><div class="sub" id="taxDocsSub"></div></div>
               <div class="row">
-                <button class="btn-ghost" id="taxAddDoc"><span class="ico" data-ico="plus"></span> Add document</button>
+                <button class="btn-ghost" id="taxAddDoc"><span class="ico" data-ico="plus"></span> <span data-i18n="tax.doc.add">Add document</span></button>
               </div>
             </div>
             <div class="body-pad body-pad-tight">
               <button type="button" class="upload-area" id="taxDrop" aria-controls="taxFileInput">
                 <span class="ico" data-ico="cloud-upload|upload-cloud"></span>
-                <span class="ua-line">Drop a tax document here, or click to choose a file.</span>
-                <span class="hint">PDFs and images are stored in the vault next to this year's tax file.</span>
+                <span class="ua-line" data-i18n="tax.drop">Drop a tax document here, or click to choose a file.</span>
+                <span class="hint" data-i18n="tax.drop.hint">PDFs and images are stored in the vault next to this year's tax file.</span>
               </button>
               <input type="file" id="taxFileInput" accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,application/pdf,image/*" class="hidden">
               <div class="table-responsive" style="margin-top:14px"><table class="table table-hover" id="taxDocsTable"></table></div>
