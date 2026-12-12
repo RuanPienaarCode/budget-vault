@@ -410,7 +410,11 @@ const controller = fs.readFileSync(path.join(SRC, 'controller.js'), 'utf8');
 const applyLang = (controller.match(/applyLanguage:[^\n]*\n?[^\n]*/) || [''])[0];
 ok(/applyLanguage:/.test(controller),
   'controller must expose applyLanguage() so an open view can be re-translated in place');
-ok(/applyDom\(root\)/.test(applyLang),
+/* Through the shell translation object since 12 Dec 2026 (controller.js
+   makeShellTranslation): its apply() IS applyDom(root) plus a note of the
+   language it ran in, so connectVault's follow() does not repeat the pass.
+   tests/shell-follows-plugin-language.test.cjs holds that apply() translates. */
+ok(/applyDom\(root\)|shellText\.apply\(\)/.test(applyLang),
   'applyLanguage() must re-run applyDom — otherwise the shell keeps its mounted language');
 ok(/render\(\)/.test(applyLang),
   'applyLanguage() must re-run render() — otherwise the view bodies keep their old strings');

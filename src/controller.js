@@ -470,6 +470,35 @@ async function reloadFromDisk(ctx, S, $, disableSaveButtons) {
    an edit typed there, then a trip to the Dashboard and a tap on the next-period
    arrow, was gone with no dialog. The question is about the DRAFT, not the page.
    Plain view switching asks nothing: the draft survives that and must keep to. */
+/* The shell's translation pass, and the language it last ran in.
+
+   The fixed shell text (every data-i18n element in shell.js) is static markup
+   translated in place by i18n.applyDom(). It used to run once, at mount — and
+   at mount the live language is still i18n.defaultLanguage(), Obsidian's,
+   because Settings.md (the plugin's own `language:`) is only read inside
+   connectVault(). So a plugin set to Afrikaans in an English Obsidian showed
+   English headings, dock and drawer above Afrikaans page bodies, on every open
+   (screens check of PR 197, 12 Dec 2026). The same for a hand-edit of
+   `language:` and for a book whose Settings.md names another language: both
+   reload without re-mounting.
+
+   apply() always translates and records the language it ran in; follow()
+   translates only when the live language has moved since, so the reload
+   after every file save pays nothing. `language` is a function so the factory
+   holds no opinion of how the live language is read. Guarded by
+   tests/shell-follows-plugin-language.test.cjs. */
+function makeShellTranslation({ root, applyDom, language }) {
+  let translatedIn = null;
+  return {
+    apply() { applyDom(root); translatedIn = language(); },
+    follow() {
+      if (language() === translatedIn) return false;
+      this.apply();
+      return true;
+    },
+  };
+}
+
 function makePeriodChanger({ S, ctx, confirm, render }) {
   return async function changePeriod(next) {
     if (ctx.budgetDirty()) {
@@ -537,8 +566,10 @@ function mountApp(view) {
      beside it, so this pass is a no-op in English and the markup stays readable
      as markup. Runs BEFORE the icon pass purely so a data-i18n element can
      never be handed an already-resolved icon to overwrite — no element carries
-     both today, and this keeps that cheap to maintain. */
-  applyDom(root);
+     both today, and this keeps that cheap to maintain. connectVault() runs it
+     again once Settings.md has said which language the plugin is in. */
+  const shellText = makeShellTranslation({ root, applyDom, language: () => i18n.languageTag() });
+  shellText.apply();
   root.querySelectorAll('span[data-ico]').forEach(sp => setIco(sp, sp.getAttribute('data-ico').split('|')));
 
   const $ = s => root.querySelector(s);
@@ -1053,6 +1084,12 @@ function mountApp(view) {
       }
       return;
     }
+    /* The read has just set the plugin's own language (load.js setLanguage);
+       the shell was translated in whatever language it was in before — at the
+       first load, Obsidian's. Before the empty-budget return below, so the
+       connect screen's static text is in the plugin's language too. A no-op
+       when the language did not move. */
+    shellText.follow();
     if (!S.categories.length && !Object.keys(S.txFiles).length) {
       S.loaded = false;
       syncDock();
@@ -1538,7 +1575,7 @@ function mountApp(view) {
        (Which is why applyIdentity's unnamed subtitle is read from the table
        too: as an English literal it would now undo, on every switch, the
        translation applyDom had just written into #brandSub.) */
-    applyLanguage: () => { applyDom(root); if (S.loaded) applyIdentity(); render(); },
+    applyLanguage: () => { shellText.apply(); if (S.loaded) applyIdentity(); render(); },
     /* Toggling the setting acts on open views immediately: switching it off
        lifts a gate the user is currently staring at (rather than stranding
        them behind it), switching it on covers the numbers right away. */
@@ -1582,4 +1619,4 @@ function mountApp(view) {
   };
 }
 
-module.exports = { mountApp, makePeriodChanger, makeReloadConfirmer, classifyRename, fsChangeInBudget, failedLoadShowsConnect, modalOpenIn, reloadFromDisk, applyInputMode, wireDropZone, makeReloadScheduler, makeRefusalHandler, unreadableSummary, visibleUnreadable, unreadableBannerText };
+module.exports = { mountApp, makeShellTranslation, makePeriodChanger, makeReloadConfirmer, classifyRename, fsChangeInBudget, failedLoadShowsConnect, modalOpenIn, reloadFromDisk, applyInputMode, wireDropZone, makeReloadScheduler, makeRefusalHandler, unreadableSummary, visibleUnreadable, unreadableBannerText };
