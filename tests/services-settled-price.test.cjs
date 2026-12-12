@@ -86,7 +86,7 @@ const FIBRE = { name: 'Fibre', provider: 'Fastnet', amount: 799 };
       const badge = row.badges[0] || {};
       ok(/^really R ?649$/.test(badge.text || ''), `the settled price is the verdict — got ${JSON.stringify(row.badges.map(b => b.text))}`);
       ok(badge.cls.includes('badge-savings'), 'coloured as a price below the listed one');
-      ok(/last two charges/i.test(badge.title) && /R ?649[,.]00/.test(badge.title) && /R ?799[,.]00/.test(badge.title),
+      ok(/last two charges/i.test(badge.title) && /R[ \u00a0]?649[,.]00/.test(badge.title) && /R[ \u00a0]?799[,.]00/.test(badge.title),
         `and the tooltip says what it rests on — got "${badge.title}"`);
       ok(!row.badges.some(b => b.text === 'varies'), 'no "varies"');
       ok(/Per month\s*R ?799[,.]00/.test(p.kpis[0].replace(/\s+/g, ' ')),

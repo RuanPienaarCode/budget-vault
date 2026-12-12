@@ -44,7 +44,6 @@ const ENGLISH_BACKLOG = {
   'views/notes.js': 10,
   'views/tax.js': 13,
   'views/food.js': 5,
-  'views/services.js': 2,
 };
 
 /* ------------------------------ the scanner ------------------------------- */

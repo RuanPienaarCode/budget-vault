@@ -118,9 +118,9 @@ module.exports = function registerServices(ctx) {
      sentence in the app spells that way. */
   function subtotalText(list) {
     const { primary, others } = monthlySplit((list || []).filter(s => s.active));
-    return `${money(primary)} a month`
+    return i18n.t('svc.perMonth', { amount: money(primary) })
       + (others.length ? ' · ' + i18n.t('acct.table.otherCurrencies', {
-        list: others.map(([sym, v]) => `${moneyIn(sym, v)} a month`).join(' · '),
+        list: others.map(([sym, v]) => i18n.t('svc.perMonth', { amount: moneyIn(sym, v) })).join(' · '),
       }) : '');
   }
 
@@ -268,14 +268,14 @@ module.exports = function registerServices(ctx) {
     const active = S.services.filter(s => s.active);
     const { primary: perMonth, others } = monthlySplit(active);
     const tile = kpiTiles($('#servicesKpis'));
-    tile('Per month', money(perMonth), 'st-money', otherNote(others));
-    tile('Per year', money(perMonth * 12), 'st-money', otherNote(others, 12));
+    tile(i18n.t('svc.kpi.perMonth'), money(perMonth), 'st-money', otherNote(others));
+    tile(i18n.t('svc.kpi.perYear'), money(perMonth * 12), 'st-money', otherNote(others, 12));
     /* The two counts are unchanged, deliberately. A euro subscription is still
        a subscription — the currency decides which total may hold its AMOUNT,
        not whether the thing exists, and dropping it from the count here would
        be the silent exclusion the disclosure above exists to replace. */
-    tile('Active', String(active.length));
-    tile('Total services', String(S.services.length));
+    tile(i18n.t('svc.kpi.active'), String(active.length));
+    tile(i18n.t('svc.kpi.total'), String(S.services.length));
   }
 
   /* The per-category subtotal rows are the other thing an amount feeds. They
@@ -305,15 +305,15 @@ module.exports = function registerServices(ctx) {
        charge (c.seen) — never from the price stats, which are empty whenever
        the charges are in another currency (SVC-4). */
     if (!c.seen) {
-      out.push(flag('badge-dup', 'not seen',
-        `No charge in your transactions matches "${s.provider || s.name}". Either it is paid from an account you have not imported, or the name here does not match what your bank prints.`));
+      out.push(flag('badge-dup', i18n.t('svc.flag.notSeen'),
+        i18n.t('svc.why.notSeen', { name: s.provider || s.name })));
       return out;
     }
     if (s.active && c.status && c.status.state === 'overdue') {
       const months = Math.round(c.status.daysSince / 30);
       // c.seen.last: the charge the overdue reading itself was measured from.
-      out.push(flag('badge-transfer', `last charged ${months}mo ago`,
-        `Last charged ${c.seen.last}. Still marked active — has it been cancelled?`));
+      out.push(flag('badge-transfer', i18n.t('svc.flag.lastCharged', { months }),
+        i18n.t('svc.why.lastCharged', { date: c.seen.last })));
     }
     /* A price verdict is printed in the service's OWN currency — the one both
        sides of the comparison are now in (SVC-1). money() for the household's,
@@ -329,21 +329,18 @@ module.exports = function registerServices(ctx) {
          simply cannot check its price. Saying so beats both alternatives —
          a silent blank reads as "checked and fine", and the old behaviour
          asserted a price change that never happened. */
-      out.push(flag('badge-dup', `billed in ${c.otherSymbols.join(' · ')}`,
-        `This service is billed in ${c.otherSymbols.join(' · ')}, and the amount on this page is in ${c.symbol}. `
-          + 'Comparing them would need an exchange rate for the day of each charge, which this vault does not store — so no price check is offered rather than a wrong one.'));
+      out.push(flag('badge-dup', i18n.t('svc.flag.billedIn', { symbols: c.otherSymbols.join(' · ') }),
+        i18n.t('svc.why.billedIn', { symbols: c.otherSymbols.join(' · '), symbol: c.symbol })));
     } else if (c.price && c.price.varies) {
-      out.push(flag('badge-dup', 'varies',
-        'The recent charges for this merchant differ too much from each other to call any of them the price — top-ups, or several products billed under one name.'));
+      out.push(flag('badge-dup', i18n.t('svc.flag.varies'), i18n.t('svc.why.varies')));
     } else if (c.price && !c.price.agrees) {
       const d = c.price.diff;
       /* A settled price (SVC-2) says so: the verdict rests on the last two
          charges agreeing, after earlier ones at another price, and the reader
          deciding whether to update their figure deserves to know that. */
-      const basis = c.price.settled
-        ? `Your last two charges were ${fmt(c.price.actual)}, not ${fmt(c.price.stated)} — the price looks to have changed.`
-        : `Your bank is charging ${fmt(c.price.actual)}, not ${fmt(c.price.stated)}. Based on the last few charges, so a price rise shows up here rather than an old average.`;
-      out.push(flag(d > 0 ? 'badge-debt' : 'badge-savings', `really ${fmt(c.price.actual, 0)}`, basis));
+      const basis = i18n.t(c.price.settled ? 'svc.why.settled' : 'svc.why.priceDiffers',
+        { actual: fmt(c.price.actual), stated: fmt(c.price.stated) });
+      out.push(flag(d > 0 ? 'badge-debt' : 'badge-savings', i18n.t('svc.flag.really', { amount: fmt(c.price.actual, 0) }), basis));
     }
     return out;
   }
@@ -393,7 +390,7 @@ module.exports = function registerServices(ctx) {
         : i18n.t('svc.aria.gap.noCharge', { first })] : [])].join(' ');
     const btn = el('button', { type: 'button', class: 'svc-next-hint', title, 'data-focus-key': `hint:${n}`,
       'aria-label': i18n.t('svc.aria.setNext', { name: s.name, date }) },
-    icoEl(['calendar-check', 'calendar']), stale ? `due ${date}` : date);
+    icoEl(['calendar-check', 'calendar']), stale ? i18n.t('svc.hint.due', { date }) : date);
     /* Taking the date removes the offer: the stored date now matches, so the
        redraw has no hint to draw and the button that was pressed is gone. The
        reader lands on the service's ROW, which now reads the date they took.
@@ -410,8 +407,8 @@ module.exports = function registerServices(ctx) {
     keepScroll(t, () => {
       t.empty();
       t.append(el('thead', {}, el('tr', {},
-        el('th', { scope: 'col' }, 'Service'), el('th', { scope: 'col' }, 'Provider'), el('th', { scope: 'col', class: 'num' }, 'Amount'),
-        el('th', { scope: 'col' }, 'Cycle'), el('th', { scope: 'col' }, 'Next billing'), el('th', { scope: 'col' }, 'Active'), el('th', { scope: 'col' }, ''))));
+        el('th', { scope: 'col' }, i18n.t('svc.col.service')), el('th', { scope: 'col' }, i18n.t('svc.col.provider')), el('th', { scope: 'col', class: 'num' }, i18n.t('bud.col.amount')),
+        el('th', { scope: 'col' }, i18n.t('svc.col.cycle')), el('th', { scope: 'col' }, i18n.t('svc.col.next')), el('th', { scope: 'col' }, i18n.t('svc.col.active')), el('th', { scope: 'col' }, ''))));
       const body = el('tbody', {});
       const groups = serviceGroups();
       /* `n` counts service rows in the order they are drawn, across the
@@ -421,7 +418,9 @@ module.exports = function registerServices(ctx) {
       let n = -1;
       for (const cat of Object.keys(groups).sort()) {
         body.append(el('tr', { class: 'type-row', 'data-cat': cat },
-          el('td', { colspan: '6' }, cat),
+          // The fallback group's name is shown in the reader's language; the key it
+          // is grouped under (and data-cat) stay the stored word.
+          el('td', { colspan: '6' }, cat === 'Uncategorised' ? i18n.t('tx.uncategorised') : cat),
           el('td', { class: 'num' }, subtotalText(groups[cat]))));
         for (const s of groups[cat]) {
           n++;
@@ -432,7 +431,7 @@ module.exports = function registerServices(ctx) {
              hand-edited Services.md. */
           const belowZeroNote = el('div', { class: 'text-muted fine-note' });
           const syncBelowZero = () => {
-            belowZeroNote.textContent = typedBelowZero(s, 'amount') !== null ? 'counts as 0 in the totals' : '';
+            belowZeroNote.textContent = typedBelowZero(s, 'amount') !== null ? i18n.t('owed.belowZero') : '';
           };
           syncBelowZero();
           const refresh = () => { mark(); renderServicesKpis(); renderServiceSubtotals(); };
@@ -451,7 +450,7 @@ module.exports = function registerServices(ctx) {
                  disk with nothing said about it. */
               onchange: e => {
                 const v = normalizeAmount(e.target.value);
-                if (v === null) { toast('Amount must be a number', true); e.target.value = s.amount || ''; return; }
+                if (v === null) { toast(i18n.t('owed.err.amountNumber'), true); e.target.value = s.amount || ''; return; }
                 s.amount = v; s.amountRaw = null; refresh(); syncBelowZero();
               } }), belowZeroNote),
             /* ISSUE 33. Driven off table-schema's CYCLES, so the picker can
@@ -461,7 +460,7 @@ module.exports = function registerServices(ctx) {
                order had nowhere to say so. */
             el('td', {}, el('select', { class: 'form-select form-select-sm', 'aria-label': i18n.t('svc.aria.cycle', { name: s.name }),
               onchange: e => { s.cycle = CYCLES.includes(e.target.value) ? e.target.value : 'monthly'; refresh(); } },
-              ...CYCLES.map(c => el('option', { value: c, ...(s.cycle === c ? { selected: '' } : {}) }, c)))),
+              ...CYCLES.map(c => el('option', { value: c, ...(s.cycle === c ? { selected: '' } : {}) }, i18n.t('svc.cycle.' + c))))),
             // dateInput, not a bare type="date": a hand-edited "end of month"
             // renders blank in a date input, hiding a value that is still on disk.
             el('td', {}, dateInput(s.next, { class: 'form-control form-control-sm',
@@ -491,13 +490,14 @@ module.exports = function registerServices(ctx) {
               } }, '✕'))));
         }
       }
-      if (!S.services.length) body.append(el('tr', {}, el('td', { colspan: '7', class: 'text-muted' }, 'No services yet.')));
+      if (!S.services.length) body.append(el('tr', {}, el('td', { colspan: '7', class: 'text-muted' }, i18n.t('svc.empty'))));
       t.append(body);
       /* Phone width stacks each row into a card (statement/phone-tables.css):
          keep the column names and the table semantics (dom.js tableCells). A
          group bar's subtotal sits in the last column, which tableCells counts
          past the bar's colspan, so it is not mislabelled "Provider". */
-      tableCells(t, ['Service', 'Provider', 'Amount', 'Cycle', 'Next billing', 'Active', null]);
+      tableCells(t, [i18n.t('svc.col.service'), i18n.t('svc.col.provider'), i18n.t('bud.col.amount'), i18n.t('svc.col.cycle'),
+        i18n.t('svc.col.next'), i18n.t('svc.col.active'), null]);
     });
   }
 
@@ -522,26 +522,27 @@ module.exports = function registerServices(ctx) {
 
   async function addService() {
     const op = opWriterOf(ctx, { book: true });   // bound to the BOOK, not the exact load: this only creates from what is typed (io.js opWriter({ book: true }))
-    const r = await askFields(app, 'New service', [
-      { key: 'name', label: 'Service name', type: 'text' },
-      { key: 'provider', label: 'Provider', type: 'text' },
-      { key: 'amount', label: 'Amount per billing cycle', type: 'number', value: '0' },
-      { key: 'cycle', label: 'Billing cycle', type: 'select', value: 'monthly',
-        options: CYCLES.map(c => ({ value: c, label: c[0].toUpperCase() + c.slice(1) })) },
-      { key: 'next', label: 'Next billing (optional)', type: 'date' },
-      { key: 'category', label: 'Budget category', type: 'select', options: ['', ...S.categories.map(c => c.name)], value: '' },
+    const r = await askFields(app, i18n.t('svc.new'), [
+      { key: 'name', label: i18n.t('svc.add.name'), type: 'text' },
+      { key: 'provider', label: i18n.t('svc.col.provider'), type: 'text' },
+      { key: 'amount', label: i18n.t('svc.add.amount'), type: 'number', value: '0' },
+      { key: 'cycle', label: i18n.t('svc.add.cycle'), type: 'select', value: 'monthly',
+        // The sentence-initial form of the cycle word (a no-op where a script has no case).
+        options: CYCLES.map(c => { const w = i18n.t('svc.cycle.' + c); return { value: c, label: w[0].toUpperCase() + w.slice(1) }; }) },
+      { key: 'next', label: i18n.t('svc.add.next'), type: 'date' },
+      { key: 'category', label: i18n.t('svc.add.category'), type: 'select', options: ['', ...S.categories.map(c => c.name)], value: '' },
       /* ISSUE 30 — see views/assets.js for the reasoning. Blank means the
          household's currency, which is what every row already on disk says
          by saying nothing, so this is an option and never a question a
          single-currency household has to answer. */
-      { key: 'currency', label: 'Currency', type: 'text', value: '',
+      { key: 'currency', label: i18n.t('owed.add.currency'), type: 'text', value: '',
         placeholder: S.settings.currency || 'R',
-        desc: 'Leave blank if it is in your own currency. Set it if this one is not — the figure is then shown in its own currency and stated separately rather than added in.' },
+        desc: i18n.t('svc.add.currencyDesc') },
     ]);
     if (!r || !r.name.trim()) return;
     if (op.replaced()) return toast(op.replaced(), true);
     const amount = normalizeAmount(r.amount);
-    if (amount === null) return toast('Not a number', true);
+    if (amount === null) return toast(i18n.t('plan.err.notNumber'), true);
     const next = ISO_DATE.test((r.next || '').trim()) ? r.next.trim() : '';
     S.services.push({ name: r.name.trim(), provider: (r.provider || '').trim(), amount,
       cycle: CYCLES.includes(r.cycle) ? r.cycle : 'monthly', next, category: (r.category || '').trim(), active: true, notes: '',
