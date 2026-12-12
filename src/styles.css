@@ -6556,6 +6556,22 @@ body.is-phone .budget-app-root .drawer-book:not(.hidden) { display: block; }
   .budget-app-root .dock-btn { flex: 1 1 auto; min-width: 0; padding: 6px 2px; }
   .budget-app-root .dock-save { margin-left: 7px; }
 }
+/* isiXhosa and isiZulu dock labels at phone width (screens check of PR 197):
+   at 375px isiXhosa ran about 10px over the five slots and isiZulu about 50px,
+   so their labels ended in "…". Scoped through the `lang` the plugin stamps on
+   its root (i18n.followLanguage), so no other language moves, and held at the
+   12px phone type floor (tests/phone-375.test.cjs) rather than shrunk.
+   isiXhosa takes the 2px side padding each slot keeps for nothing: 20px, and
+   it fits. isiZulu wraps at the space or hyphen onto two tight lines
+   ("Imisebenzi / yemali"), each label only as wide as its longest word; its
+   dock grows to hold two lines and the icons top-align so they stay level.
+   tests/dock-labels-fit-xh-zu.test.cjs. */
+@media (max-width: 600px) {
+  body.is-phone .budget-app-root[lang="xh"] .dock-btn { padding-left: 0; padding-right: 0; }
+  body.is-phone .budget-app-root[lang="zu"] { --bv-dock-h: 72px; }
+  body.is-phone .budget-app-root[lang="zu"] .dock-btn { justify-content: flex-start; }
+  body.is-phone .budget-app-root[lang="zu"] .dock-btn .dock-l { white-space: normal; line-height: 1.05; text-align: center; width: min-content; }
+}
 /* A phone on its side is wider than 600px but keeps Obsidian's floating
    toolbar along the bottom, so the dock keeps clearing it. Floating a little
    too high on a build without the toolbar costs nothing; sitting under it
