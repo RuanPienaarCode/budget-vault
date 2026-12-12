@@ -244,6 +244,12 @@ for (const p of Object.keys(PREFIX_AUDIT)) {
    above, fails the "every opaque site is accounted for" assertion below —
    the mechanism that keeps this honest rather than a silent skip. ============================================================================ */
 const MANUAL_AUDIT = [
+  { file: 'src/views/tax.js', first: 'TAX_TEXT[s]',
+    note: 'L() looks up a country profile\'s own English sentence in src/tax-text.js and prints the key it names; every '
+      + 'value there is a tax.loc.* key, and tests/tax-profile-text-keyed.test.cjs holds each one to a plain string in all twelve tables — none plural.' },
+  { file: 'src/views/tax.js', first: 'm.key',
+    note: 'figureChecks() in src/locale.js hands each message its key and parameters: the ten tax.chk.* keys. Nine are plain strings; '
+      + 'tax.chk.assessedMatches is the one plural, and its message always carries params.count (the number of other captured figures).' },
   { file: 'src/onboarding.js', first: 'line.label',
     note: 'FIRST_BUDGET_LINES\'s five label keys (wiz.first.income/housing/food/services/savings) are all '
       + 'plain strings in en.js — none plural.' },

@@ -4,9 +4,9 @@
 const { opWriterOf } = require('../io');
 const { el, kpiTiles, dateInput, keepScroll, refocus, icoEl, caveatChip, tableCells } = require('../dom');
 /* Imported as a namespace, the way every view does: `t` is a local in several
-   of them. This page's own strings are still plain English (the i18n sweep is
-   a later wave); the namespace is here for the one accessible name added
-   since — the repaid chip below. */
+   of them. Every string this page prints is a key (owed.*), translated with the
+   page in the 2026-12 pass; money and dates reach the sentences as parameters,
+   never as text built around them. */
 const i18n = require('../i18n');
 const { normalizeAmount } = require('../amount');
 const { SCHEMAS, mdTableFile, saveGuarded } = require('../table-schema');
@@ -64,9 +64,9 @@ module.exports = function registerOwed(ctx) {
     const inOwn = list => list.map(([sym, v]) => ctx.moneyIn(sym, v)).join(' · ');
     const owedOthers = (s.otherCurrencies || []);
     const otherTag = owedOthers.length
-      ? `plus ${inOwn(owedOthers)} owed in other currencies`
+      ? i18n.t('owed.kpi.plusOwed', { list: inOwn(owedOthers) })
       : null;
-    tile('Outstanding', money(s.outstanding), s.outstanding > 0 ? 'text-warning st-money' : 'st-money', otherTag);
+    tile(i18n.t('owed.kpi.outstanding'), money(s.outstanding), s.outstanding > 0 ? 'text-warning st-money' : 'st-money', otherTag);
     /* Money that came back in another currency needs saying for the same
        reason money still out does. It cannot join the rand figure beside it —
        €200 is not R200 and this app never invents a rate — and until
@@ -75,9 +75,9 @@ module.exports = function registerOwed(ctx) {
        its unrecovered half was disclosed on the tile directly above. One
        ledger, half of it visible. */
     const backOthers = (s.recoveredOthers || []);
-    tile('Recovered', money(s.recovered), 'text-success st-money',
-      backOthers.length ? `plus ${inOwn(backOthers)} recovered in other currencies` : null);
-    tile('Entries', String(s.entries));
+    tile(i18n.t('owed.kpi.recovered'), money(s.recovered), 'text-success st-money',
+      backOthers.length ? i18n.t('owed.kpi.plusRecovered', { list: inOwn(backOthers) }) : null);
+    tile(i18n.t('owed.kpi.entries'), String(s.entries));
   }
 
   /* landing: where focus goes back to after the rebuild — a focus key, or a
@@ -103,15 +103,15 @@ module.exports = function registerOwed(ctx) {
     keepScroll(t, () => {
       t.empty();
       t.append(el('thead', {}, el('tr', {},
-        el('th', { scope: 'col' }, 'Person'), el('th', { scope: 'col' }, 'Description'), el('th', { scope: 'col', class: 'num' }, 'Amount'),
+        el('th', { scope: 'col' }, i18n.t('owed.col.person')), el('th', { scope: 'col' }, i18n.t('tx.col.desc')), el('th', { scope: 'col', class: 'num' }, i18n.t('bud.col.amount')),
         /* Lent before Due, in the order the money moves. */
-        el('th', { scope: 'col' }, 'Lent'), el('th', { scope: 'col' }, 'Due date'),
-        el('th', { scope: 'col' }, 'Status'), el('th', { scope: 'col' }, ''))));
+        el('th', { scope: 'col' }, i18n.t('owed.col.lent')), el('th', { scope: 'col' }, i18n.t('owed.col.due')),
+        el('th', { scope: 'col' }, i18n.t('owed.col.status')), el('th', { scope: 'col' }, ''))));
       const body = el('tbody', {});
       for (const [i, o] of S.owed.entries()) {
         const settled = isSettled(o);
         const left = outstandingOf(o);
-        const label = settled ? 'Paid' : (o.repaid > 0 ? `${oMoney(o, left, 0)} left` : 'Outstanding');
+        const label = settled ? i18n.t('owed.status.paid') : (o.repaid > 0 ? i18n.t('owed.status.left', { amount: oMoney(o, left, 0) }) : i18n.t('owed.kpi.outstanding'));
         const pill = el('button', { class: `status-pill status-${settled ? 'paid' : 'outstanding'}`, 'data-focus-key': `pill:${i}`,
           'aria-label': settled ? i18n.t('owed.aria.statusPaid', { person: o.person })
             : o.repaid > 0 ? i18n.t('owed.aria.statusLeft', { person: o.person, amount: oMoney(o, left, 0) })
@@ -125,7 +125,7 @@ module.exports = function registerOwed(ctx) {
            own button, so asking how much is back never marks anything paid. */
         const repaidChip = o.repaid > 0
           ? caveatChip(i18n.t('owed.repaid.chip', { amount: oMoney(o, o.repaid, 0) }),
-            `${oMoney(o, o.amount)} lent · ${oMoney(o, o.repaid)} back · ${oMoney(o, left)} outstanding`)
+            i18n.t('owed.repaid.sum', { lent: oMoney(o, o.amount), back: oMoney(o, o.repaid), left: oMoney(o, left) }))
           : null;
         pill.addEventListener('click', () => { const row = S.owed.indexOf(o); o.status = settled ? 'outstanding' : 'paid'; mark(); renderOwed(`pill:${row}`); });
         /* Age, not the due date. The due-date column was empty on every row of
@@ -148,13 +148,13 @@ module.exports = function registerOwed(ctx) {
            Empty unless the figure was typed below zero. */
         const belowZeroNote = el('div', { class: 'text-muted fine-note' });
         const syncBelowZero = () => {
-          belowZeroNote.textContent = typedBelowZero(o, 'amount') !== null ? 'counts as 0 in the totals' : '';
+          belowZeroNote.textContent = typedBelowZero(o, 'amount') !== null ? i18n.t('owed.belowZero') : '';
         };
         syncBelowZero();
         body.append(el('tr', {},
           el('td', { style: 'font-weight:600' }, o.person, ctx.noteButton('owed', o.person),
             ...(age !== null && !settled
-              ? [el('div', { class: 'owed-age' }, `out ${age} day${age === 1 ? '' : 's'}`)] : [])),
+              ? [el('div', { class: 'owed-age' }, i18n.t('owed.age', { count: age }))] : [])),
           el('td', {}, el('input', { type: 'text', class: 'form-control form-control-sm', value: o.description,
             'aria-label': i18n.t('owed.aria.description', { person: o.person }),
             onchange: e => { o.description = e.target.value; mark(); } })),
@@ -189,7 +189,7 @@ module.exports = function registerOwed(ctx) {
             onchange: e => {
               const v = normalizeAmount(e.target.value);
               if (v === null) {
-                toast('Amount must be a number', true);
+                toast(i18n.t('owed.err.amountNumber'), true);
                 e.target.value = String(shownFigure(o, 'amount'));
                 renderOwedKpis(); return;
               }
@@ -217,11 +217,12 @@ module.exports = function registerOwed(ctx) {
                 renderOwed([`del:${row}`, `del:${row - 1}`, $('#owedAdd')]);
               } }, '✕')))));
       }
-      if (!S.owed.length) body.append(el('tr', {}, el('td', { colspan: '7', class: 'text-muted' }, 'No entries yet.')));
+      if (!S.owed.length) body.append(el('tr', {}, el('td', { colspan: '7', class: 'text-muted' }, i18n.t('owed.empty'))));
       t.append(body);
       /* Phone width stacks each row into a card (statement/phone-tables.css):
          keep the column names and the table semantics (dom.js tableCells). */
-      tableCells(t, ['Person', 'Description', 'Amount', 'Lent', 'Due date', 'Status', null]);
+      tableCells(t, [i18n.t('owed.col.person'), i18n.t('tx.col.desc'), i18n.t('bud.col.amount'), i18n.t('owed.col.lent'),
+        i18n.t('owed.col.due'), i18n.t('owed.col.status'), null]);
     });
     if (landing !== undefined) refocus(t, landing);
   }
@@ -233,14 +234,14 @@ module.exports = function registerOwed(ctx) {
   async function recordRepayment(o) {
     const left = outstandingOf(o);
     const op = opWriterOf(ctx);   // the state this dialog was opened over (io.js opWriter)
-    const r = await askFields(app, `Repayment from ${o.person}`, [
-      { key: 'amount', label: 'Amount that came back', type: 'number', value: left ? left.toFixed(2) : '',
-        desc: `${oMoney(o, o.amount)} lent · ${oMoney(o, o.repaid || 0)} back so far.` },
+    const r = await askFields(app, i18n.t('owed.repay.title', { person: o.person }), [
+      { key: 'amount', label: i18n.t('owed.repay.amount'), type: 'number', value: left ? left.toFixed(2) : '',
+        desc: i18n.t('owed.repay.desc', { lent: oMoney(o, o.amount), back: oMoney(o, o.repaid || 0) }) },
     ]);
     if (!r) return;
     if (op.replaced()) return toast(op.replaced(), true);
     const amount = normalizeAmount(r.amount);
-    if (amount === null || amount <= 0) return toast('Not a number', true);
+    if (amount === null || amount <= 0) return toast(i18n.t('plan.err.notNumber'), true);
     o.repaid = (o.repaid || 0) + amount; o.repaidRaw = null;
     // Settling the last of it closes the entry, so "paid" stays something the
     // arithmetic concludes rather than a second thing to remember. Through
@@ -249,7 +250,7 @@ module.exports = function registerOwed(ctx) {
     // leave a sub-cent residue that exact equality never clears.
     if (isSettled(o)) o.status = 'paid';
     mark(); renderOwed(`pill:${S.owed.indexOf(o)}`);
-    toast(`${oMoney(o, amount)} back from ${o.person}`);
+    toast(i18n.t('owed.toast.repaid', { amount: oMoney(o, amount), person: o.person }));
   }
 
   /* Columns, escaping and number formatting come from the same declaration
@@ -276,7 +277,7 @@ module.exports = function registerOwed(ctx) {
 
   async function addOwed() {
     const op = opWriterOf(ctx, { book: true });   // bound to the BOOK, not the exact load: this only creates from what is typed (io.js opWriter({ book: true }))
-    const r = await askFields(app, 'New owed entry', [
+    const r = await askFields(app, i18n.t('owed.add.title'), [
       /* One direction only, because that is all this page can count:
          owedSummary() treats every entry as a receivable and worth.js adds
          what is outstanding to net worth. "Who owes / is owed?" invited the
@@ -284,21 +285,21 @@ module.exports = function registerOwed(ctx) {
          RAISED its net worth by the amount owed. The file has no direction
          column for the arithmetic to tell the two apart, so the question
          does it instead — and says where the other kind belongs. */
-      { key: 'person', label: 'Who owes you?', type: 'text',
-        desc: 'Money owed to the household. If it is money you owe someone, add it on the Debt page instead, where it is counted against you.' },
-      { key: 'amount', label: 'Amount', type: 'number', value: '0' },
+      { key: 'person', label: i18n.t('owed.add.person'), type: 'text',
+        desc: i18n.t('owed.add.personDesc') },
+      { key: 'amount', label: i18n.t('bud.col.amount'), type: 'number', value: '0' },
       /* ISSUE 30 — see views/assets.js. Blank means the household's currency,
          which is what every row already on disk says by saying nothing, so
          this is an option and never a question a single-currency household
          has to answer. */
-      { key: 'currency', label: 'Currency', type: 'text', value: '',
+      { key: 'currency', label: i18n.t('owed.add.currency'), type: 'text', value: '',
         placeholder: S.settings.currency || 'R',
-        desc: 'Leave blank if it is in your own currency. Set it if this one is not — the figure is then shown in its own currency and stated separately rather than added into your totals.' },
+        desc: i18n.t('owed.add.currencyDesc') },
     ]);
     if (!r || !r.person.trim()) return;
     if (op.replaced()) return toast(op.replaced(), true);
     const amount = normalizeAmount(r.amount);
-    if (amount === null) return toast('Not a number', true);
+    if (amount === null) return toast(i18n.t('plan.err.notNumber'), true);
     // Kept as typed, the same as the in-table Amount field — see the comment
     // there. owed-math floors a negative in every total; the row says so.
     /* `lent` defaults to TODAY rather than staying empty. You are recording

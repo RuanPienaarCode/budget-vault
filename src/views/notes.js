@@ -24,11 +24,14 @@ const { askFields, confirmModal } = require('../modal');
 const { yamlStr, parseFrontmatter } = require('../markdown');
 const { todayIso } = require('../dates');
 const {
-  NOTES_DIR, KIND_LABELS, NOTE_KINDS, noteForLink, isTracked,
+  NOTES_DIR, NOTE_KINDS, noteForLink, isTracked,
   uniqueNotePath, serializeNote, notesFor, sortNotes, isOrphan, fold,
 } = require('../note-file');
 // For the accessible names only — this page's visible copy is still English.
 const i18n = require('../i18n');
+/* The kind's name on screen. KIND_LABELS (note-file.js) stays the English word the
+   file format and the tests know; this is what the reader is shown. */
+const kindLabel = kind => i18n.t('notes.kind.' + kind);
 
 /* Separates kind from subject inside one dropdown value ("account\u001FCash").
 
@@ -98,13 +101,13 @@ module.exports = function registerNotes(ctx) {
      dropdown when another changes — and because on a phone one scrollable list
      of everything you own beats two taps and a dependency. */
   function aboutOptions({ includeAll = false } = {}) {
-    const out = includeAll ? [{ value: '', label: 'Everything' }] : [];
-    out.push({ value: `general${SEP}`, label: 'General — not about one thing' });
+    const out = includeAll ? [{ value: '', label: i18n.t('notes.about.all') }] : [];
+    out.push({ value: `general${SEP}`, label: i18n.t('notes.about.general') });
     for (const kind of NOTE_KINDS) {
       if (kind === 'general') continue;
       for (const name of subjectsOf(kind)) {
         if (!name) continue;
-        out.push({ value: kind + SEP + name, label: `${KIND_LABELS[kind]} · ${name}` });
+        out.push({ value: kind + SEP + name, label: `${kindLabel(kind)} · ${name}` });
       }
     }
     /* A note whose subject no longer exists still has to be selectable in the
@@ -124,7 +127,7 @@ module.exports = function registerNotes(ctx) {
       const key = n.kind + SEP + fold(n.subject);
       if (n.subject && !live.has(key)) {
         live.add(key);
-        out.push({ value: n.kind + SEP + n.subject, label: `${KIND_LABELS[n.kind]} · ${n.subject} (missing)` });
+        out.push({ value: n.kind + SEP + n.subject, label: i18n.t('notes.about.missing', { kind: kindLabel(n.kind), subject: n.subject }) });
       }
     }
     return out;
@@ -164,14 +167,14 @@ module.exports = function registerNotes(ctx) {
   function renderNotesKpis() {
     const known = knownNames();
     const tile = kpiTiles($('#notesKpis'));
-    tile('Notes', String(S.notes.length));
+    tile(i18n.t('nav.notes'), String(S.notes.length));
     /* How many things you have written about, not how many things exist —
        "12 notes across 5 accounts" is the shape of the answer. */
     const subjects = new Set(S.notes.filter(n => n.subject).map(n => n.kind + SEP + fold(n.subject)));
-    tile('Subjects', String(subjects.size));
+    tile(i18n.t('notes.kpi.subjects'), String(subjects.size));
     const orphans = S.notes.filter(n => isOrphan(n, known.get(n.kind) || new Set()));
-    tile('Unmatched', String(orphans.length), orphans.length ? 'text-warning' : '',
-      orphans.length ? 'subject no longer exists' : '');
+    tile(i18n.t('notes.unmatched'), String(orphans.length), orphans.length ? 'text-warning' : '',
+      orphans.length ? i18n.t('notes.kpi.gone') : '');
   }
 
   /* `i` is the card's position in the list as drawn. Every action on a card
@@ -190,9 +193,9 @@ module.exports = function registerNotes(ctx) {
     const meta = el('div', { class: 'note-meta' });
     if (n.subject) {
       meta.append(el('span', { class: `category-badge badge-${n.kind === 'general' ? 'transfer' : 'savings'}` },
-        `${KIND_LABELS[n.kind]} · ${n.subject}`));
+        `${kindLabel(n.kind)} · ${n.subject}`));
     } else {
-      meta.append(el('span', { class: 'category-badge badge-transfer' }, KIND_LABELS[n.kind]));
+      meta.append(el('span', { class: 'category-badge badge-transfer' }, kindLabel(n.kind)));
     }
     if (orphan) {
       /* Named, not hidden and not auto-corrected. A rename the plugin can
@@ -208,8 +211,8 @@ module.exports = function registerNotes(ctx) {
          the tap reveals the reason, and the reason names the button that
          fixes it, which sits on this same card. */
       meta.append(caveatChip(
-        [icoEl(['unlink', 'link-2off', 'alert-triangle']), 'unmatched'],
-        `Nothing in your ${KIND_LABELS[n.kind].toLowerCase()} list is called "${n.subject}" any more — it was probably renamed. Use Change subject, below, to point this note at something else.`,
+        [icoEl(['unlink', 'link-2off', 'alert-triangle']), i18n.t('notes.unmatchedChip')],
+        i18n.t('notes.orphan.why', { kind: i18n.t('notes.kindIn.' + n.kind), subject: n.subject }),
         'category-badge badge-dup note-orphan'));
     }
 
@@ -217,11 +220,11 @@ module.exports = function registerNotes(ctx) {
     if (n.excerpt) card.append(el('div', { class: 'note-excerpt' }, n.excerpt));
     card.append(el('div', { class: 'note-actions' },
       el('button', { class: 'btn-ghost btn-ghost-sm', onclick: () => openNote(n, i) },
-        icoEl(['file-pen', 'file-edit', 'pencil']), 'Open'),
+        icoEl(['file-pen', 'file-edit', 'pencil']), i18n.t('food.open')),
       el('button', { class: 'btn-ghost btn-ghost-sm', 'data-focus-key': `note-subject:${n.rel}`, onclick: () => repointOne(n) },
-        icoEl(['link', 'link-2']), 'Change subject'),
+        icoEl(['link', 'link-2']), i18n.t('notes.changeSubject')),
       el('button', { class: 'btn-ghost btn-ghost-sm', 'aria-label': i18n.t('notes.aria.delete', { title: n.title }), 'data-focus-key': `note-del:${i}`, onclick: () => deleteNote(n, i) },
-        icoEl(['trash-2', 'trash']), 'Delete')));
+        icoEl(['trash-2', 'trash']), i18n.t('acct.btn.delete'))));
     return card;
   }
 
@@ -255,8 +258,8 @@ module.exports = function registerNotes(ctx) {
       const filtered = S.notes.length > 0;
       list.append(el('li', { class: 'note-empty text-muted' },
         filtered
-          ? 'No notes match this filter.'
-          : `No notes yet. Write one and it lands in ${NOTES_DIR}/ as an ordinary markdown note — editable in Obsidian, and linked to whatever it is about.`));
+          ? i18n.t('notes.empty.filtered')
+          : i18n.t('notes.empty.none', { dir: NOTES_DIR + '/' })));
       return;
     }
     /* Each card in its own <li>. The card's title is a button rather than a
@@ -321,21 +324,21 @@ module.exports = function registerNotes(ctx) {
     const options = aboutOptions();
     const preset = options.some(o => o.value === about) ? about : `general${SEP}`;
     const op = opWriterOf(ctx, { book: true });   // bound to the BOOK, not the exact load: this only creates from what is typed (io.js opWriter({ book: true }))
-    const r = await askFields(app, 'New note', [
-      { key: 'title', label: 'Title', type: 'text', placeholder: 'What is this about?' },
-      { key: 'about', label: 'About', type: 'select', options, value: preset,
-        desc: 'Pick an account, debt, service or period — or leave it general.' },
-      { key: 'body', label: 'Note', type: 'textarea', rows: 6,
-        placeholder: 'Write as much or as little as you like — you can carry on in Obsidian.' },
+    const r = await askFields(app, i18n.t('notes.new'), [
+      { key: 'title', label: i18n.t('notes.field.title'), type: 'text', placeholder: i18n.t('notes.field.titlePh') },
+      { key: 'about', label: i18n.t('notes.field.about'), type: 'select', options, value: preset,
+        desc: i18n.t('notes.field.aboutDesc') },
+      { key: 'body', label: i18n.t('notes.field.note'), type: 'textarea', rows: 6,
+        placeholder: i18n.t('notes.field.notePh') },
     /* Checked by the dialog while it is still open. This used to run after it
        had closed, so a note typed out in full but missing its title was thrown
        away with a toast (2026-11-25 audit, FUN-1) — the one form here whose
        other field is a paragraph of the reader's own writing. */
-    ], { validate: v => ((v.title || '').trim() ? null : { field: 'title', message: 'A note needs a title' }) });
+    ], { validate: v => ((v.title || '').trim() ? null : { field: 'title', message: i18n.t('notes.err.needsTitle') }) });
     if (!r) return;
     if (op.replaced()) return toast(op.replaced(), true);
     const title = (r.title || '').trim();
-    if (!title) return toast('A note needs a title', true);
+    if (!title) return toast(i18n.t('notes.err.needsTitle'), true);
 
     const { kind, subject } = splitAbout(r.about);
     const created = todayIso();
@@ -343,7 +346,8 @@ module.exports = function registerNotes(ctx) {
     try {
       rel = uniqueNotePath(created, title, taken());
     } catch (e) {
-      return toast(e.message || String(e), true);
+      // uniqueNotePath's own sentence is English; its code says which one it is.
+      return toast(e && e.code === 'too-many' ? i18n.t('notes.err.tooMany') : (e.message || String(e)), true);
     }
     /* Guarded, because this is where the user's typed body actually lands. The
        call above was already wrapped and this one was not, so a rejected write
@@ -353,7 +357,7 @@ module.exports = function registerNotes(ctx) {
     try {
       await op.writeFile(rel, serializeNote({ title, kind, subject, created, body: r.body || '' }));
     } catch (e) {
-      return toast(`Could not write that note: ${e.message || e}`, true);
+      return toast(i18n.t('notes.err.write', { error: e.message || e }), true);
     }
 
     /* Re-read rather than pushing a hand-built object onto S.notes: what the
@@ -362,12 +366,12 @@ module.exports = function registerNotes(ctx) {
        after the next reload. */
     await ctx.loadNotes();
     renderNotes();
-    toast(`Created ${NOTES_DIR}/${rel.split('/').pop()}`);
+    toast(i18n.t('cat.toast.created', { path: `${NOTES_DIR}/${rel.split('/').pop()}` }));
   }
 
   async function openNote(n, i) {
     const f = fileAt(n.rel);
-    if (!f) { await ctx.loadNotes(); renderNotes(); afterCard('note-title', i); return toast('That note is no longer in the vault', true); }
+    if (!f) { await ctx.loadNotes(); renderNotes(); afterCard('note-title', i); return toast(i18n.t('notes.err.gone'), true); }
     // A new tab, not this one — the budget view is a workspace leaf like any
     // other, and opening in place would close the app the reader is using.
     await app.workspace.getLeaf('tab').openFile(f);
@@ -419,21 +423,21 @@ module.exports = function registerNotes(ctx) {
     const options = aboutOptions();
     const cur = n.kind + SEP + n.subject;
     const op = opWriterOf(ctx);   // the state this dialog was opened over (io.js opWriter)
-    const r = await askFields(app, `What is "${n.title}" about?`, [
-      { key: 'about', label: 'About', type: 'select', options,
+    const r = await askFields(app, i18n.t('notes.repoint.title', { title: n.title }), [
+      { key: 'about', label: i18n.t('notes.field.about'), type: 'select', options,
         value: options.some(o => o.value === cur) ? cur : `general${SEP}` },
     ]);
     if (!r) return;
     if (op.replaced()) return toast(op.replaced(), true);
     const { kind, subject } = splitAbout(r.about);
     if (kind === n.kind && subject === n.subject) return;
-    if (!(await writeSubject(n, kind, subject, op))) return toast('That note is no longer in the vault', true);
+    if (!(await writeSubject(n, kind, subject, op))) return toast(i18n.t('notes.err.gone'), true);
     await ctx.loadNotes();
     renderNotes();
     // Still the same note, wherever it now sits; New note if the About filter
     // it was listed under no longer shows it.
     refocus($('#notesList'), [`note-subject:${n.rel}`, $('#noteAdd')]);
-    toast('Note re-pointed');
+    toast(i18n.t('notes.toast.repointed'));
   }
 
   /* Move every note on one subject to another name.
@@ -467,12 +471,12 @@ module.exports = function registerNotes(ctx) {
        having deleted nothing — or now points at a DIFFERENT file, which it
        would then trash. A TFile survives a rename; a path does not. */
     const f = fileAt(n.rel);
-    if (!f) { await ctx.loadNotes(); renderNotes(); afterCard('note-del', i); return toast('That note is no longer in the vault', true); }
+    if (!f) { await ctx.loadNotes(); renderNotes(); afterCard('note-del', i); return toast(i18n.t('notes.err.gone'), true); }
     const op = opWriterOf(ctx);   // the state this dialog was opened over (io.js opWriter)
     const go = await confirmModal(app, {
-      title: 'Delete note',
-      message: `Move "${n.title}" to your vault trash? The note file goes with it — this does not touch the account or debt it is about.`,
-      confirmText: 'Delete note',
+      title: i18n.t('notes.delete.title'),
+      message: i18n.t('notes.delete.message', { title: n.title }),
+      confirmText: i18n.t('notes.delete.title'),
     });
     if (!go) return;
     if (op.replaced()) return toast(op.replaced(), true);
@@ -491,13 +495,13 @@ module.exports = function registerNotes(ctx) {
     try {
       trashed = await op.trashFile(f);
     } catch (e) {
-      return toast(`Could not delete that note: ${(e && e.message) || e}`, true);
+      return toast(i18n.t('notes.err.delete', { error: (e && e.message) || e }), true);
     }
-    if (!trashed) { await ctx.loadNotes(); renderNotes(); afterCard('note-del', i); return toast('That note is no longer in the vault', true); }
+    if (!trashed) { await ctx.loadNotes(); renderNotes(); afterCard('note-del', i); return toast(i18n.t('notes.err.gone'), true); }
     await ctx.loadNotes();
     renderNotes();
     afterCard('note-del', i);
-    toast('Note deleted');
+    toast(i18n.t('notes.toast.deleted'));
   }
 
   /* ------------------- the affordance on the other pages -------------------

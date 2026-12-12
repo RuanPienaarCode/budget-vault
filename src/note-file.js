@@ -167,7 +167,9 @@ function uniqueNotePath(created, title, taken) {
   /* 999 notes with one title on one day is not a real vault, it is a loop
      writing into the plugin. Refuse rather than return a path that is about to
      overwrite note 999. */
-  throw new Error('Too many notes with that title today');
+  /* The `code` is what a caller keys its own wording on: this module is pure
+     and speaks English, the view speaks the reader's language. */
+  throw Object.assign(new Error('Too many notes with that title today'), { code: 'too-many' });
 }
 
 /* ------------------------------ serializing ------------------------------ */

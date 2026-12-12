@@ -111,14 +111,15 @@ const reconcileAssessed = (p, figures, t, employmentCodes, currency) => {
 
   const employment = sumCodes(figures, ...employmentCodes);
   const others = rows.filter(f => !employmentCodes.includes((f.code || '').trim()));
+  /** @type {Array<{ ok: boolean, text: string, key?: string, params?: Record<string, string | number> }>} */
   const msgs = [];
 
   if (employment > 0 && t.assessment_income < employment - 1) {
-    msgs.push({ ok: false, text: `Assessed taxable income ${fmt(t.assessment_income)} is below your captured employment income ${fmt(employment)} — check the assessment against your certificates.` });
+    msgs.push({ ok: false, key: 'tax.chk.assessedBelow', params: { income: fmt(t.assessment_income), employment: fmt(employment) }, text: `Assessed taxable income ${fmt(t.assessment_income)} is below your captured employment income ${fmt(employment)} — check the assessment against your certificates.` });
   } else if (employment > 0 && Math.abs(t.assessment_income - employment) <= 1 && others.length) {
-    msgs.push({ ok: false, text: `Assessed taxable income ${fmt(t.assessment_income)} matches your employment income exactly, so none of the other ${others.length} captured figure${others.length === 1 ? '' : 's'} reached it. Confirm each was exempt rather than omitted — if any was trade income, a correction is due before the deadline.` });
+    msgs.push({ ok: false, key: 'tax.chk.assessedMatches', params: { income: fmt(t.assessment_income), count: others.length }, text: `Assessed taxable income ${fmt(t.assessment_income)} matches your employment income exactly, so none of the other ${others.length} captured figure${others.length === 1 ? '' : 's'} reached it. Confirm each was exempt rather than omitted — if any was trade income, a correction is due before the deadline.` });
   } else if (employment > 0) {
-    msgs.push({ ok: true, text: `Assessed taxable income ${fmt(t.assessment_income)} is consistent with the ${fmt(employment)} of employment income captured.` });
+    msgs.push({ ok: true, key: 'tax.chk.assessedConsistent', params: { income: fmt(t.assessment_income), employment: fmt(employment) }, text: `Assessed taxable income ${fmt(t.assessment_income)} is consistent with the ${fmt(employment)} of employment income captured.` });
   }
   return msgs;
 };
@@ -251,28 +252,29 @@ const PROFILES = {
          fmtAmt's header for the two opposite bugs this settles. */
       void currency;
       const fmt = v => fmtAmt(this, v, this.currency);
+      /** @type {Array<{ ok: boolean, text: string, key?: string, params?: Record<string, string | number> }>} */
       const msgs = [];
 
       const localInterest = sumCodes(figures, '4201');
       if (localInterest > 0) {
         const exempt = fact('za.interest.exemption.under65');   // over-65s get more; the message says so
         msgs.push(localInterest <= exempt
-          ? { ok: true, text: `Local interest ${fmt(localInterest)} is under the ${fmt(exempt)} under-65 exemption — ${fmt(exempt - localInterest)} of headroom.` }
-          : { ok: false, text: `Local interest ${fmt(localInterest)} exceeds the ${fmt(exempt)} under-65 exemption — ${fmt(localInterest - exempt)} is taxable.` });
+          ? { ok: true, key: 'tax.chk.interestUnder', params: { interest: fmt(localInterest), exempt: fmt(exempt), room: fmt(exempt - localInterest) }, text: `Local interest ${fmt(localInterest)} is under the ${fmt(exempt)} under-65 exemption — ${fmt(exempt - localInterest)} of headroom.` }
+          : { ok: false, key: 'tax.chk.interestOver', params: { interest: fmt(localInterest), exempt: fmt(exempt), taxable: fmt(localInterest - exempt) }, text: `Local interest ${fmt(localInterest)} exceeds the ${fmt(exempt)} under-65 exemption — ${fmt(localInterest - exempt)} is taxable.` });
       }
       // Foreign interest (4218) carries no exemption — a separate ITR12 line
       // that must never be folded into the 4201 test.
       const foreignInterest = sumCodes(figures, '4218');
       if (foreignInterest > 0) {
-        msgs.push({ ok: true, text: `Foreign interest ${fmt(foreignInterest)} gets no exemption — declare it separately from local interest.` });
+        msgs.push({ ok: true, key: 'tax.chk.foreignInterest', params: { interest: fmt(foreignInterest) }, text: `Foreign interest ${fmt(foreignInterest)} gets no exemption — declare it separately from local interest.` });
       }
 
       const lim = zaLimitsFor(year);
       const tfsa = sumCodes(figures, '4219');
       if (tfsa > lim.tfsa) {
-        msgs.push({ ok: false, text: `TFSA contributions ${fmt(tfsa)} exceed the ${fmt(lim.tfsa)} annual limit for the ${lim.year} tax year — 40% penalty on the ${fmt(tfsa - lim.tfsa)} excess. Confirm the current limit on sars.gov.za.` });
+        msgs.push({ ok: false, key: 'tax.chk.tfsaOver', params: { tfsa: fmt(tfsa), limit: fmt(lim.tfsa), year: lim.year, excess: fmt(tfsa - lim.tfsa) }, text: `TFSA contributions ${fmt(tfsa)} exceed the ${fmt(lim.tfsa)} annual limit for the ${lim.year} tax year — 40% penalty on the ${fmt(tfsa - lim.tfsa)} excess. Confirm the current limit on sars.gov.za.` });
       } else if (tfsa > 0) {
-        msgs.push({ ok: true, text: `TFSA ${fmt(tfsa)} of the ${fmt(lim.tfsa)} limit for the ${lim.year} tax year used — ${fmt(lim.tfsa - tfsa)} of headroom before the year closes.` });
+        msgs.push({ ok: true, key: 'tax.chk.tfsaWithin', params: { tfsa: fmt(tfsa), limit: fmt(lim.tfsa), year: lim.year, room: fmt(lim.tfsa - tfsa) }, text: `TFSA ${fmt(tfsa)} of the ${fmt(lim.tfsa)} limit for the ${lim.year} tax year used — ${fmt(lim.tfsa - tfsa)} of headroom before the year closes.` });
       }
 
       const gains = sumCodes(figures, '4250');
@@ -285,9 +287,9 @@ const PROFILES = {
            "defaults to verify" disclaimer covers: the numbers going stale is one
            thing, a stated relationship being wrong is another. */
         const excess = gains - lim.cgt;
-        msgs.push({ ok: false, text: `Capital gains ${fmt(gains)} exceed the ${fmt(lim.cgt)} annual exclusion by ${fmt(excess)} — at the 40% inclusion rate for individuals, about ${fmt(excess * fact('za.cgt.inclusion.individual'))} feeds into taxable income.` });
+        msgs.push({ ok: false, key: 'tax.chk.gainsOver', params: { gains: fmt(gains), cgt: fmt(lim.cgt), excess: fmt(excess), taxable: fmt(excess * fact('za.cgt.inclusion.individual')) }, text: `Capital gains ${fmt(gains)} exceed the ${fmt(lim.cgt)} annual exclusion by ${fmt(excess)} — at the 40% inclusion rate for individuals, about ${fmt(excess * fact('za.cgt.inclusion.individual'))} feeds into taxable income.` });
       } else if (gains > 0) {
-        msgs.push({ ok: true, text: `Capital gains ${fmt(gains)} are under the ${fmt(lim.cgt)} annual exclusion.` });
+        msgs.push({ ok: true, key: 'tax.chk.gainsUnder', params: { gains: fmt(gains), cgt: fmt(lim.cgt) }, text: `Capital gains ${fmt(gains)} are under the ${fmt(lim.cgt)} annual exclusion.` });
       }
 
       /* M2-10 (audit of 20 Oct 2026): `this.currency`, like every callout

@@ -193,8 +193,8 @@
     border-top: 1px solid var(--border-color);
     border-bottom: 1px solid var(--border-color);
   }
-  .budget-app-root #svcTable[role='table'] > tbody > tr.type-row > td:first-child { flex: 1 1 auto; font-size: var(--st-micro); }
-  .budget-app-root #svcTable[role='table'] > tbody > tr.type-row > td:last-child:not(:first-child) { white-space: normal; text-align: right; }
+  .budget-app-root #svcTable[role='table'] > tbody > tr.type-row > td:first-child { flex: 0 0 auto; max-width: 45%; font-size: var(--st-micro); }
+  .budget-app-root #svcTable[role='table'] > tbody > tr.type-row > td:last-child:not(:first-child) { flex: 1 1 auto; white-space: normal; text-align: right; }
 
   /* ---- Tax steps: a compact card, two lines. Line 1 is the tick and the step:
           status pill | step name | remove. Line 2 is the two fields: due | notes,
@@ -231,6 +231,8 @@
   .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(4)::before { flex: none; margin-bottom: 0; }
   .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(3) > input,
   .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(4) > input { flex: 1 1 0; width: auto; min-width: 0; }
+  .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(3) { flex-wrap: wrap; }
+  .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(3) > input { flex: 1 1 7.5rem; }
   .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(5) { grid-column: 11 / span 2; grid-row: 1; justify-self: end; }
 
   /* ---- Tax figures: code / description / source | amount / remove. The
@@ -446,8 +448,8 @@
   border-top: 1px solid var(--border-color);
   border-bottom: 1px solid var(--border-color);
 }
-.is-phone .budget-app-root #svcTable[role='table'] > tbody > tr.type-row > td:first-child { flex: 1 1 auto; font-size: var(--st-micro); }
-.is-phone .budget-app-root #svcTable[role='table'] > tbody > tr.type-row > td:last-child:not(:first-child) { white-space: normal; text-align: right; }
+.is-phone .budget-app-root #svcTable[role='table'] > tbody > tr.type-row > td:first-child { flex: 0 0 auto; max-width: 45%; font-size: var(--st-micro); }
+.is-phone .budget-app-root #svcTable[role='table'] > tbody > tr.type-row > td:last-child:not(:first-child) { flex: 1 1 auto; white-space: normal; text-align: right; }
 
 /* ---- Tax steps: a compact card, two lines. Line 1 is the tick and the step:
         status pill | step name | remove. Line 2 is the two fields: due | notes,
@@ -484,6 +486,8 @@
 .is-phone .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(4)::before { flex: none; margin-bottom: 0; }
 .is-phone .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(3) > input,
 .is-phone .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(4) > input { flex: 1 1 0; width: auto; min-width: 0; }
+.is-phone .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(3) { flex-wrap: wrap; }
+.is-phone .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(3) > input { flex: 1 1 7.5rem; }
 .is-phone .budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(5) { grid-column: 11 / span 2; grid-row: 1; justify-self: end; }
 
 /* ---- Tax figures: code / description / source | amount / remove. The

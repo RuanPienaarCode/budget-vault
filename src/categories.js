@@ -28,7 +28,7 @@ module.exports = function registerCategories(ctx) {
 
   function fillCatOptions(sel, current) {
     sel.empty();
-    sel.append(el('option', { value: '' }, '— none —'));
+    sel.append(el('option', { value: '' }, i18n.t('tx.field.none')));
     let lastType = null, group = null;
     for (const c of S.categories) {
       if (c.type !== lastType) { lastType = c.type; group = el('optgroup', { label: c.type }); sel.append(group); }
@@ -147,7 +147,7 @@ module.exports = function registerCategories(ctx) {
   // named by its column header, which AT reads solely in table-navigation mode.
   function lazyCatSelect(current, onchange, label) {
     const sel = el('select', { class: 'category-select', ...(label ? { 'aria-label': label } : {}) });
-    sel.append(el('option', { value: current, selected: '' }, current || '— none —'));
+    sel.append(el('option', { value: current, selected: '' }, current || i18n.t('tx.field.none')));
     let builtVersion = 0;
     refreshOnOpen(sel, () => builtVersion, v => builtVersion = v);
     wireCatChange(sel, current, onchange);
@@ -170,7 +170,7 @@ module.exports = function registerCategories(ctx) {
       class: `cat-cell-btn${value ? '' : ' cat-cell-empty'}`,
       'aria-label': !label ? undefined
         : value ? i18n.t('cat.aria.current', { label, value }) : i18n.t('cat.aria.currentNone', { label }),
-    }, value || '— none —');
+    }, value || i18n.t('tx.field.none'));
     let swapped = false;
     const swap = () => {
       if (swapped) return;          // click also focuses; swap exactly once

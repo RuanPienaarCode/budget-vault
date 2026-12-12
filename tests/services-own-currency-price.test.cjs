@@ -67,9 +67,11 @@ const texts = row => row.badges.map(b => b.text.replace(/\s+/g, ' '));
       const row = rowNamed(page, 'Streaming');
       eq(texts(row).length, 1, 'one badge');
       ok(/^really \$ ?20$/.test(texts(row)[0]), `the verdict is in dollars — got "${texts(row)[0]}"`);
-      ok(/\$ ?19[,.]99/.test(row.badges[0].title) && /\$ ?15[,.]99/.test(row.badges[0].title),
+      /* The tooltip is a keyed sentence now, so a figure's own space reaches it
+         unbreakable (i18n.nbspFigure): either space is the same reading. */
+      ok(/\$[ \u00a0]?19[,.]99/.test(row.badges[0].title) && /\$[ \u00a0]?15[,.]99/.test(row.badges[0].title),
         `and so is its tooltip — got "${row.badges[0].title}"`);
-      ok(!/R ?1/.test(row.badges[0].title), 'with no rand figure in it');
+      ok(!/R[ \u00a0]?1/.test(row.badges[0].title), 'with no rand figure in it');
     }
 
     /* ---- 3. listed in $, charged in $ at the listed price: nothing to say - */
@@ -89,7 +91,7 @@ const texts = row => row.badges.map(b => b.text.replace(/\s+/g, ' '));
       }));
       const row = rowNamed(page, 'Fibre');
       ok(/^really R ?849$/.test(texts(row)[0]), `a rand service charged in rand still gets its verdict — got ${JSON.stringify(texts(row))}`);
-      ok(/R ?849[,.]00/.test(row.badges[0].title) && /R ?799[,.]00/.test(row.badges[0].title), 'in rand');
+      ok(/R[ \u00a0]?849[,.]00/.test(row.badges[0].title) && /R[ \u00a0]?799[,.]00/.test(row.badges[0].title), 'in rand');
     }
 
     /* ---- 5. charged in both: the price comes from the listed currency only

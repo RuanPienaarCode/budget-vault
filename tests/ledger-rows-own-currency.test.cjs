@@ -94,8 +94,10 @@ const rowOf = (table, name) => all(table, n => n.tagName === 'TR').find(tr => tx
     const repay = all(rowOf(owedTable, 'Ana'), n => n.attrs && n.attrs['aria-label'] === 'Record a repayment from Ana')[0];
     repay._fire('click');
     await new Promise(r => setTimeout(r, 0));
-    eq(asked[0].fields[0].desc, `${eur(500)} lent · ${eur(200)} back so far.`, 'the repayment dialog speaks euro');
-    eq(ctx._toasts.map(t => t.msg).pop(), `${eur(100)} back from Ana`, 'and so does the toast after it');
+    /* Both strings are keyed sentences now, and interpolate() keeps a figure's own
+       space unbreakable (i18n.nbspFigure) — read them the way a reader does. */
+    eq(txt({ textContent: asked[0].fields[0].desc }), txt({ textContent: `${eur(500)} lent · ${eur(200)} back so far.` }), 'the repayment dialog speaks euro');
+    eq(txt({ textContent: ctx._toasts.map(t => t.msg).pop() }), txt({ textContent: `${eur(100)} back from Ana` }), 'and so does the toast after it');
 
     /* ---- Debt page: the row's projections and the schedule chip ---- */
     ctx.plugin.settings.chartDebtRange = '5y';
