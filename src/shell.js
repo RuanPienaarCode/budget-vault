@@ -974,37 +974,36 @@ const SHELL_HTML = `
       <section id="view-import" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.import">Import CSV</h1>
-          <div class="sub-note" id="importSubNote">Bank statement CSV exports — or your own CSV</div>
+          <div class="sub-note" id="importSubNote" data-i18n="imp.sub.shell">Bank statement CSV exports — or your own CSV</div>
         </div>
         <div class="card mb-4">
           <div class="body-pad" style="padding-top:34px">
             <button type="button" class="upload-area" id="drop" aria-controls="fileInput">
               <span class="ico" data-ico="cloud-upload|upload-cloud"></span>
-              <span class="ua-line">Drop a bank statement here, or click to choose a file.</span>
-              <span class="hint" id="importDropHint">Discovery filenames like <code>DiscoveryBank_10123456789_…​.csv</code> auto-select the account. A Discovery Miles export (<code>DiscoveryBankMiles_….csv</code>) is read in rand at the value set under Settings, and goes to an account that is outside the budget.</span>
+              <span class="ua-line" data-i18n="imp.drop">Drop a bank statement here, or click to choose a file.</span>
+              <span class="hint" id="importDropHint"><span data-i18n="imp.hint.d1">Discovery filenames like</span> <code>DiscoveryBank_10123456789_…​.csv</code> <span data-i18n="imp.hint.d2">auto-select the account. A Discovery Miles export (</span><code>DiscoveryBankMiles_….csv</code><span data-i18n="imp.hint.d3">) is read in rand at the value set under Settings, and goes to an account that is outside the budget.</span></span>
             </button>
             <!-- Tab- and semicolon-separated exports are read too (the delimiter
                  is sniffed from the file), and banks hand those out as .txt and
                  .tsv as often as .csv — so the picker must offer them. -->
             <input type="file" id="fileInput" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" class="hidden">
             <details class="import-help">
-              <summary>Not one of the supported banks? Build your own CSV</summary>
-              <p>Most banks import as-is — columns are matched by header name, the layout is read
+              <summary data-i18n="imp.help.summary">Not one of the supported banks? Build your own CSV</summary>
+              <p><span data-i18n="imp.help.p1a">Most banks import as-is — columns are matched by header name, the layout is read
                 from the rows when there's no header, and if neither works you'll be asked which
-                column is which. To build your own, any CSV with a header row of
-                <code>Date,Title,Amount</code> imports fine. In Google Sheets or Excel, make three columns:</p>
+                column is which. To build your own, any CSV with a header row of</span>
+                <code>Date,Title,Amount</code> <span data-i18n="imp.help.p1b">imports fine. In Google Sheets or Excel, make three columns:</span></p>
               <ul>
-                <li><strong>Date</strong> — <code>2026-07-01</code> or <code>01/07/2026</code></li>
-                <li><strong>Title</strong> — the transaction description, e.g. <code>Woolworths</code></li>
-                <li><strong>Amount</strong> — negative for money out, positive for money in, e.g. <code>-249.99</code></li>
+                <li><strong>Date</strong> — <code>2026-07-01</code> <span data-i18n="imp.help.or">or</span> <code>01/07/2026</code></li>
+                <li><strong>Title</strong> <span data-i18n="imp.help.title">— the transaction description, e.g.</span> <code>Woolworths</code></li>
+                <li><strong>Amount</strong> <span data-i18n="imp.help.amount">— negative for money out, positive for money in, e.g.</span> <code>-249.99</code></li>
               </ul>
-              <p>Then <em>File → Download → Comma-separated values (.csv)</em> in Sheets, or
-                <em>File → Save As → CSV UTF-8</em> in Excel, and drop the file above.
-                Separate <code>Debit</code>/<code>Credit</code> (or <code>Money Out</code>/<code>Money In</code>)
-                columns also work — debits import as negative amounts.</p>
+              <p><span data-i18n="imp.help.p2a">Then</span> <em>File → Download → Comma-separated values (.csv)</em> <span data-i18n="imp.help.p2b">in Sheets, or</span>
+                <em>File → Save As → CSV UTF-8</em> <span data-i18n="imp.help.p2c">in Excel, and drop the file above. Separate</span>
+                <code>Debit</code>/<code>Credit</code> <span data-i18n="imp.help.p2d">(or</span> <code>Money Out</code>/<code>Money In</code><span data-i18n="imp.help.p2e">) columns also work — debits import as negative amounts.</span></p>
             </details>
             <div class="import-progress hidden" id="importProgress" role="status" aria-live="polite">
-              <div class="ip-label"><span id="ipText">Reading statement…</span><span id="ipPct" class="num"></span></div>
+              <div class="ip-label"><span id="ipText" data-i18n="imp.progress.reading">Reading statement…</span><span id="ipPct" class="num"></span></div>
               <div class="cat-bar" style="min-width:0"><i class="cat-bar-fill" id="ipBar" style="width:0%"></i></div>
             </div>
           </div>
@@ -1012,12 +1011,12 @@ const SHELL_HTML = `
         <div class="card hidden" id="importMap">
           <div class="card-h" style="align-items:center">
             <div>
-              <h2>Which column is which?</h2>
+              <h2 data-i18n="imp.map.title">Which column is which?</h2>
               <div class="sub" id="impMapNote"></div>
             </div>
             <div class="row">
-              <button class="btn-ghost" id="impMapCancel">Cancel</button>
-              <button class="btn-gradient" id="impMapApply">Use these columns</button>
+              <button class="btn-ghost" id="impMapCancel" data-i18n="wiz.cancel">Cancel</button>
+              <button class="btn-gradient" id="impMapApply" data-i18n="imp.map.apply">Use these columns</button>
             </div>
           </div>
           <div class="body-pad body-pad-tight">
@@ -1029,7 +1028,7 @@ const SHELL_HTML = `
         <div class="card hidden" id="importReview">
           <div class="card-h" style="align-items:center">
             <div>
-              <h2>Review import</h2>
+              <h2 data-i18n="imp.review.title">Review import</h2>
               <div class="sub" id="impStats"></div>
               <div class="sub imp-legend" id="impLegend"></div>
               <div class="sub imp-reconcile hidden" id="impReconcile"></div>
@@ -1041,14 +1040,14 @@ const SHELL_HTML = `
               <div class="sub imp-acct-check hidden" id="impAcctCheck" role="alert"></div>
             </div>
             <div class="row">
-              <button class="btn-ghost" id="impCancel" title="Discard this statement without importing anything" data-i18n-title="imp.aria.cancelTip">Cancel import</button>
-              <button class="btn-ghost" id="impRemap" title="Set which column is the date, description and amount" data-i18n-title="imp.aria.remapTip">Columns wrong?</button>
+              <button class="btn-ghost" id="impCancel" title="Discard this statement without importing anything" data-i18n-title="imp.aria.cancelTip" data-i18n="imp.btn.cancel">Cancel import</button>
+              <button class="btn-ghost" id="impRemap" title="Set which column is the date, description and amount" data-i18n-title="imp.aria.remapTip" data-i18n="imp.btn.remap">Columns wrong?</button>
               <select id="impAccount" class="form-select form-select-sm"></select>
-              <button class="btn-ghost" id="impNewAccount" title="Create an account for these rows to land in" data-i18n-title="imp.aria.newAccountTip"><span class="ico" data-ico="plus"></span> New account</button>
+              <button class="btn-ghost" id="impNewAccount" title="Create an account for these rows to land in" data-i18n-title="imp.aria.newAccountTip"><span class="ico" data-ico="plus"></span> <span data-i18n="imp.btn.newAccount">New account</span></button>
               <label class="text-muted" style="font-size:13px;display:inline-flex;align-items:center;gap:6px">
-                <input type="checkbox" id="impRemember" checked> remember new categorisations
+                <input type="checkbox" id="impRemember" checked> <span data-i18n="imp.remember">remember new categorisations</span>
               </label>
-              <button class="btn-gradient" id="impCommit">Import rows</button>
+              <button class="btn-gradient" id="impCommit" data-i18n="imp.btn.commit">Import rows</button>
             </div>
           </div>
           <div class="body-pad body-pad-tight">

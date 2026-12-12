@@ -449,6 +449,7 @@ ok(/let current = defaultLanguage\(\)/.test(i18nSrc),
   TRANSLATED_VIEWS.add('tx-phone.js');
   // The Budget page's spending bars + "Spending this period" chart (4 Dec 2026): every string keyed.
   TRANSLATED_VIEWS.add('budget-pace.js');
+  TRANSLATED_VIEWS.add('import.js');
   TRANSLATED_VIEWS.add('notes.js');
   TRANSLATED_VIEWS.add('food.js');
   TRANSLATED_VIEWS.add('services.js');

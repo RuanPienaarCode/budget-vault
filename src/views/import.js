@@ -88,6 +88,8 @@ function decideDayFirst(rawDates, householdDayFirst, today) {
    as the field a row carries it in — and no field at all when the rule has
    none, which is what a row loaded from a file with no Subcategory column
    looks like. Spread into the review item beside `cat`. */
+const GENERIC_IMPORT_HINT = 'Any CSV with a Date, Description and Amount (or Debit/Credit) header row works.';
+
 function ruleLabel(matched) {
   return matched && matched.subcategory ? { subcategory: matched.subcategory } : {};
 }
@@ -132,9 +134,12 @@ module.exports = function registerImport(ctx) {
     // "tested with" rather than "works with": other banks are expected to work,
     // and the review screen reports how much it could verify for each file.
     $('#importSubNote').textContent = loc.banks
-      ? `Bank statement exports — tested with ${loc.banks}, other banks usually work too — or your own CSV`
-      : 'Bank statement exports — or any CSV / TSV with Date / Description / Amount columns';
-    if (loc.importHint) $('#importDropHint').textContent = loc.importHint;
+      ? i18n.t('imp.sub.banks', { banks: loc.banks })
+      : i18n.t('imp.sub.generic');
+    /* Every non-null hint a profile carries is the one generic sentence (locale.js);
+       it is said in the reader's language, and a hint some profile words differently
+       still reaches the screen as written. */
+    if (loc.importHint) $('#importDropHint').textContent = loc.importHint === GENERIC_IMPORT_HINT ? i18n.t('imp.hint.generic') : loc.importHint;
   }
 
   function dedupIndex() {
@@ -270,18 +275,14 @@ module.exports = function registerImport(ctx) {
        only, not MIME: a dropped file's `file.type` is frequently empty or
        wrong, where the name is what the user actually sees and chose. */
     if (!STATEMENT_EXT.test(file.name || '')) {
-      return toast(
-        `"${file.name}" doesn't look like a bank statement export — this importer reads CSV, TSV or TXT files. ` +
-        'If your bank only gives you a PDF, export or save it as CSV first.',
-        true,
-      );
+      return toast(i18n.t('imp.err.notStatement', { file: file.name }), true);
     }
     // Bytes, not file.text() — the encoding is read off the bytes rather than
     // assumed to be UTF-8, and the delimiter off the decoded text rather than
     // assumed to be a comma. See decodeStatement in statement.js / sniffDelimiter in csv.js.
     const text = decodeStatement(new Uint8Array(await file.arrayBuffer()));
     const rows = parseStatement(text);
-    if (!rows.length) return toast('Empty statement file', true);
+    if (!rows.length) return toast(i18n.t('imp.err.empty'), true);
     const loc = locale();
     /* A Discovery Miles export is asked about FIRST. It has no amount column, so
        its header is not read as a statement header — and the headerless SHAPE
@@ -419,7 +420,7 @@ module.exports = function registerImport(ctx) {
     const dateReading = reading.assumed ? (dayFirst ? 'assumed-day-first' : 'assumed-month-first')
       : dayFirst === loc.dayFirst ? null : (dayFirst ? 'day-first' : 'month-first');
     const showBar = dataRows.length > 1500;
-    if (showBar) importProgress('start', 'Categorising transactions…');
+    if (showBar) importProgress('start', i18n.t('imp.progress.categorising'));
     const CHUNK = Math.max(250, Math.ceil(dataRows.length / 15));
     for (let i = 0; i < dataRows.length; i++) {
       const r = dataRows[i];
@@ -630,7 +631,7 @@ module.exports = function registerImport(ctx) {
           total: parseFloat(importable.reduce((n, k) => n + Math.abs(k.fee), 0).toFixed(2)) };
       }
     }
-    if (showBar) { importProgress('set', 'Preparing review…', 0.95); await new Promise(res => setTimeout(res, 0)); }
+    if (showBar) { importProgress('set', i18n.t('imp.progress.preparing'), 0.95); await new Promise(res => setTimeout(res, 0)); }
     /* Moving your own money between your own accounts is not income and not
        spend, so a recognised counterparty arrives pre-excluded rather than
        counted — when the other account holds the other leg of it. A number in
@@ -795,18 +796,18 @@ module.exports = function registerImport(ctx) {
      because the review screen showed the wrong column picked. Prefilled with
      whatever WAS detected, so it's an adjustment rather than a blank form. */
   const MAP_FIELDS = [
-    { key: 'iDate', label: 'Date', required: true, hint: 'When the transaction happened' },
-    { key: 'iDesc', label: 'Description', required: true, hint: 'The payee or reference' },
-    { key: 'iExtra', label: 'Extra detail', required: false, hint: 'Optional second text column — added to the description' },
-    { key: 'iAmount', label: 'Amount', required: false, hint: 'One signed column: negative is money out' },
+    { key: 'iDate', label: () => i18n.t('imp.map.date'), required: true, hint: () => i18n.t('imp.map.dateHint') },
+    { key: 'iDesc', label: () => i18n.t('imp.map.desc'), required: true, hint: () => i18n.t('imp.map.descHint') },
+    { key: 'iExtra', label: () => i18n.t('imp.map.extra'), required: false, hint: () => i18n.t('imp.map.extraHint') },
+    { key: 'iAmount', label: () => i18n.t('imp.map.amount'), required: false, hint: () => i18n.t('imp.map.amountHint') },
     /* 2026-11-25 audit, IMP-1. The marker column the detector recognises by
        heading (statement.js DRCR_COLS), offered here for a heading it does not
        know. Only read beside an Amount column (runImport). */
-    { key: 'iDrCr', label: 'Dr/Cr marker', required: false, hint: 'Optional — a column saying which way each Amount went (Dr/Cr, Debit/Credit, D/C)' },
-    { key: 'iDebit', label: 'Money out', required: false, hint: 'Use instead of Amount when out and in are separate columns' },
-    { key: 'iCredit', label: 'Money in', required: false, hint: 'The partner column to Money out' },
-    { key: 'iFee', label: 'Fee', required: false, hint: 'A third amount column for bank charges (Capitec) — read when the other two are empty' },
-    { key: 'iBalance', label: 'Balance', required: false, hint: 'Optional — lets the amounts be checked against the running balance' },
+    { key: 'iDrCr', label: () => i18n.t('imp.map.drcr'), required: false, hint: () => i18n.t('imp.map.drcrHint') },
+    { key: 'iDebit', label: () => i18n.t('imp.map.debit'), required: false, hint: () => i18n.t('imp.map.debitHint') },
+    { key: 'iCredit', label: () => i18n.t('imp.map.credit'), required: false, hint: () => i18n.t('imp.map.creditHint') },
+    { key: 'iFee', label: () => i18n.t('imp.map.fee'), required: false, hint: () => i18n.t('imp.map.feeHint') },
+    { key: 'iBalance', label: () => i18n.t('imp.map.balance'), required: false, hint: () => i18n.t('imp.map.balanceHint') },
   ];
 
   function showColumnMapper(rows, file, detected) {
@@ -814,7 +815,7 @@ module.exports = function registerImport(ctx) {
     // Widest row wins: a preamble or a ragged total line must not decide how
     // many columns the user is offered.
     const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
-    if (!width) return toast('Empty statement file', true);
+    if (!width) return toast(i18n.t('imp.err.empty'), true);
     const headerIdx = detected && detected.headerIdx >= 0 ? detected.headerIdx : -1;
     const header = headerIdx >= 0 ? rows[headerIdx] : null;
     // A row that looks like data is the useful preview; failing that, show the
@@ -826,14 +827,14 @@ module.exports = function registerImport(ctx) {
     $('#importReview').classList.add('hidden');
     $('#importMap').classList.remove('hidden');
     $('#impMapNote').textContent = detected
-      ? `${file.name} — change any column the importer got wrong, then re-read the file.`
-      : `${file.name} — this export isn't one the importer recognises. Point it at the right columns and it will import like any other.`;
+      ? i18n.t('imp.map.noteDetected', { file: file.name })
+      : i18n.t('imp.map.noteUnknown', { file: file.name });
     $('#impMapWarn').textContent = '';
 
     const colLabel = i => {
       const name = header && (header[i] || '').trim();
       const sample = (rows[start] && (rows[start][i] || '').trim()) || '';
-      return `${i + 1}${name ? ` — ${name}` : ''}${!name && sample ? ` — e.g. ${sample.slice(0, 22)}` : ''}`;
+      return `${i + 1}${name ? ` — ${name}` : ''}${!name && sample ? ` — ${i18n.t('imp.map.example', { sample: sample.slice(0, 22) })}` : ''}`;
     };
     /* Starting picks for the two required fields when nothing was detected.
        Defaulting both to column 0 guaranteed that the first press of "Use these
@@ -861,15 +862,15 @@ module.exports = function registerImport(ctx) {
     const fields = $('#impMapFields'); fields.empty();
     const selects = {};
     for (const f of MAP_FIELDS) {
-      const sel = el('select', { class: 'form-select form-select-sm', id: `impMap_${f.key}`, 'aria-label': f.label });
-      if (!f.required) sel.append(el('option', { value: '-1' }, '(none)'));
+      const sel = el('select', { class: 'form-select form-select-sm', id: `impMap_${f.key}`, 'aria-label': f.label() });
+      if (!f.required) sel.append(el('option', { value: '-1' }, i18n.t('imp.map.none')));
       for (let i = 0; i < width; i++) sel.append(el('option', { value: String(i) }, colLabel(i)));
       const cur = detected ? detected[f.key] : -1;
       sel.value = String(cur != null && cur >= 0 ? cur : fallbackFor(f.key));
       selects[f.key] = sel;
       fields.append(el('label', { class: 'imp-map-field' },
-        el('span', { class: 'imp-map-label' }, f.label + (f.required ? '' : ' (optional)')),
-        sel, el('span', { class: 'imp-map-hint' }, f.hint)));
+        el('span', { class: 'imp-map-label' }, f.required ? f.label() : i18n.t('imp.map.optional', { label: f.label() })),
+        sel, el('span', { class: 'imp-map-hint' }, f.hint())));
     }
 
     // Preview the rows as they'll actually be read, so a wrong pick is visible
@@ -910,9 +911,9 @@ module.exports = function registerImport(ctx) {
         // Refuse the two combinations that can't produce a transaction, and say
         // which — an empty review table is a far worse answer than a sentence.
         if (map.iDate === map.iDesc)
-          return ($('#impMapWarn').textContent = 'Date and Description are the same column — pick different ones.');
+          return ($('#impMapWarn').textContent = i18n.t('imp.map.warnSame'));
         if (map.iAmount === -1 && (map.iDebit === -1 || map.iCredit === -1))
-          return ($('#impMapWarn').textContent = 'Pick an Amount column, or both Money out and Money in.');
+          return ($('#impMapWarn').textContent = i18n.t('imp.map.warnAmount'));
         // Same `finally` as handleStatementFile's, for the same reason and with
         // the same caveat — see the comment there. Both entries to runImport
         // carry it, because "present in one and easy to lose in the other" is
@@ -920,11 +921,11 @@ module.exports = function registerImport(ctx) {
         try { await runImport(rows, map, file); } finally { importProgress('done'); }
         if (!S.pendingImport || !S.pendingImport.items.length) {
           $('#importMap').classList.remove('hidden');
-          $('#impMapWarn').textContent = 'That mapping produced no transactions — check the Date column especially.';
+          $('#impMapWarn').textContent = i18n.t('imp.map.warnNone');
         }
       } catch (e) {
         console.error('Budget: the column mapper\'s Apply handler failed', e);
-        toast(`Could not read "${(file && file.name) || 'that file'}" with those columns (${(e && e.message) || e})`, true);
+        toast(i18n.t('imp.err.columns', { file: (file && file.name) || i18n.t('imp.err.thatFile'), error: (e && e.message) || e }), true);
       }
     };
   }
@@ -948,8 +949,9 @@ module.exports = function registerImport(ctx) {
      (balance-carry rows, 2026-11-25 audit IMP-4; rows whose balance step
      contradicts their sign, IMP-1). Printed under the description and at the
      end of the tick box's name. */
-  const CARRY_WHY = 'Described as a balance carried in or out, and its amount equals the balance beside it — a balance, not money moving. Tick to import it anyway if it really was a deposit.';
-  const STEP_WHY = 'The balance beside this row does not move by this amount the way it does for the rest of the statement, so the row is left as the file wrote it. Check it against your statement, then tick to import it.';
+  // Keys, said when a row is drawn: this runs before the reader's language is known.
+  const CARRY_WHY = 'imp.why.carry';
+  const STEP_WHY = 'imp.why.step';
   let importShown = IMPORT_PAGE;
 
   /* The sentence under a transfer whose other half is still counted (IMP-5;
@@ -969,19 +971,18 @@ module.exports = function registerImport(ctx) {
      question an import can answer; the Transactions page is where they are. */
   function legNote(it, i, onChoice) {
     const leg = it.transferLegRow;
-    const what = `“${leg.desc}” on ${leg.date}, ${legFlow(it)}`;
+    const what = i18n.t('imp.leg.what', { desc: leg.desc, date: leg.date, flow: legFlow(it) });
     if (it.legState === 'split') {
       return el('div', { class: 'imp-near-why' },
-        `The other half of this transfer is in ${it.legAcct} (${what}), split into parts that are still counted. `
-        + 'Split rows are left as they are — if those parts are this transfer, exclude them on the Transactions page.');
+        i18n.t('imp.leg.split', { account: it.legAcct, what }));
     }
     // The choice on a line of its own, tick first, as the row's own ticks sit.
     return el('div', { class: 'imp-near-why' },
-      `The other half of this transfer is still counted in ${it.legAcct}: ${what}.`,
+      i18n.t('imp.leg.counted', { account: it.legAcct, what }),
       el('div', {}, el('label', { class: 'tbl-tick' }, el('input', { type: 'checkbox', 'data-focus-key': `leg:${i}`,
         ...(it.keepLegCounted ? {} : { checked: '' }),
         onchange: e => { it.keepLegCounted = !e.target.checked; onChoice(); } }),
-      ` Mark it excluded in ${it.legAcct} with this import`)));
+      ` ${i18n.t('imp.leg.mark', { account: it.legAcct })}`)));
   }
   /* A tick that changes whether a row speaks for its leg (Import, Exclude)
      redraws the review, so the sentence and its choice come and go with it;
@@ -1109,7 +1110,7 @@ module.exports = function registerImport(ctx) {
       const acct = accountForLabel(p.label);
       p.label = acct ? (acct.tx_label || acct.name) : '';
     }
-    if (!p.label) accSel.append(el('option', { value: '', selected: '' }, 'Choose an account…'));
+    if (!p.label) accSel.append(el('option', { value: '', selected: '' }, i18n.t('imp.account.choose')));
     for (const l of labels) accSel.append(el('option', { value: l, ...(l === p.label ? { selected: '' } : {}) }, l));
     accSel.onchange = () => { p.label = accSel.value; renderImportReview(); };
     /* The account is only settled HERE — by the user's pick, by an account made
@@ -1223,39 +1224,32 @@ module.exports = function registerImport(ctx) {
          commit, and the line the reader acts on has to say so. */
       const legsMarked = p.items.filter(i => legToExclude(i) || legOwedNow(i)).length;
       const legsLeft = p.items.filter(i => speaksForLeg(i) && !legToExclude(i)).length;
-      $('#impStats').textContent =
-        `${p.filename} — ${p.items.length} rows` +
-        (p.label
-          ? ` · ${writes} new · ${dupes} duplicates skipped`
-          : ' · choose an account to check which of these are already in the vault') +
-        (nears ? ` · ${nears} likely re-dated/re-worded (unticked)` : '') +
-        (pendings ? ` · ${pendings} still pending (unticked)` : '') +
-        (carried ? ` · ${carried} balance carried in or out (unticked)` : '') +
-        (disputed ? ` · ${disputed} disagree with the balance column (unticked)` : '') +
-        (legsMarked ? ` · ${legsMarked} transfer${legsMarked === 1 ? '’s other half' : 's’ other halves'} in another account will be marked excluded` : '') +
-        (legsLeft ? ` · ${legsLeft} transfer${legsLeft === 1 ? '’s other half stays' : 's’ other halves stay'} counted in another account` : '') +
-        ` · ${auto} auto-categorised` +
-        (p.skipped ? ` · ${p.skipped} unparseable` : '') +
-        (p.noted ? ` · ${p.noted} with no amount (not imported)` : '') +
-        /* An exact duplicate is the one decision on this screen the reader
-           cannot override — it renders a "dup" badge instead of a checkbox,
-           with no explanation. The dedupe itself is sound and this is
-           deliberately not an offer to import them anyway (see flagItems in
-           src/dedupe.js for what "exact" means here) — but a bare count with
-           nothing said about WHY reads as "these rows vanished", which for a
-           statement the reader chose on purpose looks like data loss rather
-           than the plugin correctly recognising rows it already has. */
-        (dupes ? ' · already in the vault — check the Transactions page if you expected to see them' : '') +
-        /* Say so out loud — a silent cap reads as "these are all the rows",
-           and the user is about to press a button that imports the ones
-           off-screen too. */
-        (p.items.length > shown ? ` · showing ${shown}, all ${writes} will import` : '');
+      /* One clause per fact, joined by the same middle dot the line always used: each is
+         a whole phrase with its own plural, so a language is free to put its number
+         wherever its grammar wants it. An exact duplicate is the one decision here the
+         reader cannot override (a "dup" badge, no checkbox), so the line says WHY the
+         rows are not offered; and a capped list says so out loud, because the button
+         beside it imports the rows off-screen too. */
+      const bits = [i18n.t('imp.stats.head', { file: p.filename, count: p.items.length })];
+      bits.push(p.label ? i18n.t('imp.stats.newDupes', { writes, dupes }) : i18n.t('imp.stats.chooseAccount'));
+      if (nears) bits.push(i18n.t('imp.stats.nears', { count: nears }));
+      if (pendings) bits.push(i18n.t('imp.stats.pendings', { count: pendings }));
+      if (carried) bits.push(i18n.t('imp.stats.carried', { count: carried }));
+      if (disputed) bits.push(i18n.t('imp.stats.disputed', { count: disputed }));
+      if (legsMarked) bits.push(i18n.t('imp.stats.legsMarked', { count: legsMarked }));
+      if (legsLeft) bits.push(i18n.t('imp.stats.legsLeft', { count: legsLeft }));
+      bits.push(i18n.t('imp.stats.auto', { count: auto }));
+      if (p.skipped) bits.push(i18n.t('imp.stats.skipped', { count: p.skipped }));
+      if (p.noted) bits.push(i18n.t('imp.stats.noted', { count: p.noted }));
+      if (dupes) bits.push(i18n.t('imp.stats.dupNote'));
+      if (p.items.length > shown) bits.push(i18n.t('imp.stats.shown', { shown, writes }));
+      $('#impStats').textContent = bits.join(' · ');
     };
     writeStats();
     $('#impLegend').empty();
     $('#impLegend').append(
       el('span', { class: 'imp-legend-swatch' }),
-      el('span', {}, `${curCount} in the current period — ${periodTitle(cur)}`));
+      el('span', {}, i18n.t('imp.legend.current', { count: curCount, period: periodTitle(cur) })));
     /* Say out loud whether the file proved its own amounts. A bank this app has
        never been tested against is perfectly importable — but the user is the
        one who should decide how much to trust it, and that decision needs the
@@ -1292,27 +1286,20 @@ module.exports = function registerImport(ctx) {
        correction to report as routine. */
     const dc = p.drCr ? `“${p.drCr.name}”` : '';
     if (rec && rec.unchecked) {
-      recEl.textContent = dc
-        ? `This statement has no balance column, so these amounts could not be checked against it. Their signs were read from its ${dc} column, row by row — spot-check a few rows below before importing.`
-        : rec.oneSign
-          ? 'This statement has no balance column, so these amounts could not be checked against anything — and every one of them has the same sign, which usually means a money-in and money-out pair was read as a single column. Check the + and − signs below, and use “Columns wrong?” if they are.'
-          : 'This statement has no balance column, so these amounts could not be checked against it. Spot-check a few rows below before importing, especially the + and − signs.';
-    } else if (rec) recEl.textContent = rec.flipped && dc
-      ? `This statement’s ${dc} column and its balance column disagree: read the way the ${dc} column says, the amounts move the balance the wrong way. The balance column was followed — money out shows as negative below. Check a few rows against the statement, and use “Columns wrong?” if the wrong column was read as ${dc}.`
-      : rec.flipped
-        ? 'This statement lists money out as positive. Checked against its balance column and corrected — money out shows as negative below.'
-        : rec.inverted
-          ? 'This statement’s balance column says the money-in and money-out columns are the wrong way round — every amount below has the opposite sign to what the balances imply. Nothing has been corrected, because the signs came from the column names: open “Columns wrong?” and swap them before importing.'
-          : rec.verified
-            ? 'Amounts check out against this statement’s own balance column.' + (dc ? ` Their signs were read from its ${dc} column, row by row.` : '')
-            : 'Could not check these amounts against the balance column — the balances don’t line up. Spot-check a few rows below before importing, especially the + and − signs.'
-              + (dc ? ` Their signs were read from its ${dc} column.` : '');
+      recEl.textContent = dc ? i18n.t('imp.rec.uncheckedDc', { dc })
+        : i18n.t(rec.oneSign ? 'imp.rec.uncheckedOneSign' : 'imp.rec.unchecked');
+    } else if (rec) {
+      if (rec.flipped && dc) recEl.textContent = i18n.t('imp.rec.flippedDc', { dc });
+      else if (rec.flipped) recEl.textContent = i18n.t('imp.rec.flipped');
+      else if (rec.inverted) recEl.textContent = i18n.t('imp.rec.inverted');
+      else if (rec.verified) recEl.textContent = i18n.t('imp.rec.verified') + (dc ? ' ' + i18n.t('imp.rec.signsRowByRow', { dc }) : '');
+      else recEl.textContent = i18n.t('imp.rec.unverified') + (dc ? ' ' + i18n.t('imp.rec.signsFrom', { dc }) : '');
+    }
     if (rec && rec.flipped && dc) recEl.classList.add('imp-reconcile-warn');
 
-    /* The credit-marked column rule changes how a column is read, so the
-       review says so, whatever the verdict above (runImport has the why). */
+    // A "Cr"-marked statement (runImport has the why): said whatever the verdict above.
     if (p.creditMarked && rec) {
-      recEl.textContent += ' This statement’s amounts mark money in with “Cr” and leave money out unmarked, so the unmarked amounts were read as money out.';
+      recEl.textContent += ' ' + i18n.t('imp.rec.creditMarked');
     }
 
     /* Say where these rows are going to land BEFORE they land. An account
@@ -1347,46 +1334,33 @@ module.exports = function registerImport(ctx) {
                     on used to be absorbed by the 80% slack under it. */
     const fn = p.feeNote;
     if (fn && rec) {
-      const n = fn.count, m = previewMoney(fn.total);
+      const m = previewMoney(fn.total);
       if (fn.added) {
-        recEl.textContent += ` ${n === 1 ? '1 row printed a fee' : `${n} rows printed a fee`} beside its amount (${m} in total); the balance column shows ${n === 1 ? 'it was' : 'each was'} charged on top, so ${n === 1 ? 'it is' : 'each is'} imported as a separate “(fee)” row.`;
+        recEl.textContent += ' ' + i18n.t('imp.rec.feeAdded', { count: fn.count, total: m });
       } else {
-        const said = `${n === 1 ? '1 row carries a fee' : `${n} rows carry a fee`} beside its amount (${m} in total), and ${n === 1 ? 'it was' : 'they were'} NOT added to the amounts below. `
-          + (p.iBalance === -1
-            ? 'There is no balance column to show whether a fee is already inside the amount or charged on top of it. '
-            : 'The balance column does not settle whether a fee is already inside the amount or charged on top of it. ')
-          + 'If a fee is a charge of its own, add it on the Transactions page after importing.';
+        const said = i18n.t('imp.rec.feeNotAdded', { count: fn.count, total: m }) + ' '
+          + i18n.t(p.iBalance === -1 ? 'imp.rec.feeNoBalance' : 'imp.rec.feeUnsettled') + ' '
+          + i18n.t('imp.rec.feeAdvice');
         const plainGreen = rec.verified && !rec.flipped && !rec.inverted && !rec.unchecked;
         recEl.textContent = plainGreen ? said : `${recEl.textContent} ${said}`;
         recEl.classList.add('imp-reconcile-warn');
       }
     }
-    /* The rows signVerdict would not carry along with the rest (`stepFlag`):
-       counted here, reasoned on each row, unticked by the loop above. After
-       the fee sentence, which may replace the whole banner. */
-    /* `disputed` and `carried` are the counts the summary line uses (the loop
-       after flagItems), so the two can never disagree about a row that is also
-       a duplicate. */
+    // Rows whose own balance step disagrees (they arrive unticked) — a warning; and the
+    // balance-carry rows, which are told but not warned about: nothing in the amounts is in doubt.
     if (rec && disputed) {
-      const n = disputed;
-      recEl.textContent += dc && !rec.flipped
-        ? ` ${n === 1 ? '1 row’s' : `${n} rows’`} ${dc} marker ${n === 1 ? 'disagrees' : 'disagree'} with the balance beside ${n === 1 ? 'it' : 'them'}, so ${n === 1 ? 'it was' : 'they were'} left as the marker says and unticked — check ${n === 1 ? 'it' : 'each'} below.`
-        : ` ${n === 1 ? '1 row’s' : `${n} rows’`} own balance step does not fit that, so ${n === 1 ? 'it was' : 'they were'} left as the file wrote ${n === 1 ? 'it' : 'them'} and unticked — check ${n === 1 ? 'it' : 'each'} below.`;
+      recEl.textContent += ' ' + i18n.t(dc && !rec.flipped ? 'imp.rec.disputedDc' : 'imp.rec.disputed', { count: disputed, dc });
       recEl.classList.add('imp-reconcile-warn');
     }
-    /* Balance-carry rows (runImport `carry`). Said, so a row missing from the
-       ticks is not a mystery; not a warning, since nothing about the amounts
-       is in doubt. */
     const carriedN = rec ? carried : 0;
     if (carriedN) {
-      recEl.textContent += ` ${carriedN === 1 ? '1 row is' : `${carriedN} rows are`} described as a balance carried in or out, with an amount equal to the balance beside ${carriedN === 1 ? 'it' : 'them'}, so ${carriedN === 1 ? 'it arrives' : 'they arrive'} unticked: a balance is not money moving. Tick ${carriedN === 1 ? 'it' : 'one'} if it was a real deposit.`;
+      recEl.textContent += ' ' + i18n.t('imp.rec.carried', { count: carriedN });
     }
 
     const nbEl = $('#impNonBudget');
     const nonBudget = !!target && !target.in_budget;
     nbEl.classList.toggle('hidden', !nonBudget);
-    if (nonBudget) nbEl.textContent =
-      `${target.name} is excluded from the budget — these rows will import and show in Transactions, but won’t count toward income or spending totals.`;
+    if (nonBudget) nbEl.textContent = i18n.t('imp.nonBudget', { account: target.name });
 
     /* A Discovery Miles file says what it was read as, at what rate, and what it
        comes to — the review is where the rate is a claim the reader can check
@@ -1422,9 +1396,7 @@ module.exports = function registerImport(ctx) {
     const idEl = $('#impAcctCheck');
     idEl.classList.toggle('hidden', ident.state !== 'mismatch');
     idEl.textContent = ident.state === 'mismatch'
-      ? `This statement says it belongs to account ${ident.ours}, but ${ident.acct.name} is recorded as ${ident.theirs}. `
-        + 'Nothing will import until they agree — pick the right account above, or correct the number on the account itself. '
-        + 'A statement written into the wrong account looks entirely normal afterwards and is very hard to unpick.'
+      ? i18n.t('imp.acct.mismatch', { ours: ident.ours, account: ident.acct.name, theirs: ident.theirs })
       : '';
     /* Off until an account is chosen (see the placeholder above) as well as
        on a mismatch; commitImport refuses an empty label too, so this is the
@@ -1433,9 +1405,9 @@ module.exports = function registerImport(ctx) {
 
     const t = $('#impTable'); t.empty();
     t.append(el('thead', {}, el('tr', {},
-      el('th', { scope: 'col' }, el('span', { class: 'sr-only' }, 'Import')),
-      el('th', { scope: 'col' }, 'Date'), el('th', { scope: 'col' }, 'Description'),
-      el('th', { scope: 'col', class: 'num' }, 'Amount'), el('th', { scope: 'col' }, 'Category'), el('th', { scope: 'col' }, 'Excl.'))));
+      el('th', { scope: 'col' }, el('span', { class: 'sr-only' }, i18n.t('imp.col.import'))),
+      el('th', { scope: 'col' }, i18n.t('tx.col.date')), el('th', { scope: 'col' }, i18n.t('tx.col.desc')),
+      el('th', { scope: 'col', class: 'num' }, i18n.t('bud.col.amount')), el('th', { scope: 'col' }, i18n.t('bud.col.category')), el('th', { scope: 'col' }, i18n.t('imp.col.excl')))));
     const body = el('tbody', {});
     const visible = p.items.slice(0, importShown);
     for (const [i, it] of visible.entries()) {
@@ -1458,7 +1430,7 @@ module.exports = function registerImport(ctx) {
          English, like the rest of this page: tests/i18n.test.cjs holds an
          untranslated view under ten visible keys until the whole page is
          translated, so these wait for that pass rather than half-keying it. */
-      const heldWhy = it.dup ? '' : it.carry ? CARRY_WHY : it.stepFlag ? STEP_WHY : '';
+      const heldWhy = it.dup ? '' : it.carry ? i18n.t(CARRY_WHY) : it.stepFlag ? i18n.t(STEP_WHY) : '';
       const why = it.near ? nearWhy : it.pending ? pendingWhy : heldWhy;
       /* What the rule chose under the category, as text beside it (ADR-0010
          section 5). Not a control: the review does not edit a subcategory, it is
@@ -1471,7 +1443,7 @@ module.exports = function registerImport(ctx) {
       body.append(el('tr', { class: cls.trim(), 'data-focus-key': `row:${i}` },
         /* Both ticks sit in a <label> so the phone card can give them a 44px
            target (statement/phone-tables.css); inert on a desktop. */
-        el('td', {}, it.dup ? el('span', { class: 'category-badge badge-dup' }, 'dup') :
+        el('td', {}, it.dup ? el('span', { class: 'category-badge badge-dup' }, i18n.t('imp.badge.dup')) :
           el('label', { class: 'tbl-tick' }, el('input', { type: 'checkbox', 'aria-label': why
             ? i18n.t('imp.aria.importRowWhy', { date: it.date, desc: it.desc, amount: previewFlow(it.amount), why })
             : i18n.t('imp.aria.importRow', { date: it.date, desc: it.desc, amount: previewFlow(it.amount) }),
@@ -1486,21 +1458,21 @@ module.exports = function registerImport(ctx) {
             onchange: e => { it.include = e.target.checked; it.manualInclude = true; writeStats(); legRedraw(it, `inc:${i}`); } }))),
         el('td', { class: 'text-muted', style: 'white-space:nowrap' }, it.date),
         el('td', {}, it.desc, ...(it.near ? [
-          el('span', { class: 'category-badge badge-near', title: nearWhy }, 'likely dup'),
+          el('span', { class: 'category-badge badge-near', title: nearWhy }, i18n.t('imp.badge.likelyDup')),
           el('div', { class: 'imp-near-why' }, nearWhy),
         ] : []), ...(p.miles && it.note ? [
           // The facts the rand figure was derived from, where the reader can see
           // them before they are written — the same text the Note column gets.
           el('div', { class: 'text-muted', style: 'font-size:0.8em' }, it.note),
         ] : []), ...(it.pending && !it.near ? [
-          el('span', { class: 'category-badge badge-near', title: pendingWhy }, 'pending'),
+          el('span', { class: 'category-badge badge-near', title: pendingWhy }, i18n.t('imp.badge.pending')),
           el('div', { class: 'imp-near-why' }, pendingWhy),
         ] : []), ...(heldWhy && !it.near && !it.pending ? [
           /* No `title` here, unlike the near and pending badges: those carry a
              keyed reason, this one is English (see heldWhy), and an English
              accessible name is the one thing tests/accessible-names-keyed.test.cjs
              refuses. The reason is printed in full on the line below anyway. */
-          el('span', { class: 'category-badge badge-near' }, it.carry ? 'balance' : 'check'),
+          el('span', { class: 'category-badge badge-near' }, it.carry ? i18n.t('imp.badge.balance') : i18n.t('imp.badge.check')),
           el('div', { class: 'imp-near-why' }, heldWhy),
         ] : []), ...(it.transferTo ? [
           // Named, not silent: a row that arrives excluded must say what made
@@ -1517,13 +1489,13 @@ module.exports = function registerImport(ctx) {
              and pending badges above already print their reason beside
              themselves; these two were the ones that did not. */
           it.transferLeg
-            ? caveatChip('transfer',
-              `The description names your ${it.transferTo} account, and ${it.transferTo} already has the same amount the other way on ${it.transferLeg} — money moved between your own accounts rather than income or spend. `
-                + (it.excluded ? 'So it arrives excluded; untick Exclude to count it.' : 'You have chosen to count it anyway.'),
+            ? caveatChip(i18n.t('imp.badge.transfer'),
+              i18n.t('imp.transfer.leg', { account: it.transferTo, date: it.transferLeg }) + ' '
+                + i18n.t(it.excluded ? 'imp.transfer.legExcluded' : 'imp.transfer.legCounted'),
               'category-badge badge-transfer badge-chip')
-            : caveatChip('transfer?',
-              `The description quotes the number of your ${it.transferTo} account, but ${it.transferTo} has no matching amount the other way within ${TRANSFER_LEG_DAYS} days — and anyone paying you can type that number as their reference. `
-                + (it.excluded ? 'You have excluded it as a transfer.' : 'So it is counted as income or spend, not as a transfer; tick Exclude if it really was money moved between your own accounts.'),
+            : caveatChip(i18n.t('imp.badge.transferMaybe'),
+              i18n.t('imp.transfer.noLeg', { account: it.transferTo, days: TRANSFER_LEG_DAYS }) + ' '
+                + i18n.t(it.excluded ? 'imp.transfer.noLegExcluded' : 'imp.transfer.noLegCounted'),
               'category-badge badge-transfer badge-chip'),
         ] : []), ...(speaksForLeg(it) ? [legNote(it, i, writeStats)] : [])),
         el('td', { class: `num${it.amount >= 0 ? ' text-success' : ''}`, style: 'white-space:nowrap;font-weight:600' }, previewFlow(it.amount)),
@@ -1542,7 +1514,7 @@ module.exports = function registerImport(ctx) {
           // category over it (it.manual): the hint would then describe a rule
           // that no longer explains what's in the cell.
           ...(it.matchedPattern && !it.manual ? [el('div', { class: 'text-muted', style: 'font-size:0.8em' },
-            `matched "${it.matchedPattern}"`)] : [])),
+            i18n.t('imp.matched', { pattern: it.matchedPattern }))] : [])),
         // `checked` reflects the model: after a partial-failure re-render the
         // ticks used to vanish while the rows stayed excluded.
         el('td', {}, it.dup ? '' : el('label', { class: 'tbl-tick' }, el('input', { type: 'checkbox', 'aria-label': i18n.t('tx.aria.exclude', { desc: it.desc }),
@@ -1556,7 +1528,7 @@ module.exports = function registerImport(ctx) {
     if (p.items.length > visible.length) {
       const rest = p.items.length - visible.length;
       const more = el('button', { class: 'btn-ghost', style: 'width:100%;padding:0.6rem', 'data-focus-key': 'more' },
-        `Show ${Math.min(IMPORT_PAGE, rest)} more of ${rest} remaining`);
+        i18n.t('imp.showMore', { count: Math.min(IMPORT_PAGE, rest), rest }));
       /* The press rebuilds the table with this button in it, and focus fell to
          <body> — on the one screen where a keyboard reader is working down a
          statement row by row. They land on the first row the press revealed.
@@ -1571,7 +1543,7 @@ module.exports = function registerImport(ctx) {
        keep the column names and the table semantics (dom.js tableCells). The
        first column (the Import tick, or the "dup" badge) has no visible header
        and goes unlabelled. */
-    tableCells(t, [null, 'Date', 'Description', 'Amount', 'Category', 'Excl.']);
+    tableCells(t, [null, i18n.t('tx.col.date'), i18n.t('tx.col.desc'), i18n.t('bud.col.amount'), i18n.t('bud.col.category'), i18n.t('imp.col.excl')]);
   }
 
   /* ONE WRITE AT A TIME (2026-11-25 audit, IMP-2). Import rows and Undo
@@ -1593,7 +1565,7 @@ module.exports = function registerImport(ctx) {
      that page has not drawn one. */
   async function runExclusive(kind, button, work) {
     if (inFlight) {
-      if (inFlight !== kind) toast('The last import is still being written — try again in a moment.', true);
+      if (inFlight !== kind) toast(i18n.t('imp.err.busy'), true);
       return;
     }
     inFlight = kind;
@@ -1619,13 +1591,13 @@ module.exports = function registerImport(ctx) {
 
   async function commitImportNow() {
     const p = S.pendingImport;
-    if (!p || !p.label) return toast('Pick an account first', true);
+    if (!p || !p.label) return toast(i18n.t('imp.err.pickAccount'), true);
     // Resolve the label before it becomes a folder name — it can originate from
     // an Accounts file's tx_label, which may be edited on a synced device.
     // txSegment keeps an existing folder's on-disk name so the S.txFiles key
     // below and the path written match exactly.
     const label = txSegment(p.label);
-    if (!label) return toast('Invalid account name for import', true);
+    if (!label) return toast(i18n.t('imp.err.badAccount'), true);
     const toAdd = p.items.filter(i => i.include && !i.dup);
     /* The other halves this commit is to mark excluded (IMP-5), judged
        against the vault as it is now, not as it was at the last render. Two
@@ -1638,7 +1610,7 @@ module.exports = function registerImport(ctx) {
     const legKeys = new Set([...toAdd.filter(legToExclude), ...owedLegs()].map(it => it.legKey));
     // Named in the closing toast: the halves the reader chose to leave counted.
     const legsKept = toAdd.filter(it => speaksForLeg(it) && !legToExclude(it));
-    if (!toAdd.length && !legKeys.size) return toast('Nothing selected to import', true);
+    if (!toAdd.length && !legKeys.size) return toast(i18n.t('imp.err.nothing'), true);
     /* The review was built over this load's months, and the months below are
        written from them: every write is bound to it (io.js opWriter). A
        pending import counts as unsaved work, so switchBook() refuses over it
@@ -1650,7 +1622,7 @@ module.exports = function registerImport(ctx) {
        drawn — and this is the last point at which anything can be stopped. */
     const ident = acctIdentity(p);
     if (ident.state === 'mismatch') {
-      return toast(`That statement belongs to account ${ident.ours}, not ${ident.acct.name} (${ident.theirs}) — nothing was imported`, true);
+      return toast(i18n.t('imp.err.mismatch', { ours: ident.ours, account: ident.acct.name, theirs: ident.theirs }), true);
     }
     /* Not into a month with unsaved edits (2026-10-07 audit, L3-26). Each
        month is written whole from its live model, so an unsaved recategorise
@@ -1668,9 +1640,7 @@ module.exports = function registerImport(ctx) {
       .map(month => txFileRel(label, month))
       .concat([...legKeys].filter(k => (S.txFiles[k] || {}).dirty).map(k => txFileRel(S.txFiles[k].label, S.txFiles[k].month)));
     if (unsaved.length) {
-      return toast(`${unsaved.join(', ')} ${unsaved.length === 1 ? 'has' : 'have'} changes you have not saved. `
-        + 'Importing writes each month file whole, so it would save them too — Save or reload them on the '
-        + 'Transactions page first, then Import rows again. Nothing was imported.', true);
+      return toast(i18n.t('imp.err.unsaved', { count: unsaved.length, files: unsaved.join(', ') }), true);
     }
     if (ident.state === 'adopt') {
       /* Asked once, on the first import into an account that has no number.
@@ -1679,11 +1649,10 @@ module.exports = function registerImport(ctx) {
          account number at all, and nagging would train them to dismiss the one
          dialog that later blocks a genuine mis-import. */
       const go = await confirmModal(app, {
-        title: 'Record this account number?',
-        message: `${p.filename} says it belongs to account ${ident.ours}. Recording that on ${ident.acct.name} is what lets a future import stop `
-          + 'itself before writing a statement into the wrong account — which is silent, and expensive to unpick afterwards.',
-        confirmText: 'Record it',
-        cancelText: 'Not now',
+        title: i18n.t('imp.adopt.title'),
+        message: i18n.t('imp.adopt.message', { file: p.filename, ours: ident.ours, account: ident.acct.name }),
+        confirmText: i18n.t('imp.adopt.confirm'),
+        cancelText: i18n.t('imp.adopt.cancel'),
       });
       const gone = op.replaced();
       if (gone) return toast(gone, true);
@@ -1697,7 +1666,7 @@ module.exports = function registerImport(ctx) {
         // landed, so a failed save is worth its own word on top of
         // saveAccount's toast rather than being silently swallowed.
         if (!(await ctx.saveAccount(ident.acct, ['account_number'], op))) {
-          toast('Could not record the account number — importing anyway', true);
+          toast(i18n.t('imp.err.adoptFailed'), true);
         }
       }
       // Either way, not again for this file.
@@ -1808,15 +1777,13 @@ module.exports = function registerImport(ctx) {
       // The rows that DID land are still undoable — the receipt is written on
       // this path too, or a partial import would be the one nobody can take
       // back. Left of the toast so it exists before the early return.
-      const rows = `${done} row${done === 1 ? '' : 's'}`;
+      const rows = i18n.t('imp.n.row', { count: done });
       /* No receipt when the state was replaced under the import: its rows are
          objects of a load nobody is looking at, so there is nothing an Undo
          could take back — and the toast must not offer one (2026-11 final
          review). The review screen went with that reload too. */
       if (op.replaced()) {
-        return toast(`Import stopped after ${rows} (${err.message || err}). `
-          + (done ? 'Those rows are saved in their month files, but the budget was read again meanwhile, so this import cannot be undone from here — check the Transactions page and delete any that should not be there.'
-            : 'Nothing was imported.'), true);
+        return toast(i18n.t(done ? 'imp.err.stoppedReloaded' : 'imp.err.stoppedNothing', { rows, error: err.message || err }), true);
       }
       if (landed.length || legsLanded.length) S.lastImport = receipt(p, label, landed, done, legsLanded);
       renderImportReview();   // reflect what already landed; the rest stays selectable
@@ -1827,9 +1794,7 @@ module.exports = function registerImport(ctx) {
          Its receipt is left as it is (the Transactions bar names its own
          file), and this toast does not offer it. */
       const mine = S.lastImport && S.lastImport.importId === p.importId;
-      return toast(mine
-        ? `Import stopped after ${rows} (${err.message || err}). Saved rows kept — click Import rows again to retry the rest, or Undo it on the Transactions page.`
-        : `Import stopped before any row was saved (${err.message || err}). Nothing was imported — click Import rows again to retry.`, true);
+      return toast(i18n.t(mine ? 'imp.err.stoppedKept' : 'imp.err.stoppedBefore', { rows, error: err.message || err }), true);
     }
     S.lastImport = receipt(p, label, landed, done, legsLanded);
     const touched = additions;
@@ -1858,16 +1823,17 @@ module.exports = function registerImport(ctx) {
     /* The other halves (IMP-5): what was marked, by account, and what the
        reader chose to leave counted — said here as well as on the review,
        because the review is gone the moment this toast appears. */
-    const n = k => `${k} transfer${k === 1 ? '' : 's'}`;
+    const n = k => i18n.t('imp.n.transfer', { count: k });
     const acctsOf = keys => [...new Set(keys.map(k => { const f = S.txFiles[k]; const a = f && accountForLabel(f.label); return a ? a.name : (f ? f.label : k); }))].join(', ');
     const marked = legsLanded.reduce((k, l) => k + l.rows.length, 0);
-    const legSaid = marked ? `, and marked the other half of ${n(marked)} excluded in ${acctsOf(legsLanded.map(l => l.key))}` : '';
+    const sep = i18n.t('imp.done.sep');
+    const legSaid = marked ? sep + i18n.t('imp.done.legs', { transfers: n(marked), accounts: acctsOf(legsLanded.map(l => l.key)) }) : '';
     const keptSaid = legsKept.length
-      ? ` The other half of ${n(legsKept.length)} is still counted in ${acctsOf(legsKept.map(it => it.legKey))}.` : '';
-    toast(`Imported ${toAdd.length} transactions into ${touched.size} file${touched.size === 1 ? '' : 's'}` + legSaid
-          + (newRules ? `, saved ${newRules} new rules` : '')
-          + (ruleNote.updated ? `, updated ${ruleNote.updated} rule${ruleNote.updated === 1 ? '' : 's'} to the ${ruleNote.updated === 1 ? 'category' : 'categories'} you chose` : '')
-          + '.'
+      ? ' ' + i18n.t('imp.done.kept', { transfers: n(legsKept.length), accounts: acctsOf(legsKept.map(it => it.legKey)) }) : '';
+    toast(i18n.t('imp.done.head', { rows: toAdd.length, files: i18n.t('imp.n.file', { count: touched.size }) }) + legSaid
+          + (newRules ? sep + i18n.t('imp.done.rules', { count: newRules }) : '')
+          + (ruleNote.updated ? sep + i18n.t('imp.done.updated', { count: ruleNote.updated }) : '')
+          + i18n.t('imp.done.end')
           + (newRules === null ? ' ' + i18n.t('tx.savedNotLearned') : '')
           + ruleNote.note + keptSaid);
     ctx.switchView('transactions');
@@ -1901,37 +1867,36 @@ module.exports = function registerImport(ctx) {
   const RULE_LIST_CAP = 5;
   async function askRuleCorrections({ corrections = [], conflicts = [] }, op) {
     if (!corrections.length && !conflicts.length) return { updated: 0, note: '' };
-    const rows = n => `${n} row${n === 1 ? '' : 's'}`;
+    const rows = n => i18n.t('imp.n.row', { count: n });
     const listed = (items, say) => {
       const shown = items.slice(0, RULE_LIST_CAP).map(say).join('; ');
-      return items.length > RULE_LIST_CAP ? `${shown}; and ${items.length - RULE_LIST_CAP} more` : shown;
+      return items.length > RULE_LIST_CAP ? `${shown}; ${i18n.t('imp.rules.more', { count: items.length - RULE_LIST_CAP })}` : shown;
     };
+    /* A conflict is a rule the reader's choices disagree with among themselves: it is left
+       alone, and said so, because changing it would file some of those rows wrongly. */
     const conflictSaid = conflicts.length
-      ? `${conflicts.length === 1 ? 'One rule is' : `${conflicts.length} rules are`} left as ${conflicts.length === 1 ? 'it is' : 'they are'}, because the rows matching ${conflicts.length === 1 ? 'it' : 'each'} were filed under different categories: `
-        + listed(conflicts, c => `"${c.pattern}" (the rule says ${c.category}; you chose ${c.chosen.map(x => `${x.cat} for ${rows(x.count)}`).join(' and ')})`) + '.'
+      ? i18n.t('imp.rules.conflicts', { count: conflicts.length,
+        list: listed(conflicts, c => i18n.t('imp.rules.conflictItem', { pattern: c.pattern, category: c.category,
+          chosen: c.chosen.map(x => i18n.t('imp.rules.chosenOne', { cat: x.cat, rows: rows(x.count) })).join(i18n.t('imp.rules.chosenJoin')) })) })
       : '';
     if (!corrections.length) return { updated: 0, note: ` ${conflictSaid}` };
+    /* Primary is Cancel: updating a rule re-files every FUTURE row that matches it, so
+       the safe answer is the highlighted one (and Escape is it too). */
     const go = await confirmModal(app, {
-      title: corrections.length === 1 ? 'Update the matching rule too?' : 'Update the matching rules too?',
-      message: `You filed rows differently from the ${corrections.length === 1 ? 'rule' : 'rules'} that matched them, so the next import would file them the old way again: `
-        + listed(corrections, c => `"${c.pattern}" (the rule says ${c.from}, you chose ${c.to} for ${rows(c.count)})`) + '. '
-        + `Update ${corrections.length === 1 ? 'the rule' : 'them'} only if every row matching ${corrections.length === 1 ? 'it' : 'each pattern'} belongs in the category you chose. `
-        + 'Your rows are filed as you chose either way.'
+      title: i18n.t('imp.rules.title', { count: corrections.length }),
+      message: i18n.t('imp.rules.message', { count: corrections.length,
+        list: listed(corrections, c => i18n.t('imp.rules.correctionItem', { pattern: c.pattern, from: c.from, to: c.to, rows: rows(c.count) })) })
         + (conflictSaid ? ` ${conflictSaid}` : ''),
-      cancelText: 'Keep the rules',
-      confirmText: corrections.length === 1 ? 'Update the rule' : 'Update the rules',
+      cancelText: i18n.t('imp.rules.keep'),
+      confirmText: i18n.t('imp.rules.update', { count: corrections.length }),
       primary: 'cancel',
     });
     const names = corrections.slice(0, RULE_LIST_CAP).map(c => `"${c.pattern}"`).join(', ')
-      + (corrections.length > RULE_LIST_CAP ? ` and ${corrections.length - RULE_LIST_CAP} more` : '');
-    const kept = corrections.length === 1
-      ? ` The rule for ${names} still points to ${corrections[0].from}, so the next import files those rows that way again.`
-      : ` The rules for ${names} still point to their old categories, so the next import files those rows that way again.`
-      + (conflictSaid ? ` ${conflictSaid}` : '');
+      + (corrections.length > RULE_LIST_CAP ? ' ' + i18n.t('imp.rules.more', { count: corrections.length - RULE_LIST_CAP }) : '');
+    const kept = ' ' + i18n.t('imp.rules.kept', { count: corrections.length, names, from: corrections[0].from })
+      + (corrections.length > 1 && conflictSaid ? ` ${conflictSaid}` : '');
     if (!go) return { updated: 0, note: kept };
-    /* The dialog is a window in which the state can be replaced (io.js
-       opWriter): the rule objects in hand would then belong to a load nobody
-       is looking at, and correctRules refuses on `op` — said, not dropped. */
+    // The rules are rewritten through the same door every other correction uses.
     const changed = await correctRules(corrections.map(c => ({ rule: c.rule, to: c.to })), op);
     if (!changed) return { updated: 0, note: kept };
     return { updated: changed, note: conflictSaid ? ` ${conflictSaid}` : '' };
@@ -2096,7 +2061,7 @@ module.exports = function registerImport(ctx) {
     if (!total && !legCount) {
       S.lastImport = null;
       ctx.renderTransactions();
-      return toast('Those rows are no longer in the app — nothing to undo', true);
+      return toast(i18n.t('imp.undo.gone'), true);
     }
     /* Unsaved edits in the same months go to disk with the undo, because the
        write below serialises the whole file from memory. Said out loud rather
@@ -2106,39 +2071,29 @@ module.exports = function registerImport(ctx) {
     const rewritten = targets.filter(t => !t.emptied).length;
     const trashed = targets.length - rewritten;
     const alsoSaves = targets.some(t => t.dirty && !t.emptied) || [...legBack.values()].some(b => b.file.dirty);
-    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
     const acts = [];
-    if (rewritten) acts.push(`rewrite ${plural(rewritten, 'monthly file')}`);
-    if (trashed) acts.push(`move the ${plural(trashed, 'file')} this import created to the vault's trash`);
-    /* The split parts that go with their parents, said by number whenever there
-       are any — "remove 3 rows" over a dialog that removes 5 is the small lie
-       the resolved-against-the-model count above exists to avoid. Parts left in
-       place (see the lookup) are named too, so they are not mistaken for rows
-       this undo missed. */
+    if (rewritten) acts.push(i18n.t('imp.undo.actRewrite', { files: i18n.t('imp.n.monthlyFile', { count: rewritten }) }));
+    if (trashed) acts.push(i18n.t('imp.undo.actTrash', { files: i18n.t('imp.n.file', { count: trashed }) }));
+    // A split part is only taken away with its parent when no OTHER split row shares the parent's key.
     const parts = targets.reduce((n, t) => n + t.parts, 0);
     const keptParts = targets.reduce((n, t) => n + t.keptParts, 0);
-    const keptSaid = keptParts
-      ? `${plural(keptParts, 'split part')} could not be told apart from those of another split row with the same date and description that is not in this import, so ${keptParts === 1 ? 'it stays' : 'they stay'} in place — delete ${keptParts === 1 ? 'it' : 'them'} on the Transactions page if ${keptParts === 1 ? 'it is' : 'they are'} not wanted.`
-      : '';
-    // The other halves (IMP-5), named by account so the reader knows which
-    // rows elsewhere are about to count again.
-    const legsSaid = legCount
-      ? `the other half of ${plural(legCount, 'transfer')} this import marked excluded in ${legAccts} will be counted again`
-      : '';
+    const keptSaid = keptParts ? i18n.t('imp.undo.kept', { count: keptParts }) : '';
+    const transfersBack = legCount ? i18n.t('imp.n.transfer', { count: legCount }) : '';
     const go = await confirmModal(app, {
-      title: 'Undo this import',
-      message: (total
-        ? `Remove the ${plural(total - parts, 'row')} imported into ${r.label}`
-          + (r.filename ? ` from ${r.filename}` : '')
-          + (parts ? `, plus the ${plural(parts, 'split part')} of rows you split afterwards` : '')
-          + `, and ${acts.join(', and ')}? `
-          + (legsSaid ? `${legsSaid.charAt(0).toUpperCase() + legsSaid.slice(1)}. ` : '')
-        : `The rows imported into ${r.label} are already gone, but ${legsSaid}. Go ahead? `)
-        + 'Categorisation rules learned during the import are kept — they cost nothing and '
-        + 'are useful whichever account the statement really belongs to.'
-        + (alsoSaves ? ' Unsaved edits you have made in those same months will be written out too.' : '')
-        + (keptSaid ? ' ' + keptSaid.charAt(0).toUpperCase() + keptSaid.slice(1) : ''),
-      confirmText: total ? `Remove ${total} row${total === 1 ? '' : 's'}` : 'Count them again',
+      title: i18n.t('imp.undo.title'),
+      message: [
+        total
+          ? i18n.t('imp.undo.remove', { rows: i18n.t('imp.n.row', { count: total - parts }), label: r.label,
+            from: r.filename ? i18n.t('imp.undo.from', { file: r.filename }) : '',
+            parts: parts ? i18n.t('imp.undo.parts', { parts: i18n.t('imp.n.splitPart', { count: parts }) }) : '',
+            acts: acts.join(i18n.t('imp.undo.actJoin')) })
+          : i18n.t('imp.undo.goneButLegs', { label: r.label, transfers: transfersBack, accounts: legAccts }),
+        ...(total && legCount ? [i18n.t('imp.undo.legs', { transfers: transfersBack, accounts: legAccts })] : []),
+        i18n.t('imp.undo.rulesKept'),
+        ...(alsoSaves ? [i18n.t('imp.undo.alsoSaves')] : []),
+        ...(keptSaid ? [keptSaid] : []),
+      ].join(' '),
+      confirmText: total ? i18n.t('imp.undo.confirm', { count: total }) : i18n.t('imp.undo.countAgain'),
     });
     if (!go) return;
     /* The dialog is a window in which the state can be replaced under this
@@ -2215,7 +2170,7 @@ module.exports = function registerImport(ctx) {
          to stop counting them as present — same as the success path below. */
       refreshPendingIndex();
       ctx.renderTransactions();
-      return toast(`Undo stopped after ${files} file${files === 1 ? '' : 's'} (${err.message || err}) — the rest are unchanged`, true);
+      return toast(i18n.t('imp.undo.stopped', { files: i18n.t('imp.n.file', { count: files }), error: err.message || err }), true);
     }
     S.lastImport = null;
     refreshPendingIndex();
@@ -2225,10 +2180,10 @@ module.exports = function registerImport(ctx) {
        file still dirty re-lights it on its own next edit. */
     if (!Object.values(S.txFiles).some(f => f.dirty)) $('#txSave').disabled = true;
     ctx.render();
-    toast(`Undone — ${undone} row${undone === 1 ? '' : 's'} removed from ${files} file${files === 1 ? '' : 's'}`
-      + (parts ? ` (${plural(parts, 'split part')} included)` : '')
-      + (legsUndone ? `, and the other half of ${plural(legsUndone, 'transfer')} in ${legAccts} counted again` : '')
-      + (keptSaid ? `. ${keptSaid.charAt(0).toUpperCase() + keptSaid.slice(1)}` : ''));
+    toast(i18n.t('imp.undo.done', { rows: i18n.t('imp.n.row', { count: undone }), files: i18n.t('imp.n.file', { count: files }) })
+      + (parts ? ' ' + i18n.t('imp.undo.doneParts', { parts: i18n.t('imp.n.splitPart', { count: parts }) }) : '')
+      + (legsUndone ? i18n.t('imp.done.sep') + i18n.t('imp.undo.doneLegs', { transfers: i18n.t('imp.n.transfer', { count: legsUndone }), accounts: legAccts }) : '')
+      + (keptSaid ? '. ' + keptSaid : ''));
   }
 
   /* "Columns wrong?" on the review screen — reopen the mapper against the file
@@ -2236,7 +2191,7 @@ module.exports = function registerImport(ctx) {
      Nothing is committed yet at this point, so re-reading is free. */
   function remapImport() {
     const p = S.pendingImport;
-    if (!p || !p.rows) return toast('Drop a statement first', true);
+    if (!p || !p.rows) return toast(i18n.t('imp.err.dropFirst'), true);
     showColumnMapper(p.rows, p.file, p.map);
   }
 
@@ -2253,9 +2208,9 @@ module.exports = function registerImport(ctx) {
     // must not vanish on a mis-tap.
     if (p.items.some(it => it.manual)) {
       const go = await confirmModal(app, {
-        title: 'Discard this import?',
-        message: `${p.filename} hasn't been imported yet. The categories you picked on this screen will be lost.`,
-        confirmText: 'Discard import',
+        title: i18n.t('imp.discard.title'),
+        message: i18n.t('imp.discard.message', { file: p.filename }),
+        confirmText: i18n.t('imp.discard.confirm'),
       });
       if (!go) return;
     }
@@ -2263,7 +2218,7 @@ module.exports = function registerImport(ctx) {
     importShown = IMPORT_PAGE;     // the next file starts at the first page
     $('#importReview').classList.add('hidden');
     $('#importMap').classList.add('hidden');
-    toast('Import cancelled — nothing was saved');
+    toast(i18n.t('imp.cancelled'));
   }
 
   // renderImportReview, published for the same reason filteredRows is on
