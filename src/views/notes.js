@@ -102,7 +102,11 @@ module.exports = function registerNotes(ctx) {
      of everything you own beats two taps and a dependency. */
   function aboutOptions({ includeAll = false } = {}) {
     const out = includeAll ? [{ value: '', label: i18n.t('notes.about.all') }] : [];
-    out.push({ value: `general${SEP}`, label: i18n.t('notes.about.general') });
+    /* The page filter (includeAll) is wide enough for the long "General — not
+       about one thing"; the dialogs' box is not in every language, so they
+       read a key sized for it — the same words in English
+       (tests/select-options-fit-phone.test.cjs). */
+    out.push({ value: `general${SEP}`, label: i18n.t(includeAll ? 'notes.about.general' : 'notes.about.generalShort') });
     for (const kind of NOTE_KINDS) {
       if (kind === 'general') continue;
       for (const name of subjectsOf(kind)) {
