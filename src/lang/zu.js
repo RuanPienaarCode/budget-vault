@@ -2317,7 +2317,7 @@ module.exports = {
   'owed.repay.amount': 'Inani elibuyile',
   'owed.repay.desc': '{lent} ibolekiwe · {back} ibuyile kuze kube manje.',
   'owed.toast.repaid': '{amount} ibuyile ku-{person}',
-  'owed.add.title': 'Okusha okufakiwe kwemali ekweletwayo',
+  'owed.add.title': 'Okufakiwe okusha',
   'owed.add.person': 'Ubani okukweletayo?',
   'owed.add.personDesc': 'Imali okweletwa umndeni. Uma kuyimali wena oyikweleta umuntu, yifake ekhasini lezikweletu, lapho ibalwa ngakuwe.',
   'owed.add.currency': 'Imali',

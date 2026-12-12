@@ -2287,7 +2287,7 @@ module.exports = {
   'owed.repay.amount': 'Bedrag wat terugbetaal is',
   'owed.repay.desc': '{lent} geleen · {back} tot dusver terug.',
   'owed.toast.repaid': '{amount} terug van {person}',
-  'owed.add.title': 'Nuwe inskrywing vir geld verskuldig',
+  'owed.add.title': 'Nuwe inskrywing',
   'owed.add.person': 'Wie skuld jou?',
   'owed.add.personDesc': 'Geld wat aan die huishouding verskuldig is. As dit geld is wat jy aan iemand skuld, voeg dit eerder op die Skuldbladsy by, waar dit teen jou getel word.',
   'owed.add.currency': 'Geldeenheid',

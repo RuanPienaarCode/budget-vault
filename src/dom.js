@@ -61,7 +61,7 @@ function dateInput(value, attrs, commit) {
    "Column position" is counted in COLUMNS, not in child nodes: a cell with a
    colspan advances the count by its span. Until the Services and Tax tables
    came here every spanning row was a lone cell, so the two readings agreed;
-   Services' group bar is a colspan-6 name followed by a subtotal in the LAST
+   Services' group bar was a wide name followed by a subtotal in the LAST
    column, and Tax's figure totals skip two, and by child index those cells
    were labelled "Provider" and "Source". */
 function tableCells(table, labels) {

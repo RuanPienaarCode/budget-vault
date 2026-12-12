@@ -2288,7 +2288,7 @@ module.exports = {
   'owed.repay.amount': 'Zurückgezahlter Betrag',
   'owed.repay.desc': '{lent} verliehen · bisher {back} zurück.',
   'owed.toast.repaid': '{amount} von {person} zurück',
-  'owed.add.title': 'Neuer Eintrag für ausstehenden Betrag',
+  'owed.add.title': 'Neuer Eintrag',
   'owed.add.person': 'Wer schuldet dir etwas?',
   'owed.add.personDesc': 'Geld, das dem Haushalt geschuldet wird. Wenn du jemandem Geld schuldest, trage es stattdessen auf der Seite „Schulden“ ein – dort wird es gegen dich gerechnet.',
   'owed.add.currency': 'Währung',

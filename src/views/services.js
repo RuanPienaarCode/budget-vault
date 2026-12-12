@@ -420,8 +420,10 @@ module.exports = function registerServices(ctx) {
         body.append(el('tr', { class: 'type-row', 'data-cat': cat },
           // The fallback group's name is shown in the reader's language; the key it
           // is grouped under (and data-cat) stay the stored word.
-          el('td', { colspan: '6' }, cat === 'Uncategorised' ? i18n.t('tx.uncategorised') : cat),
-          el('td', { class: 'num' }, subtotalText(groups[cat]))));
+          el('td', { colspan: '3' }, cat === 'Uncategorised' ? i18n.t('tx.uncategorised') : cat),
+          // Spans the four narrow columns: alone in the last one, a longer "a month" set
+          // that column's width and the whole table scrolled sideways.
+          el('td', { class: 'num', colspan: '4' }, subtotalText(groups[cat]))));
         for (const s of groups[cat]) {
           n++;
           const at = n;
@@ -494,8 +496,8 @@ module.exports = function registerServices(ctx) {
       t.append(body);
       /* Phone width stacks each row into a card (statement/phone-tables.css):
          keep the column names and the table semantics (dom.js tableCells). A
-         group bar's subtotal sits in the last column, which tableCells counts
-         past the bar's colspan, so it is not mislabelled "Provider". */
+         group bar's two cells both span columns, so tableCells labels neither
+         of them. */
       tableCells(t, [i18n.t('svc.col.service'), i18n.t('svc.col.provider'), i18n.t('bud.col.amount'), i18n.t('svc.col.cycle'),
         i18n.t('svc.col.next'), i18n.t('svc.col.active'), null]);
     });

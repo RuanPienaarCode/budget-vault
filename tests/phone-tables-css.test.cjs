@@ -197,6 +197,26 @@ ok(!rules.some(r => isPhoneCtx(r) && r.selectors.some(s => /svg text/.test(s)) &
     'and every write path (status, due, notes, remove) is still wired to the step it belongs to');
 }
 
+/* ---- 8. TRANSLATED TEXT ON A PHONE (PR 197 screens, 375px). Two places held in English and
+        broke in longer languages: the Services group bar gave its width to the subtotal and
+        broke the category name mid-word ("Interne/t"), and a Tax step's "Verskuldig" squeezed
+        its date field until the year was cut off. ---- */
+{
+  const phone = rules.filter(r => isPhoneCtx(r));
+  const decl = (selector, prop) => {
+    const r = [...phone].reverse().find(x => x.selectors.includes(selector) && x.decls.some(d => d.prop === prop));
+    return r && r.decls.find(d => d.prop === prop).value;
+  };
+  const bar = ".budget-app-root #svcTable[role='table'] > tbody > tr.type-row > td:first-child";
+  ok(decl(bar, 'flex') === '0 0 auto' && decl(bar, 'max-width') === '45%',
+    'the Services group name keeps its own width (up to 45% of the bar); the subtotal is what wraps');
+  ok(decl(".budget-app-root #svcTable[role='table'] > tbody > tr.type-row > td:last-child:not(:first-child)", 'flex') === '1 1 auto',
+    'and the subtotal fills the rest of the bar — one band, no gap between its two cells');
+  const due = ".budget-app-root #taxStepsTable[role='table'] > tbody > tr > td:nth-child(3)";
+  ok(decl(due, 'flex-wrap') === 'wrap', 'a Tax step date may drop under its caption when the caption is long');
+  ok(decl(due + ' > input', 'flex') === '1 1 7.5rem', 'and the date field never gets narrower than a full date at 16px');
+}
+
 if (failures.length) {
   console.log(`FAIL — phone-tables-css: ${failures.length} of ${checks} checks\n  - ${failures.join('\n  - ')}`);
   process.exit(1);
