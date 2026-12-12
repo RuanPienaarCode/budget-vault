@@ -489,11 +489,12 @@ async function reloadFromDisk(ctx, S, $, disableSaveButtons) {
    tests/shell-follows-plugin-language.test.cjs. */
 function makeShellTranslation({ root, applyDom, language }) {
   let translatedIn = null;
+  const apply = () => { applyDom(root); translatedIn = language(); };
   return {
-    apply() { applyDom(root); translatedIn = language(); },
+    apply,
     follow() {
       if (language() === translatedIn) return false;
-      this.apply();
+      apply();
       return true;
     },
   };
