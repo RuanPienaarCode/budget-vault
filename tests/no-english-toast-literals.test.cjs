@@ -40,12 +40,6 @@ const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); checks++; };
 /* The pages in EXPECTED_ENGLISH_ONLY that have toasts, pinned at what each
    still says in English. Lower on purpose when a page is translated. */
 const ENGLISH_BACKLOG = {
-  'views/import.js': 19,
-  'views/notes.js': 10,
-  'views/tax.js': 13,
-  'views/owed.js': 4,
-  'views/food.js': 5,
-  'views/services.js': 2,
 };
 
 /* ------------------------------ the scanner ------------------------------- */

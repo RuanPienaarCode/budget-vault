@@ -484,12 +484,12 @@ const SHELL_HTML = `
       <section id="view-food" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.food">Food</h1>
-          <div class="sub-note">What your grocery receipts say you bought &middot; one markdown file per slip, in <code>Receipts/</code></div>
+          <div class="sub-note"><span data-i18n="food.sub">What your grocery receipts say you bought &middot; one markdown file per slip, in</span> <code>Receipts/</code></div>
         </div>
         <div class="mini-grid mini-kpis-5 mb-4" id="foodKpis"></div>
         <div class="card mb-4">
           <div class="card-h" style="align-items:center">
-            <div><h2>Over time</h2><div class="sub" id="foodTrendSub">What was paid per period, by category</div></div>
+            <div><h2 data-i18n="food.trend.h">Over time</h2><div class="sub" id="foodTrendSub" data-i18n="food.trend.sub">What was paid per period, by category</div></div>
             <div id="foodTrendRange"></div>
           </div>
           <div class="body-pad">
@@ -499,36 +499,36 @@ const SHELL_HTML = `
         </div>
         <div class="card mb-4">
           <div class="card-h" style="align-items:center">
-            <div><h2>By category</h2><div class="sub">What was paid, after XTRASAVE &middot; tap one to list its items</div></div>
+            <div><h2 data-i18n="food.cats.h">By category</h2><div class="sub" data-i18n="food.cats.sub">What was paid, after XTRASAVE &middot; tap one to list its items</div></div>
             <div class="row">
-              <button class="btn-gradient" id="foodAdd"><span class="ico" data-ico="plus"></span> Add receipt</button>
+              <button class="btn-gradient" id="foodAdd"><span class="ico" data-ico="plus"></span> <span data-i18n="food.add">Add receipt</span></button>
             </div>
           </div>
           <div class="body-pad body-pad-tight food-cats" id="foodCats"></div>
         </div>
         <div class="card mb-4">
-          <div class="card-h"><div><h2>Items</h2><div class="sub">Change a category once and every receipt with that product follows</div></div></div>
+          <div class="card-h"><div><h2 data-i18n="food.items.h">Items</h2><div class="sub" data-i18n="food.items.sub">Change a category once and every receipt with that product follows</div></div></div>
           <div class="body-pad body-pad-tight">
             <div class="row note-filters">
-              <label class="sr-only" for="foodCatFilter">Show category</label>
+              <label class="sr-only" for="foodCatFilter" data-i18n="food.filter.label">Show category</label>
               <select class="form-select form-select-sm" id="foodCatFilter"></select>
-              <label class="sr-only" for="foodSearch">Search items</label>
-              <input class="form-control form-control-sm" id="foodSearch" type="search" placeholder="Search items…"
+              <label class="sr-only" for="foodSearch" data-i18n="food.search.label">Search items</label>
+              <input class="form-control form-control-sm" id="foodSearch" type="search" placeholder="Search items…" data-i18n-placeholder="food.search.ph"
                      autocomplete="off" autocorrect="off" spellcheck="false">
             </div>
           </div>
           <div class="table-responsive">
             <table class="table food-items-table" id="foodItemsTable">
-              <thead><tr><th>Item</th><th>Category</th><th>Healthy</th><th class="num">Bought</th><th class="num">Spent</th><th class="num">Last month</th><th class="num">Last price</th></tr></thead>
+              <thead><tr><th data-i18n="food.col.item">Item</th><th data-i18n="bud.col.category">Category</th><th data-i18n="food.col.healthy">Healthy</th><th class="num" data-i18n="food.col.bought">Bought</th><th class="num" data-i18n="food.col.spent">Spent</th><th class="num" data-i18n="food.col.lastMonth">Last month</th><th class="num" data-i18n="food.col.lastPrice">Last price</th></tr></thead>
               <tbody id="foodItemsBody"></tbody>
             </table>
           </div>
         </div>
         <div class="card">
-          <div class="card-h"><div><h2>Receipts</h2><div class="sub">Each slip is matched to its bank line by amount and date</div></div></div>
+          <div class="card-h"><div><h2 data-i18n="food.receipts.h">Receipts</h2><div class="sub" data-i18n="food.receipts.sub">Each slip is matched to its bank line by amount and date</div></div></div>
           <div class="table-responsive">
             <table class="table food-receipts-table" id="foodReceiptsTable">
-              <thead><tr><th>Date</th><th>Shop</th><th class="num">Total</th><th>Bank line</th><th></th></tr></thead>
+              <thead><tr><th data-i18n="tx.col.date">Date</th><th data-i18n="food.col.shop">Shop</th><th class="num" data-i18n="food.col.total">Total</th><th data-i18n="food.col.bank">Bank line</th><th></th></tr></thead>
               <tbody id="foodReceiptsBody"></tbody>
             </table>
           </div>
@@ -539,22 +539,22 @@ const SHELL_HTML = `
       <section id="view-notes" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.notes">Notes</h1>
-          <div class="sub-note">Things the figures can't tell you &middot; one markdown note each, in <code>Notes/</code></div>
+          <div class="sub-note"><span data-i18n="notes.sub">Things the figures can't tell you &middot; one markdown note each, in</span> <code>Notes/</code></div>
         </div>
         <div class="mini-grid mini-kpis-3 mb-4" id="notesKpis"></div>
         <div class="card">
           <div class="card-h" style="align-items:center">
-            <div><h2>Your notes</h2><div class="sub">Open one to carry on writing in Obsidian</div></div>
+            <div><h2 data-i18n="notes.list.h">Your notes</h2><div class="sub" data-i18n="notes.list.sub">Open one to carry on writing in Obsidian</div></div>
             <div class="row">
-              <button class="btn-gradient" id="noteAdd"><span class="ico" data-ico="plus"></span> New note</button>
+              <button class="btn-gradient" id="noteAdd"><span class="ico" data-ico="plus"></span> <span data-i18n="notes.new">New note</span></button>
             </div>
           </div>
           <div class="body-pad body-pad-tight">
             <div class="row note-filters">
-              <label class="sr-only" for="noteAbout">Show notes about</label>
+              <label class="sr-only" for="noteAbout" data-i18n="notes.filter.about">Show notes about</label>
               <select class="form-select form-select-sm" id="noteAbout"></select>
-              <label class="sr-only" for="noteSearch">Search notes</label>
-              <input class="form-control form-control-sm" id="noteSearch" type="search" placeholder="Search notes…"
+              <label class="sr-only" for="noteSearch" data-i18n="notes.filter.search">Search notes</label>
+              <input class="form-control form-control-sm" id="noteSearch" type="search" placeholder="Search notes…" data-i18n-placeholder="notes.filter.searchPh"
                      autocomplete="off" autocorrect="off" spellcheck="false">
             </div>
             <ul class="notes-list" id="notesList"></ul>
@@ -624,13 +624,13 @@ const SHELL_HTML = `
       <section id="view-tax" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.tax">Tax</h1>
-          <div class="sub-note" id="taxSubNote">Tax return tracking · saved to <code>Tax/&lt;year&gt;.md</code></div>
+          <div class="sub-note" id="taxSubNote"><span data-i18n="tax.sub">Tax return tracking · saved to</span> <code>Tax/&lt;year&gt;.md</code></div>
         </div>
 
         <div class="card hidden" id="taxEmptyCard">
-          <div class="card-h"><h2>No tax year yet</h2></div>
+          <div class="card-h"><h2 data-i18n="tax.empty.h">No tax year yet</h2></div>
           <div class="body-pad">
-            <p id="taxEmptyIntro">Track a tax return season here — progress steps, the documents
+            <p id="taxEmptyIntro" data-i18n="tax.empty.intro">Track a tax return season here — progress steps, the documents
               you need and the files themselves, stored in the vault.</p>
             <p class="text-muted" id="taxEmptyHint" style="font-size:12.5px"></p>
             <p style="margin-top:1.2rem"><button class="btn-gradient" id="taxStart" style="padding:0.55rem 1.5rem"></button></p>
@@ -642,11 +642,11 @@ const SHELL_HTML = `
 
           <div class="card mb-4">
             <div class="card-h" style="align-items:center">
-              <div><h2>Season</h2><div class="sub">Taxpayer status, assessment &amp; deadlines</div></div>
+              <div><h2 data-i18n="tax.season.h">Season</h2><div class="sub" data-i18n="tax.season.sub">Taxpayer status, assessment &amp; deadlines</div></div>
               <div class="row">
                 <select id="taxYearSel" class="form-select form-select-sm" aria-label="Tax year" data-i18n-aria="tax.aria.year"></select>
-                <button class="btn-ghost" id="taxNewYear"><span class="ico" data-ico="plus"></span> New tax year</button>
-                <button class="btn-ghost" id="taxDeleteYear"><span class="ico" data-ico="trash-2|trash"></span> Delete year</button>
+                <button class="btn-ghost" id="taxNewYear"><span class="ico" data-ico="plus"></span> <span data-i18n="tax.year.new">New tax year</span></button>
+                <button class="btn-ghost" id="taxDeleteYear"><span class="ico" data-ico="trash-2|trash"></span> <span data-i18n="tax.del.confirm">Delete year</span></button>
               </div>
             </div>
             <div class="body-pad" id="taxSeasonBody"></div>
@@ -654,10 +654,10 @@ const SHELL_HTML = `
 
           <div class="card mb-4">
             <div class="card-h" style="align-items:center">
-              <div><h2>Progress</h2><div class="sub">Steps to a filed return · tap a status to advance it</div></div>
+              <div><h2 data-i18n="tax.progress.h">Progress</h2><div class="sub" data-i18n="tax.progress.sub">Steps to a filed return · tap a status to advance it</div></div>
               <div class="row">
-                <button class="btn-ghost" id="taxAddStep"><span class="ico" data-ico="plus"></span> Add step</button>
-                <button class="btn-gradient" id="taxSave" disabled>Save changes</button>
+                <button class="btn-ghost" id="taxAddStep"><span class="ico" data-ico="plus"></span> <span data-i18n="tax.step.add">Add step</span></button>
+                <button class="btn-gradient" id="taxSave" disabled data-i18n="shell.saveChanges">Save changes</button>
               </div>
             </div>
             <div class="body-pad body-pad-tight">
@@ -667,9 +667,9 @@ const SHELL_HTML = `
 
           <div class="card mb-4">
             <div class="card-h" style="align-items:center">
-              <div><h2>Figures</h2><div class="sub" id="taxFiguresSub"></div></div>
+              <div><h2 data-i18n="tax.figures.h">Figures</h2><div class="sub" id="taxFiguresSub"></div></div>
               <div class="row">
-                <button class="btn-ghost" id="taxAddFigure"><span class="ico" data-ico="plus"></span> Add figure</button>
+                <button class="btn-ghost" id="taxAddFigure"><span class="ico" data-ico="plus"></span> <span data-i18n="tax.figure.add">Add figure</span></button>
               </div>
             </div>
             <div class="body-pad body-pad-tight">
@@ -679,16 +679,16 @@ const SHELL_HTML = `
 
           <div class="card">
             <div class="card-h" style="align-items:center">
-              <div><h2>Documents</h2><div class="sub" id="taxDocsSub"></div></div>
+              <div><h2 data-i18n="tax.docs.h">Documents</h2><div class="sub" id="taxDocsSub"></div></div>
               <div class="row">
-                <button class="btn-ghost" id="taxAddDoc"><span class="ico" data-ico="plus"></span> Add document</button>
+                <button class="btn-ghost" id="taxAddDoc"><span class="ico" data-ico="plus"></span> <span data-i18n="tax.doc.add">Add document</span></button>
               </div>
             </div>
             <div class="body-pad body-pad-tight">
               <button type="button" class="upload-area" id="taxDrop" aria-controls="taxFileInput">
                 <span class="ico" data-ico="cloud-upload|upload-cloud"></span>
-                <span class="ua-line">Drop a tax document here, or click to choose a file.</span>
-                <span class="hint">PDFs and images are stored in the vault next to this year's tax file.</span>
+                <span class="ua-line" data-i18n="tax.drop">Drop a tax document here, or click to choose a file.</span>
+                <span class="hint" data-i18n="tax.drop.hint">PDFs and images are stored in the vault next to this year's tax file.</span>
               </button>
               <input type="file" id="taxFileInput" accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,application/pdf,image/*" class="hidden">
               <div class="table-responsive" style="margin-top:14px"><table class="table table-hover" id="taxDocsTable"></table></div>
@@ -864,15 +864,15 @@ const SHELL_HTML = `
       <section id="view-owed" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.owed">Owed money</h1>
-          <div class="sub-note">Money owed to the household · saved to <code>Owed Money.md</code></div>
+          <div class="sub-note"><span data-i18n="owed.sub">Money owed to the household · saved to</span> <code>Owed Money.md</code></div>
         </div>
         <div class="mini-grid mini-kpis-3 mb-4" id="owedKpis"></div>
         <div class="card">
           <div class="card-h" style="align-items:center">
-            <div><h2>People</h2><div class="sub">Toggle a status or edit an amount, then save</div></div>
+            <div><h2 data-i18n="owed.people">People</h2><div class="sub" data-i18n="owed.people.sub">Toggle a status or edit an amount, then save</div></div>
             <div class="row">
-              <button class="btn-ghost" id="owedAdd"><span class="ico" data-ico="plus"></span> New entry</button>
-              <button class="btn-gradient" id="owedSave" disabled>Save changes</button>
+              <button class="btn-ghost" id="owedAdd"><span class="ico" data-ico="plus"></span> <span data-i18n="owed.new">New entry</span></button>
+              <button class="btn-gradient" id="owedSave" disabled data-i18n="shell.saveChanges">Save changes</button>
             </div>
           </div>
           <div class="body-pad body-pad-tight">
@@ -884,15 +884,15 @@ const SHELL_HTML = `
       <section id="view-services" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.services">Services</h1>
-          <div class="sub-note">Recurring services &amp; subscriptions · saved to <code>Services.md</code></div>
+          <div class="sub-note"><span data-i18n="svc.sub">Recurring services &amp; subscriptions · saved to</span> <code>Services.md</code></div>
         </div>
         <div class="mini-grid mini-kpis-4 mb-4" id="servicesKpis"></div>
         <div class="card">
           <div class="card-h" style="align-items:center">
-            <div><h2>Subscriptions</h2><div class="sub">Grouped by budget category</div></div>
+            <div><h2 data-i18n="svc.subs">Subscriptions</h2><div class="sub" data-i18n="svc.subs.sub">Grouped by budget category</div></div>
             <div class="row">
-              <button class="btn-ghost" id="svcAdd"><span class="ico" data-ico="plus"></span> New service</button>
-              <button class="btn-gradient" id="svcSave" disabled>Save changes</button>
+              <button class="btn-ghost" id="svcAdd"><span class="ico" data-ico="plus"></span> <span data-i18n="svc.new">New service</span></button>
+              <button class="btn-gradient" id="svcSave" disabled data-i18n="shell.saveChanges">Save changes</button>
             </div>
           </div>
           <div class="body-pad body-pad-tight">
@@ -974,37 +974,36 @@ const SHELL_HTML = `
       <section id="view-import" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.import">Import CSV</h1>
-          <div class="sub-note" id="importSubNote">Bank statement CSV exports — or your own CSV</div>
+          <div class="sub-note" id="importSubNote" data-i18n="imp.sub.shell">Bank statement CSV exports — or your own CSV</div>
         </div>
         <div class="card mb-4">
           <div class="body-pad" style="padding-top:34px">
             <button type="button" class="upload-area" id="drop" aria-controls="fileInput">
               <span class="ico" data-ico="cloud-upload|upload-cloud"></span>
-              <span class="ua-line">Drop a bank statement here, or click to choose a file.</span>
-              <span class="hint" id="importDropHint">Discovery filenames like <code>DiscoveryBank_10123456789_…​.csv</code> auto-select the account. A Discovery Miles export (<code>DiscoveryBankMiles_….csv</code>) is read in rand at the value set under Settings, and goes to an account that is outside the budget.</span>
+              <span class="ua-line" data-i18n="imp.drop">Drop a bank statement here, or click to choose a file.</span>
+              <span class="hint" id="importDropHint"><span data-i18n="imp.hint.d1">Discovery filenames like</span> <code>DiscoveryBank_10123456789_…​.csv</code> <span data-i18n="imp.hint.d2">auto-select the account. A Discovery Miles export (</span><code>DiscoveryBankMiles_….csv</code><span data-i18n="imp.hint.d3">) is read in rand at the value set under Settings, and goes to an account that is outside the budget.</span></span>
             </button>
             <!-- Tab- and semicolon-separated exports are read too (the delimiter
                  is sniffed from the file), and banks hand those out as .txt and
                  .tsv as often as .csv — so the picker must offer them. -->
             <input type="file" id="fileInput" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" class="hidden">
             <details class="import-help">
-              <summary>Not one of the supported banks? Build your own CSV</summary>
-              <p>Most banks import as-is — columns are matched by header name, the layout is read
+              <summary data-i18n="imp.help.summary">Not one of the supported banks? Build your own CSV</summary>
+              <p><span data-i18n="imp.help.p1a">Most banks import as-is — columns are matched by header name, the layout is read
                 from the rows when there's no header, and if neither works you'll be asked which
-                column is which. To build your own, any CSV with a header row of
-                <code>Date,Title,Amount</code> imports fine. In Google Sheets or Excel, make three columns:</p>
+                column is which. To build your own, any CSV with a header row of</span>
+                <code>Date,Title,Amount</code> <span data-i18n="imp.help.p1b">imports fine. In Google Sheets or Excel, make three columns:</span></p>
               <ul>
-                <li><strong>Date</strong> — <code>2026-07-01</code> or <code>01/07/2026</code></li>
-                <li><strong>Title</strong> — the transaction description, e.g. <code>Woolworths</code></li>
-                <li><strong>Amount</strong> — negative for money out, positive for money in, e.g. <code>-249.99</code></li>
+                <li><strong>Date</strong> — <code>2026-07-01</code> <span data-i18n="imp.help.or">or</span> <code>01/07/2026</code></li>
+                <li><strong>Title</strong> <span data-i18n="imp.help.title">— the transaction description, e.g.</span> <code>Woolworths</code></li>
+                <li><strong>Amount</strong> <span data-i18n="imp.help.amount">— negative for money out, positive for money in, e.g.</span> <code>-249.99</code></li>
               </ul>
-              <p>Then <em>File → Download → Comma-separated values (.csv)</em> in Sheets, or
-                <em>File → Save As → CSV UTF-8</em> in Excel, and drop the file above.
-                Separate <code>Debit</code>/<code>Credit</code> (or <code>Money Out</code>/<code>Money In</code>)
-                columns also work — debits import as negative amounts.</p>
+              <p><span data-i18n="imp.help.p2a">Then</span> <em>File → Download → Comma-separated values (.csv)</em> <span data-i18n="imp.help.p2b">in Sheets, or</span>
+                <em>File → Save As → CSV UTF-8</em> <span data-i18n="imp.help.p2c">in Excel, and drop the file above. Separate</span>
+                <code>Debit</code>/<code>Credit</code> <span data-i18n="imp.help.p2d">(or</span> <code>Money Out</code>/<code>Money In</code><span data-i18n="imp.help.p2e">) columns also work — debits import as negative amounts.</span></p>
             </details>
             <div class="import-progress hidden" id="importProgress" role="status" aria-live="polite">
-              <div class="ip-label"><span id="ipText">Reading statement…</span><span id="ipPct" class="num"></span></div>
+              <div class="ip-label"><span id="ipText" data-i18n="imp.progress.reading">Reading statement…</span><span id="ipPct" class="num"></span></div>
               <div class="cat-bar" style="min-width:0"><i class="cat-bar-fill" id="ipBar" style="width:0%"></i></div>
             </div>
           </div>
@@ -1012,12 +1011,12 @@ const SHELL_HTML = `
         <div class="card hidden" id="importMap">
           <div class="card-h" style="align-items:center">
             <div>
-              <h2>Which column is which?</h2>
+              <h2 data-i18n="imp.map.title">Which column is which?</h2>
               <div class="sub" id="impMapNote"></div>
             </div>
             <div class="row">
-              <button class="btn-ghost" id="impMapCancel">Cancel</button>
-              <button class="btn-gradient" id="impMapApply">Use these columns</button>
+              <button class="btn-ghost" id="impMapCancel" data-i18n="wiz.cancel">Cancel</button>
+              <button class="btn-gradient" id="impMapApply" data-i18n="imp.map.apply">Use these columns</button>
             </div>
           </div>
           <div class="body-pad body-pad-tight">
@@ -1029,7 +1028,7 @@ const SHELL_HTML = `
         <div class="card hidden" id="importReview">
           <div class="card-h" style="align-items:center">
             <div>
-              <h2>Review import</h2>
+              <h2 data-i18n="imp.review.title">Review import</h2>
               <div class="sub" id="impStats"></div>
               <div class="sub imp-legend" id="impLegend"></div>
               <div class="sub imp-reconcile hidden" id="impReconcile"></div>
@@ -1041,14 +1040,14 @@ const SHELL_HTML = `
               <div class="sub imp-acct-check hidden" id="impAcctCheck" role="alert"></div>
             </div>
             <div class="row">
-              <button class="btn-ghost" id="impCancel" title="Discard this statement without importing anything" data-i18n-title="imp.aria.cancelTip">Cancel import</button>
-              <button class="btn-ghost" id="impRemap" title="Set which column is the date, description and amount" data-i18n-title="imp.aria.remapTip">Columns wrong?</button>
+              <button class="btn-ghost" id="impCancel" title="Discard this statement without importing anything" data-i18n-title="imp.aria.cancelTip" data-i18n="imp.btn.cancel">Cancel import</button>
+              <button class="btn-ghost" id="impRemap" title="Set which column is the date, description and amount" data-i18n-title="imp.aria.remapTip" data-i18n="imp.btn.remap">Columns wrong?</button>
               <select id="impAccount" class="form-select form-select-sm"></select>
-              <button class="btn-ghost" id="impNewAccount" title="Create an account for these rows to land in" data-i18n-title="imp.aria.newAccountTip"><span class="ico" data-ico="plus"></span> New account</button>
+              <button class="btn-ghost" id="impNewAccount" title="Create an account for these rows to land in" data-i18n-title="imp.aria.newAccountTip"><span class="ico" data-ico="plus"></span> <span data-i18n="imp.btn.newAccount">New account</span></button>
               <label class="text-muted" style="font-size:13px;display:inline-flex;align-items:center;gap:6px">
-                <input type="checkbox" id="impRemember" checked> remember new categorisations
+                <input type="checkbox" id="impRemember" checked> <span data-i18n="imp.remember">remember new categorisations</span>
               </label>
-              <button class="btn-gradient" id="impCommit">Import rows</button>
+              <button class="btn-gradient" id="impCommit" data-i18n="imp.btn.commit">Import rows</button>
             </div>
           </div>
           <div class="body-pad body-pad-tight">
