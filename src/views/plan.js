@@ -525,7 +525,7 @@ module.exports = function registerPlan(ctx) {
     if (op.replaced()) return toast(op.replaced(), true);
     if ((r.remove || []).includes('yes')) return removeSource(p, s);
     const amount = normalizeAmount(r.amount);
-    if (amount === null) return toast('Not a number', true);
+    if (amount === null) return toast(i18n.t('plan.err.notNumber'), true);
     s.name = (r.name || '').trim() || s.name;
     s.kind = r.kind || 'Other';
     s.amount = amount;
@@ -962,7 +962,7 @@ module.exports = function registerPlan(ctx) {
       if (!name) { nameIn.focus(); return; }
       // An amount left empty is "not priced yet", which is what 0 means here.
       const amount = amtIn.value.trim() === '' ? 0 : normalizeAmount(amtIn.value);
-      if (amount === null) { toast('Not a number', true); amtIn.focus(); return; }
+      if (amount === null) { toast(i18n.t('plan.err.notNumber'), true); amtIn.focus(); return; }
       p.items.push({ name, envelope: env.name, amount, spent: 0, status: 'planned', category: '', notes: '' });
       itemDrafts.delete(draftKey);
       mark(); renderPlan(); refocus(host, `additem:${at}`);
@@ -1193,7 +1193,7 @@ module.exports = function registerPlan(ctx) {
     if (!r.name.trim()) return toast(i18n.t('plan.err.nameRequired'), true);
     if (op.replaced()) return toast(op.replaced(), true);
     const amount = normalizeAmount(r.amount);
-    if (amount === null) return toast('Not a number', true);
+    if (amount === null) return toast(i18n.t('plan.err.notNumber'), true);
     /* Status is concluded from the date, not asked for separately: two ways to
        say the same thing is two ways to disagree, and the date is the one the
        arithmetic actually needs. It stays tappable afterwards for the case the
@@ -1217,9 +1217,9 @@ module.exports = function registerPlan(ctx) {
     if (!r.name.trim()) return toast(i18n.t('plan.err.nameRequired'), true);
     if (op.replaced()) return toast(op.replaced(), true);
     const name = r.name.trim();
-    if (p.envelopes.some(e => e.name === name)) return toast('That spending bucket already exists', true);
+    if (p.envelopes.some(e => e.name === name)) return toast(i18n.t('plan.err.bucketExists'), true);
     const amount = normalizeAmount(r.amount);
-    if (amount === null) return toast('Not a number', true);
+    if (amount === null) return toast(i18n.t('plan.err.notNumber'), true);
     p.envelopes.push({ name, amount, note: (r.note || '').trim(), tint: nextTint(p) });
     // Open the one you just made, rather than leaving the reader to find its
     // collapsed row among the others in the accordion.
@@ -1238,7 +1238,7 @@ module.exports = function registerPlan(ctx) {
     if (op.replaced()) return toast(op.replaced(), true);
     const name = r.name.trim();
     if (name !== env.name) {
-      if (p.envelopes.some(e => e.name === name)) return toast('That spending bucket already exists', true);
+      if (p.envelopes.some(e => e.name === name)) return toast(i18n.t('plan.err.bucketExists'), true);
       // Items key off the envelope NAME, so a rename that skipped this would
       // orphan every item in it — they would vanish from the page while still
       // sitting in the file.
@@ -1262,7 +1262,7 @@ module.exports = function registerPlan(ctx) {
     if (!r) return;
     if (op.replaced()) return toast(op.replaced(), true);
     const amount = normalizeAmount(r.amount);
-    if (amount === null) return toast('Not a number', true);
+    if (amount === null) return toast(i18n.t('plan.err.notNumber'), true);
     env.amount = amount;
     mark(); renderPlan();
   }
@@ -1312,7 +1312,7 @@ module.exports = function registerPlan(ctx) {
     }
     const amount = normalizeAmount(r.amount);
     const spent = normalizeAmount(r.spent);
-    if (amount === null || spent === null) return toast('Not a number', true);
+    if (amount === null || spent === null) return toast(i18n.t('plan.err.notNumber'), true);
     item.name = (r.name || '').trim() || item.name;
     item.amount = amount;
     item.spent = spent;
@@ -1337,7 +1337,7 @@ module.exports = function registerPlan(ctx) {
      is the plan the flag describes. */
   function refuseWhileDirty() {
     if (!S.planDirty) return false;
-    toast('Save this plan first', true);
+    toast(i18n.t('plan.err.saveFirst'), true);
     return true;
   }
 
@@ -1356,7 +1356,7 @@ module.exports = function registerPlan(ctx) {
     if (op.replaced()) return toast(op.replaced(), true);
     const name = r.name.trim();
     const key = safeSeg(name);
-    if (!key) return toast('That name has nothing a filename can keep', true);
+    if (!key) return toast(i18n.t('plan.err.badFilename'), true);
     // Already open in memory — switch to it rather than making a second one,
     // through the same guarded switch, on the same condition, the picker uses.
     if (S.plans[key]) { if (key !== S.planName) changePlan(key); return; }
@@ -1364,7 +1364,7 @@ module.exports = function registerPlan(ctx) {
        that path — refuse rather than overwrite it on the first save. */
     // ISSUE 64: pathTaken, not fileAt — the filesystem is case-insensitive.
     if (pathTaken(`Plans/${key}.md`)) {
-      return toast('A file with that name already exists in Plans/', true);
+      return toast(i18n.t('plan.err.fileExists'), true);
     }
     S.plans[key] = { file: key, name, fmRaw: '', started: todayIso(), status: 'active',
       sources: [], envelopes: [], items: [] };
@@ -1417,7 +1417,7 @@ module.exports = function registerPlan(ctx) {
       try {
         await op.trashFile(file);
       } catch (e) {
-        return toast(`Could not delete that plan: ${(e && e.message) || e}`, true);
+        return toast(i18n.t('plan.err.deleteFailed', { error: (e && e.message) || e }), true);
       }
     }
     delete S.plans[key];
@@ -1435,7 +1435,7 @@ module.exports = function registerPlan(ctx) {
        plan still standing the button is still there, holds focus, and this
        leaves it alone — the Tax page's Delete year does the same. */
     refocus($('#planEmptyCard'), $('#planStart'));
-    toast(`Deleted plan “${p.name}”`);
+    toast(i18n.t('plan.toast.deleted', { name: p.name }));
   }
 
   function changePlan(key) {
@@ -1510,7 +1510,7 @@ module.exports = function registerPlan(ctx) {
        load (2026-10-14 audit, L3-07). `file` is still the name, never a
        re-sanitised one — see the note in load.js. */
     const path = p.rel || `Plans/${p.file}.md`;
-    await saveGuarded({ writeFile, toast, clearDirty }, path, () => serializePlan(S.planName));
+    await saveGuarded({ writeFile, toast, clearDirty, t: i18n.t }, path, () => serializePlan(S.planName));
   }
 
   /* ------------------------------- helpers ------------------------------- */

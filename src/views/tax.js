@@ -831,7 +831,7 @@ module.exports = function registerTax(ctx) {
     if (!S.taxYear) return true;
     // ISSUE 97 — the path this year was READ from; the toasts name the flat
     // default, as they always have.
-    return saveGuarded({ writeFile, toast, clearDirty }, taxRel(S.taxYear), () => serializeTax(S.taxYear), `Tax/${S.taxYear}.md`);
+    return saveGuarded({ writeFile, toast, clearDirty, t: i18n.t }, taxRel(S.taxYear), () => serializeTax(S.taxYear), `Tax/${S.taxYear}.md`);
   }
 
   /* ------------------------------ actions -------------------------------- */

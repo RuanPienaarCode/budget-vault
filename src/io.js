@@ -757,6 +757,37 @@ function makeIo(deps, { view = false } = {}) {
     stampWrite();
     return path;
   }
+  /* writeVaultFile's read-modify-write sibling. `transform(current)` gets the
+     text that is ON DISK at the moment Obsidian runs the write (null when the
+     file does not exist yet) and returns the text to store.
+
+     Why it exists: writeVaultFile(rel, content) hands process() a callback that
+     ignores what it is given, so a caller that READ the file first and patched
+     it wrote its stale copy over anything that landed in between — a sync
+     client, another device, the person typing. Settings.md is the file every
+     device syncs, and the settings updater lost a key that way. Here the
+     patch is applied to process()'s own argument, so read and write are one
+     step. The callback must be synchronous (Obsidian's contract).
+
+     Same ring and the same bookkeeping as writeVaultFile: the path is
+     collapsed and refused if it leaves the vault, the own-write mark is
+     recorded for the text actually written (known only inside the callback)
+     and undone if the write fails, and the write stamp is set after. */
+  async function patchVaultFile(rel, transform) {
+    const path = guardedVaultPath(rel);
+    const f = vault.getFileByPath(path);
+    if (!f) return writeVaultFile(path, transform(null));
+    let undo = null;
+    try {
+      await vault.process(f, current => {
+        const next = transform(current);
+        undo = ownRemember(path, hashText(next));
+        return next;
+      });
+    } catch (e) { if (undo) undo(); throw e; }
+    stampWrite();
+    return path;
+  }
   /* writeVaultFile's BINARY sibling, the way writeBinary is writeFile's — a PDF
      or a workbook is bytes, and a text write of bytes would UTF-8-encode
      them: every byte above 0x7F becomes two, which shifts every offset a PDF's
@@ -1180,7 +1211,7 @@ function makeIo(deps, { view = false } = {}) {
   }
 
   return {
-    basePath, relPath, readFile, writeFile, writeVaultFile, writeVaultBinary, writeBinary, patchFile, trashFile, fileAt, pathTaken, folderAt, mdFilesIn, mdFilesUnder, subfoldersIn, subfoldersUnder, ensureFolder,
+    basePath, relPath, readFile, writeFile, writeVaultFile, patchVaultFile, writeVaultBinary, writeBinary, patchFile, trashFile, fileAt, pathTaken, folderAt, mdFilesIn, mdFilesUnder, subfoldersIn, subfoldersUnder, ensureFolder,
     /* A load's own root (see readersAt above): the read half, pinned. */
     readersAt: folder => readersAt(() => normalizePath(folder)),
     /* An operation's writers, bound to the load it began from (see above). */

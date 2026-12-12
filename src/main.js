@@ -13,7 +13,8 @@ const { Plugin, TFile, TFolder, Notice, normalizePath } = require('obsidian');
 const { VIEW_TYPE, DEFAULT_SETTINGS } = require('./constants');
 const { parseFrontmatter, patchFrontmatter } = require('./markdown');
 const { makeIo } = require('./io');
-const { defaultLanguage } = require('./i18n');
+const i18n = require('./i18n');
+const { defaultLanguage } = i18n;
 const { BudgetView } = require('./view');
 const { BudgetSettingTab } = require('./settings-tab');
 const { OnboardingWizard } = require('./onboarding');
@@ -74,7 +75,7 @@ class BudgetPlugin extends Plugin {
         // unlocked) view has. Nothing is written without the preview's OK.
         let ran = false;
         this.forEachView(ctl => { if (!ran) { ran = true; ctl.cleanupRules(); } });
-        if (!ran) new Notice('Budget: open the budget first, then run this again.', 5000);
+        if (!ran) new Notice(i18n.t('plugin.notice.openFirst'), 5000);
       },
     });
     this.addCommand({
@@ -96,7 +97,7 @@ class BudgetPlugin extends Plugin {
         await this.activateView();
         let went = false;
         this.forEachView(ctl => { if (!went) { went = true; ctl.showImport(); } });
-        if (!went) new Notice('Budget: open the budget first, then run this again.', 5000);
+        if (!went) new Notice(i18n.t('plugin.notice.openFirst'), 5000);
       },
     });
     this.addSettingTab(new BudgetSettingTab(this.app, this));
@@ -117,13 +118,12 @@ class BudgetPlugin extends Plugin {
           // nothing on screen. `onboarded` is already true in memory, so the
           // wizard will not open this session regardless of whether the write
           // landed — a failed save only means the adoption is retried (and
-          // may fail the same way) on the next launch. No i18n import here,
-          // same as the rest of this file — see settings.err.save for the
-          // string this mirrors.
+          // may fail the same way) on the next launch. The Notice below is
+          // keyed (plugin.notice.settingSaveFailed), same wording as ever.
           try {
             await this.saveSettings();
           } catch (e) {
-            new Notice(`Budget: could not save that setting (${e.message || e})`, 5000);
+            new Notice(i18n.t('plugin.notice.settingSaveFailed', { error: e.message || e }), 5000);
           }
           return;
         }
@@ -437,9 +437,11 @@ class BudgetPlugin extends Plugin {
        (the onboarding wizard fires six in a row, the tab debounces ten fields)
        both read the old text and the second write erased the first's key. They
        now queue per file, so each one reads what the last one wrote. A queue
-       rather than vault.process(): process() bypasses io.js's own-write stamp,
+       rather than a bare vault.process(): that bypasses io.js's own-write stamp,
        so the watcher would treat our write as someone else's and mark the file
-       stale. A failed call does not poison the ones behind it. */
+       stale. (The write itself now goes through io.patchVaultFile, which runs
+       process() AND keeps the stamp.) A failed call does not poison the ones
+       behind it. */
     const queues = this._settingsMdQueue || (this._settingsMdQueue = new Map());
     const prev = queues.get(mdPath) || Promise.resolve();
     const run = prev.catch(() => {}).then(() => this._patchSettingsMd(key, value, mdPath));
@@ -456,9 +458,12 @@ class BudgetPlugin extends Plugin {
        hand four times here, where missing one means the watcher reloads over
        our own write. */
     const io = makeIo({ vault: this.app.vault, plugin: this });
-    let text;
-    if (f) {
-      text = await this.app.vault.read(f);
+    /* The whole read-patch-write runs on the text vault.process hands in (via
+       io.patchVaultFile), not on a copy read earlier: a change that landed on
+       Settings.md between a read and the write — a sync client, another
+       device, the person — was erased by the old read-then-overwrite shape
+       (tests/settings-md-lost-update.test.cjs). */
+    const patch = text => {
       /* #76 item 3, the second reader of the same shape: with a leading BOM
          the match below misses, and the save PREPENDED a fresh block ahead of
          the real one — two frontmatter blocks, the user's properties buried
@@ -478,18 +483,20 @@ class BudgetPlugin extends Plugin {
       const m = text.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?---/);
       const eol = m && m[0].includes('\r\n') ? '\r\n' : '\n';
       const block = patchFrontmatter(m ? (m[1] || '') : '', { [key]: value });
-      text = m
+      return m
         ? `---${eol}${block}${eol}---` + text.slice(m[0].length)
         : `---\n${block}\n---\n\n` + text;
+    };
+    if (f) {
+      await io.patchVaultFile(mdPath, cur => patch(cur == null ? '' : cur));
     } else {
       // No Settings.md yet — create it with defaults plus the requested key,
       // whatever that key is (country/household included, not just the two
       // defaults).
       const defaults = { month_start_day: '23', currency: 'R', country: 'za', language: defaultLanguage() };
       defaults[key] = value;
-      text = '---\n' + Object.entries(defaults).map(([k, v]) => `${k}: ${v}`).join('\n') + '\n---\n\n# Budget Settings\n';
+      await io.writeVaultFile(mdPath, '---\n' + Object.entries(defaults).map(([k, v]) => `${k}: ${v}`).join('\n') + '\n---\n\n# Budget Settings\n');
     }
-    await io.writeVaultFile(mdPath, text);
   }
 
   /* The privacy gate's way to the plugin-level session flag: controller.js

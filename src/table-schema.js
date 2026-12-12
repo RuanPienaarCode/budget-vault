@@ -1019,17 +1019,25 @@ function sectionWriteBack(rec) {
    (Tax names the flat default even for a year filed in a subfolder; every
    other page names the path). Returns true when the file landed, false when it
    did not — Tax's callers need it (a phantom year is backed out on false), the
-   others ignore it. `deps` is { writeFile, toast, clearDirty }, passed rather
+   others ignore it. `deps` is { writeFile, toast, clearDirty, t }, passed rather
    than required so this stays a pure module and bare node can call it. */
-async function saveGuarded({ writeFile, toast, clearDirty }, path, serialize, label = path) {
+/* The words of saveGuarded's two toasts when a caller does not hand it a
+   translator. Every view passes `t: i18n.t`, so the person reads these in their
+   own language (keys tbl.toast.*); this exists so the module stays pure —
+   i18n.js is host-side (pure-types.test.cjs) — and a bare-node caller still
+   gets a sentence rather than a key. */
+function plainSaid(key, p) {
+  return key === 'tbl.toast.saved' ? `Saved ${p.label}` : `Could not save ${p.label} (${p.error})`;
+}
+async function saveGuarded({ writeFile, toast, clearDirty, t = plainSaid }, path, serialize, label = path) {
   try {
     await writeFile(path, serialize());
   } catch (e) {
-    toast(`Could not save ${label} (${e.message || e})`, true);
+    toast(t('tbl.toast.saveFailed', { label, error: e.message || e }), true);
     return false;
   }
   clearDirty();
-  toast(`Saved ${label}`);
+  toast(t('tbl.toast.saved', { label }));
   return true;
 }
 

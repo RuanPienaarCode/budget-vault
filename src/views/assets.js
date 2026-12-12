@@ -350,7 +350,7 @@ module.exports = function registerAssets(ctx) {
               /* Back in the field that was refused, showing the stored figure
                  again — the redraw used to leave the reader on <body> with a
                  toast about a field they were no longer in. */
-              if (value === null) { toast('Value must be a number', true); renderAssets(`value:${S.assets.indexOf(a)}`); return; }
+              if (value === null) { toast(i18n.t('assets.err.valueNumber'), true); renderAssets(`value:${S.assets.indexOf(a)}`); return; }
               /* valueRaw is the verbatim text of a cell the loader could not
                  read (table-schema.js's money()); the writer prefers it over a
                  fabricated 0 so a save cannot erase what the reader typed.
@@ -421,7 +421,7 @@ module.exports = function registerAssets(ctx) {
 
   /* Save writes one file through the shared guarded save (table-schema.js saveGuarded). */
   async function saveAssets() {
-    await saveGuarded({ writeFile, toast, clearDirty }, 'Assets.md', serializeAssets);
+    await saveGuarded({ writeFile, toast, clearDirty, t: i18n.t }, 'Assets.md', serializeAssets);
   }
 
   async function addAsset() {
@@ -447,7 +447,7 @@ module.exports = function registerAssets(ctx) {
     if (!r || !r.name.trim()) return;
     if (op.replaced()) return toast(op.replaced(), true);
     const value = normalizeAmount(r.value);
-    if (value === null) return toast('Value must be a number', true);
+    if (value === null) return toast(i18n.t('assets.err.valueNumber'), true);
     /* Deliberately not unique — "Car" once per car is the normal case. Nothing
        downstream keys by name: the chart groups by kind and focus restores by
        row index. */

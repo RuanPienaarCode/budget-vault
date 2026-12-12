@@ -271,7 +271,7 @@ module.exports = function registerOwed(ctx) {
 
   /* Save writes one file through the shared guarded save (table-schema.js saveGuarded). */
   async function saveOwed() {
-    await saveGuarded({ writeFile, toast, clearDirty }, 'Owed Money.md', serializeOwed);
+    await saveGuarded({ writeFile, toast, clearDirty, t: i18n.t }, 'Owed Money.md', serializeOwed);
   }
 
   async function addOwed() {

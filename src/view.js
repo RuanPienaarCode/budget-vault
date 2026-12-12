@@ -4,7 +4,8 @@
 const { ItemView, Notice } = require('obsidian');
 const { VIEW_TYPE } = require('./constants');
 const { mountApp } = require('./controller');
-const { unfollowLanguage } = require('./i18n');
+const i18n = require('./i18n');
+const { unfollowLanguage } = i18n;
 
 class BudgetView extends ItemView {
   constructor(leaf, plugin) {
@@ -56,7 +57,7 @@ class BudgetView extends ItemView {
   }
   async onClose() {
     if (this.appCtl && this.appCtl.hasDirty()) {
-      new Notice('Budget: the view closed with unsaved changes — they were not written to disk.', 8000);
+      new Notice(i18n.t('view.notice.unsaved'), 8000);
     }
     // Stop the hand-scheduled timers before the DOM goes away, or a pending
     // reload/search debounce fires against an emptied root.
