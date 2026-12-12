@@ -864,15 +864,15 @@ const SHELL_HTML = `
       <section id="view-owed" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.owed">Owed money</h1>
-          <div class="sub-note">Money owed to the household · saved to <code>Owed Money.md</code></div>
+          <div class="sub-note"><span data-i18n="owed.sub">Money owed to the household · saved to</span> <code>Owed Money.md</code></div>
         </div>
         <div class="mini-grid mini-kpis-3 mb-4" id="owedKpis"></div>
         <div class="card">
           <div class="card-h" style="align-items:center">
-            <div><h2>People</h2><div class="sub">Toggle a status or edit an amount, then save</div></div>
+            <div><h2 data-i18n="owed.people">People</h2><div class="sub" data-i18n="owed.people.sub">Toggle a status or edit an amount, then save</div></div>
             <div class="row">
-              <button class="btn-ghost" id="owedAdd"><span class="ico" data-ico="plus"></span> New entry</button>
-              <button class="btn-gradient" id="owedSave" disabled>Save changes</button>
+              <button class="btn-ghost" id="owedAdd"><span class="ico" data-ico="plus"></span> <span data-i18n="owed.new">New entry</span></button>
+              <button class="btn-gradient" id="owedSave" disabled data-i18n="shell.saveChanges">Save changes</button>
             </div>
           </div>
           <div class="body-pad body-pad-tight">
