@@ -4990,6 +4990,13 @@ body.is-phone .budget-app-root .drawer-book:not(.hidden) { display: block; }
    arrangement as .budget-split-* above. The line grid is six columns on a
    desktop and folds to two lines per receipt line on a phone: item across
    the top, the figures and the category under it. */
+/* A field dialog's title wraps on a phone. Obsidian holds every modal title
+   to one line there (`.is-phone .modal-title`: nowrap, ellipsis, 70vw), and a
+   title that carries a name — "Repayment from {person}" — lost the name's end
+   in every language. Its width, centring and size are kept; only the cut goes.
+   tests/field-dialog-title-wraps.test.cjs. */
+.is-phone .modal.bv-field-modal .modal-title { white-space: normal; text-overflow: clip; overflow-wrap: break-word; }
+
 /* .modal and the class together: Obsidian's own `.modal { width:
    var(--dialog-width) }` is the same single class, and which of two equal
    rules wins then depends on load order — 560px in the preview harness. */

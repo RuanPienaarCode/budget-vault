@@ -237,6 +237,10 @@ class FieldModal extends Modal {
   onOpen() {
     // Body-mounted, so outside the plugin root and its `lang` (i18n.js followLanguage).
     i18n.followLanguage(this.modalEl);
+    /* Marks the dialog for styles.css, which lets its title wrap on a phone
+       where Obsidian would cut a long one — "Repayment from {person}" — to
+       "…" (tests/field-dialog-title-wraps.test.cjs). */
+    this.modalEl.addClass('bv-field-modal');
     this.titleEl.setText(this.modalTitle);
     const firstInputs = [];
     for (const f of this.fieldDefs) {
