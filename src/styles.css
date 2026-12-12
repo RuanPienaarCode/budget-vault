@@ -4920,6 +4920,21 @@ body.is-phone .budget-app-root .drawer-book:not(.hidden) { display: block; }
 .budget-app-root .food-chk { text-align: center; }
 .budget-app-root .food-price-move { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .budget-app-root .food-items-table select { min-width: 130px; }
+/* Food's category box at phone width in af, xh and zu: their longer category
+   names ("Versnaperinge en sjokolade", "Imikhiqizo yobisi namaqanda") were
+   11-25px wider than two of the card's three columns. The third column holds
+   only the checkbox, at its right edge, so in those languages the box runs on
+   across its empty part and stops clear of the checkbox, which stays put.
+   640px, the width the card fold itself starts at.
+   tests/select-options-fit-phone.test.cjs. */
+@media (max-width: 640px) {
+  body.is-phone .budget-app-root[lang="af"] .food-items-table tbody td:nth-child(2),
+  body.is-phone .budget-app-root[lang="xh"] .food-items-table tbody td:nth-child(2),
+  body.is-phone .budget-app-root[lang="zu"] .food-items-table tbody td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; padding-right: 60px; }
+  body.is-phone .budget-app-root[lang="af"] .food-items-table tbody td.food-chk,
+  body.is-phone .budget-app-root[lang="xh"] .food-items-table tbody td.food-chk,
+  body.is-phone .budget-app-root[lang="zu"] .food-items-table tbody td.food-chk { grid-column: 3; grid-row: 2; justify-self: end; }
+}
 /* Over time: the chart, and a legend that doubles as its readout. */
 .budget-app-root .food-trend-chart svg { display: block; width: 100%; height: auto; }
 .budget-app-root .food-legend { display: grid; gap: 6px; margin-top: 12px; }
@@ -4990,6 +5005,13 @@ body.is-phone .budget-app-root .drawer-book:not(.hidden) { display: block; }
    arrangement as .budget-split-* above. The line grid is six columns on a
    desktop and folds to two lines per receipt line on a phone: item across
    the top, the figures and the category under it. */
+/* A field dialog's title wraps on a phone. Obsidian holds every modal title
+   to one line there (`.is-phone .modal-title`: nowrap, ellipsis, 70vw), and a
+   title that carries a name — "Repayment from {person}" — lost the name's end
+   in every language. Its width, centring and size are kept; only the cut goes.
+   tests/field-dialog-title-wraps.test.cjs. */
+.is-phone .modal.bv-field-modal .modal-title { white-space: normal; text-overflow: clip; overflow-wrap: break-word; }
+
 /* .modal and the class together: Obsidian's own `.modal { width:
    var(--dialog-width) }` is the same single class, and which of two equal
    rules wins then depends on load order — 560px in the preview harness. */
@@ -6555,6 +6577,24 @@ body.is-phone .budget-app-root .drawer-book:not(.hidden) { display: block; }
   .budget-app-root .bv-dock { left: 12px; right: 12px; transform: none; }
   .budget-app-root .dock-btn { flex: 1 1 auto; min-width: 0; padding: 6px 2px; }
   .budget-app-root .dock-save { margin-left: 7px; }
+}
+/* isiXhosa and isiZulu dock labels at phone width (screens check of PR 197):
+   at 375px isiXhosa ran about 10px over the five slots and isiZulu about 50px,
+   so their labels ended in "…". Scoped through the `lang` the plugin stamps on
+   its root (i18n.followLanguage), so no other language moves, and held at the
+   12px phone type floor (tests/phone-375.test.cjs) rather than shrunk.
+   isiXhosa takes the 2px side padding each slot keeps for nothing: 20px, and
+   it fits. isiZulu wraps at the space or hyphen onto two tight lines
+   ("Imisebenzi / yemali"), each label only as wide as its longest word; its
+   dock grows to hold two lines and the icons top-align so they stay level.
+   The 2px under the label keeps the second line's descenders ("y") inside
+   the label's overflow clip.
+   tests/dock-labels-fit-xh-zu.test.cjs. */
+@media (max-width: 600px) {
+  body.is-phone .budget-app-root[lang="xh"] .dock-btn { padding-left: 0; padding-right: 0; }
+  body.is-phone .budget-app-root[lang="zu"] { --bv-dock-h: 74px; }
+  body.is-phone .budget-app-root[lang="zu"] .dock-btn { justify-content: flex-start; }
+  body.is-phone .budget-app-root[lang="zu"] .dock-btn .dock-l { white-space: normal; line-height: 1.05; text-align: center; width: min-content; padding-bottom: 2px; }
 }
 /* A phone on its side is wider than 600px but keeps Obsidian's floating
    toolbar along the bottom, so the dock keeps clearing it. Floating a little

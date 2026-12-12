@@ -460,9 +460,11 @@ module.exports = function registerServices(ctx) {
                offer one it can. The old two-option list was the visible half of
                a schema that only had two; a household with a weekly debit
                order had nowhere to say so. */
+            /* svc.cycleShort: a row's box is narrower than the Add service
+               dialog's, which keeps svc.cycle (tests/select-options-fit-phone). */
             el('td', {}, el('select', { class: 'form-select form-select-sm', 'aria-label': i18n.t('svc.aria.cycle', { name: s.name }),
               onchange: e => { s.cycle = CYCLES.includes(e.target.value) ? e.target.value : 'monthly'; refresh(); } },
-              ...CYCLES.map(c => el('option', { value: c, ...(s.cycle === c ? { selected: '' } : {}) }, i18n.t('svc.cycle.' + c))))),
+              ...CYCLES.map(c => el('option', { value: c, ...(s.cycle === c ? { selected: '' } : {}) }, i18n.t('svc.cycleShort.' + c))))),
             // dateInput, not a bare type="date": a hand-edited "end of month"
             // renders blank in a date input, hiding a value that is still on disk.
             el('td', {}, dateInput(s.next, { class: 'form-control form-control-sm',
