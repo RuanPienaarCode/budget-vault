@@ -484,12 +484,12 @@ const SHELL_HTML = `
       <section id="view-food" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.food">Food</h1>
-          <div class="sub-note">What your grocery receipts say you bought &middot; one markdown file per slip, in <code>Receipts/</code></div>
+          <div class="sub-note"><span data-i18n="food.sub">What your grocery receipts say you bought &middot; one markdown file per slip, in</span> <code>Receipts/</code></div>
         </div>
         <div class="mini-grid mini-kpis-5 mb-4" id="foodKpis"></div>
         <div class="card mb-4">
           <div class="card-h" style="align-items:center">
-            <div><h2>Over time</h2><div class="sub" id="foodTrendSub">What was paid per period, by category</div></div>
+            <div><h2 data-i18n="food.trend.h">Over time</h2><div class="sub" id="foodTrendSub" data-i18n="food.trend.sub">What was paid per period, by category</div></div>
             <div id="foodTrendRange"></div>
           </div>
           <div class="body-pad">
@@ -499,36 +499,36 @@ const SHELL_HTML = `
         </div>
         <div class="card mb-4">
           <div class="card-h" style="align-items:center">
-            <div><h2>By category</h2><div class="sub">What was paid, after XTRASAVE &middot; tap one to list its items</div></div>
+            <div><h2 data-i18n="food.cats.h">By category</h2><div class="sub" data-i18n="food.cats.sub">What was paid, after XTRASAVE &middot; tap one to list its items</div></div>
             <div class="row">
-              <button class="btn-gradient" id="foodAdd"><span class="ico" data-ico="plus"></span> Add receipt</button>
+              <button class="btn-gradient" id="foodAdd"><span class="ico" data-ico="plus"></span> <span data-i18n="food.add">Add receipt</span></button>
             </div>
           </div>
           <div class="body-pad body-pad-tight food-cats" id="foodCats"></div>
         </div>
         <div class="card mb-4">
-          <div class="card-h"><div><h2>Items</h2><div class="sub">Change a category once and every receipt with that product follows</div></div></div>
+          <div class="card-h"><div><h2 data-i18n="food.items.h">Items</h2><div class="sub" data-i18n="food.items.sub">Change a category once and every receipt with that product follows</div></div></div>
           <div class="body-pad body-pad-tight">
             <div class="row note-filters">
-              <label class="sr-only" for="foodCatFilter">Show category</label>
+              <label class="sr-only" for="foodCatFilter" data-i18n="food.filter.label">Show category</label>
               <select class="form-select form-select-sm" id="foodCatFilter"></select>
-              <label class="sr-only" for="foodSearch">Search items</label>
-              <input class="form-control form-control-sm" id="foodSearch" type="search" placeholder="Search items…"
+              <label class="sr-only" for="foodSearch" data-i18n="food.search.label">Search items</label>
+              <input class="form-control form-control-sm" id="foodSearch" type="search" placeholder="Search items…" data-i18n-placeholder="food.search.ph"
                      autocomplete="off" autocorrect="off" spellcheck="false">
             </div>
           </div>
           <div class="table-responsive">
             <table class="table food-items-table" id="foodItemsTable">
-              <thead><tr><th>Item</th><th>Category</th><th>Healthy</th><th class="num">Bought</th><th class="num">Spent</th><th class="num">Last month</th><th class="num">Last price</th></tr></thead>
+              <thead><tr><th data-i18n="food.col.item">Item</th><th data-i18n="bud.col.category">Category</th><th data-i18n="food.col.healthy">Healthy</th><th class="num" data-i18n="food.col.bought">Bought</th><th class="num" data-i18n="food.col.spent">Spent</th><th class="num" data-i18n="food.col.lastMonth">Last month</th><th class="num" data-i18n="food.col.lastPrice">Last price</th></tr></thead>
               <tbody id="foodItemsBody"></tbody>
             </table>
           </div>
         </div>
         <div class="card">
-          <div class="card-h"><div><h2>Receipts</h2><div class="sub">Each slip is matched to its bank line by amount and date</div></div></div>
+          <div class="card-h"><div><h2 data-i18n="food.receipts.h">Receipts</h2><div class="sub" data-i18n="food.receipts.sub">Each slip is matched to its bank line by amount and date</div></div></div>
           <div class="table-responsive">
             <table class="table food-receipts-table" id="foodReceiptsTable">
-              <thead><tr><th>Date</th><th>Shop</th><th class="num">Total</th><th>Bank line</th><th></th></tr></thead>
+              <thead><tr><th data-i18n="tx.col.date">Date</th><th data-i18n="food.col.shop">Shop</th><th class="num" data-i18n="food.col.total">Total</th><th data-i18n="food.col.bank">Bank line</th><th></th></tr></thead>
               <tbody id="foodReceiptsBody"></tbody>
             </table>
           </div>

@@ -21,6 +21,9 @@ const { parseReceiptText, itemsTotal } = require('./receipt-parse');
 const { suggestFiling, FOOD_CATEGORIES, OTHER } = require('./receipt-file');
 const { todayIso } = require('./dates');
 const i18n = require('./i18n');
+const { foodCategoryKey } = require('./food-category-key');
+/* A category's name on screen; what is stored and compared is the word itself. */
+const catLabel = name => { const k = foodCategoryKey(name); return k ? i18n.t('food.cat.' + k) : name; };
 
 const NEW_CAT = '\u0001new';
 
@@ -31,8 +34,8 @@ const NEW_CAT = '\u0001new';
    leaves a pretend shop in the vault. */
 const EXAMPLES = [
   {
-    label: 'Checkers slip',
-    note: 'Copied from the Checkers app or a photo. Barcodes, XTRASAVE and (V) are all read.',
+    label: () => i18n.t('rc.ex.checkers.label'),
+    note: () => i18n.t('rc.ex.checkers.note'),
     text: [
       'SHOPRITE CHECKERS (PTY) LTD', 'SAMPLETOWN Tel No +27 00 000 0000',
       'APPROVED AMOUNT: R118.97', 'TAX INVOICE',
@@ -46,8 +49,8 @@ const EXAMPLES = [
     ].join('\n'),
   },
   {
-    label: 'Any other shop',
-    note: 'A butcher, a farm stall, a pharmacy — one product per line, weights and "@" prices are fine.',
+    label: () => i18n.t('rc.ex.other.label'),
+    note: () => i18n.t('rc.ex.other.note'),
     text: [
       'Sample The Butcher', 'Date :14 Feb 2026', 'Time :09:15:42', 'TAX INVOICE',
       '--------------------------------',
@@ -58,8 +61,8 @@ const EXAMPLES = [
     ].join('\n'),
   },
   {
-    label: 'Typed by hand',
-    note: 'No slip text at all? Type one product per line with its price, and a Total line.',
+    label: () => i18n.t('rc.ex.hand.label'),
+    note: () => i18n.t('rc.ex.hand.note'),
     text: ['Farm stall', '2026-02-14', 'Eggs 18 75', 'Honey 500g 89.90', 'Spinach 2 x 12.50  25.00', 'Total 189.90'].join('\n'),
   },
 ];
@@ -71,20 +74,23 @@ const toAmount = s => {
   return v == null || Number.isNaN(v) ? null : v;
 };
 
+/* Keys, not sentences: this table is built when the module loads, before the
+   reader's language is known, so each problem is turned into words when it is
+   shown. */
 const PROBLEM_TEXT = {
-  'no-items': () => 'No product lines were found. Type them in below, or paste the text again.',
-  'no-date': () => 'No purchase date was found on it — set one before saving.',
-  'no-total': () => 'The slip total was not found — type it in so the lines can be checked against it.',
-  'unpriced': p => `${p.n} line${p.n === 1 ? '' : 's'} came through without a price.`,
-  'count-mismatch': p => `The slip says ${p.slip} lines; ${p.found} were read. Look for a line OCR skipped.`,
-  'saved-mismatch': (p, money) => `The slip says you saved ${money(p.slip)}; the discounts read come to ${money(p.items)}.`,
-  'sum-mismatch': () => 'The prices read do not add up to the slip total — check them against the paper.',
+  'no-items': () => i18n.t('rc.problem.noItems'),
+  'no-date': () => i18n.t('rc.problem.noDate'),
+  'no-total': () => i18n.t('rc.problem.noTotal'),
+  'unpriced': p => i18n.t('rc.problem.unpriced', { count: p.n }),
+  'count-mismatch': p => i18n.t('rc.problem.countMismatch', { slip: p.slip, found: p.found }),
+  'saved-mismatch': (p, money) => i18n.t('rc.problem.savedMismatch', { slip: money(p.slip), items: money(p.items) }),
+  'sum-mismatch': () => i18n.t('rc.problem.sumMismatch'),
 };
 
 const HOW_TO = [
-  ['iPhone or iPad', 'Open the photo of the slip (or a screenshot of the receipt in the Checkers app). Press and hold on any word, tap Select All, then Copy.'],
-  ['Mac', 'Open the photo in Preview or Photos, click into the text, press ⌘A then ⌘C.'],
-  ['Paste it below', 'and tap Read receipt. You check every line before anything is saved.'],
+  [() => i18n.t('rc.howto.iphone.lead'), () => i18n.t('rc.howto.iphone.rest')],
+  [() => i18n.t('rc.howto.mac.lead'), () => i18n.t('rc.howto.mac.rest')],
+  [() => i18n.t('rc.howto.paste.lead'), () => i18n.t('rc.howto.paste.rest')],
 ];
 
 class ReceiptModal extends Modal {
@@ -99,7 +105,7 @@ class ReceiptModal extends Modal {
   onOpen() {
     // Body-mounted, so outside the plugin root and its `lang` (i18n.js followLanguage).
     i18n.followLanguage(this.modalEl);
-    this.titleEl.setText('Add a receipt');
+    this.titleEl.setText(i18n.t('rc.title'));
     this.modalEl.addClass('bv-receipt-modal');
     this.stepPaste();
   }
@@ -114,10 +120,10 @@ class ReceiptModal extends Modal {
     const c = this.contentEl;
     c.empty();
     c.append(el('ol', { class: 'bv-receipt-howto' },
-      ...HOW_TO.map(([lead, rest]) => el('li', {}, el('b', {}, lead + ': '), rest))));
+      ...HOW_TO.map(([lead, rest]) => el('li', {}, el('b', {}, lead() + ' '), rest()))));
     const ta = el('textarea', {
       class: 'bv-receipt-paste', rows: '9', spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off',
-      placeholder: 'Paste the receipt text here',
+      placeholder: i18n.t('rc.paste.placeholder'),
       'aria-label': i18n.t('rc.aria.text'),
     });
     ta.value = this.pasted || '';
@@ -126,22 +132,22 @@ class ReceiptModal extends Modal {
 
     /* Examples, closed by default: the reader who already knows what to do
        sees the box and two buttons, nothing more. */
-    const ex = el('details', { class: 'bv-receipt-examples' }, el('summary', {}, 'See what to paste — three examples'));
+    const ex = el('details', { class: 'bv-receipt-examples' }, el('summary', {}, i18n.t('rc.examples.summary')));
     for (const e of EXAMPLES) {
-      const use = el('button', { type: 'button', class: 'btn-ghost btn-ghost-sm' }, 'Try this example');
+      const use = el('button', { type: 'button', class: 'btn-ghost btn-ghost-sm' }, i18n.t('rc.example.use'));
       use.addEventListener('click', () => { ta.value = e.text; this.pasted = e.text; this.read(e.text); });
       ex.append(el('div', { class: 'bv-receipt-example' },
-        el('div', { class: 'bv-receipt-example-h' }, el('b', {}, e.label), use),
-        el('div', { class: 'bv-receipt-example-note' }, e.note),
+        el('div', { class: 'bv-receipt-example-h' }, el('b', {}, e.label()), use),
+        el('div', { class: 'bv-receipt-example-note' }, e.note()),
         el('pre', {}, e.text)));
     }
     c.append(ex);
     c.append(el('p', { class: 'bv-receipt-hint' },
-      'Nothing leaves this device: the text is read here, and the receipt is saved as a note in Receipts/.'));
+      i18n.t('rc.privacy')));
 
     const foot = new Setting(c);
-    foot.addButton(b => b.setButtonText('Type it in instead').onClick(() => this.stepReview(null)));
-    foot.addButton(b => b.setButtonText('Read receipt').setCta().onClick(() => this.read(ta.value)));
+    foot.addButton(b => b.setButtonText(i18n.t('rc.btn.typeIn')).onClick(() => this.stepReview(null)));
+    foot.addButton(b => b.setButtonText(i18n.t('rc.btn.read')).setCta().onClick(() => this.read(ta.value)));
     setTimeout(() => ta.focus(), 0);
   }
 
@@ -189,20 +195,18 @@ class ReceiptModal extends Modal {
       return el('label', { class: 'bv-receipt-field' }, el('span', { class: 'l' }, label), input);
     };
     head.append(
-      field('Shop', 'store'),
-      field('Date', 'date', { type: 'date' }),
-      field('Time', 'time', { placeholder: 'HH:MM', inputmode: 'numeric' }),
-      field('Slip total', 'total', { inputmode: 'decimal', value: this.r.total == null ? '' : this.r.total.toFixed(2) }));
+      field(i18n.t('food.col.shop'), 'store'),
+      field(i18n.t('tx.col.date'), 'date', { type: 'date' }),
+      field(i18n.t('rc.field.time'), 'time', { placeholder: i18n.t('rc.field.timeFormat'), inputmode: 'numeric' }),
+      field(i18n.t('rc.field.total'), 'total', { inputmode: 'decimal', value: this.r.total == null ? '' : this.r.total.toFixed(2) }));
     c.append(head);
 
     if (this.fromExample) {
       c.append(el('p', { class: 'bv-receipt-example-banner', role: 'note' },
-        'This is an example, so it cannot be saved. Go Back and paste your own receipt.'));
+        i18n.t('rc.example.banner')));
     }
     c.append(el('p', { class: 'bv-receipt-hint' },
-      'Check each line against the slip. Price is what the slip printed; Discount is money off it ',
-      '(XTRASAVE, a special, till rounding). Healthy is the slip’s (V) for Vitality HealthyFood. ',
-      'Enter moves to the next line, and adds one at the end.'));
+      i18n.t('rc.review.hint')));
     if (this.problems.length) {
       c.append(el('ul', { class: 'bv-receipt-problems', role: 'status' },
         ...this.problems.map(x => el('li', {}, (PROBLEM_TEXT[x.code] || (() => x.code))(x, this.opts.money)))));
@@ -210,7 +214,7 @@ class ReceiptModal extends Modal {
 
     this.linesEl = el('div', { class: 'bv-receipt-lines' });
     c.append(this.linesEl);
-    const add = el('button', { type: 'button', class: 'btn-ghost btn-ghost-sm' }, '＋ Add line');
+    const add = el('button', { type: 'button', class: 'btn-ghost btn-ghost-sm' }, i18n.t('rc.btn.addLine'));
     add.addEventListener('click', () => { this.r.items.push(blankLine()); this.renderLines(); this.refresh(); });
     c.append(add);
 
@@ -218,7 +222,7 @@ class ReceiptModal extends Modal {
     c.append(this.footEl);
 
     const foot = new Setting(c);
-    foot.addButton(b => b.setButtonText('Back').onClick(() => this.stepPaste()));
+    foot.addButton(b => b.setButtonText(i18n.t('wiz.back')).onClick(() => this.stepPaste()));
     foot.addButton(b => { this.saveBtn = b; b.setCta().onClick(() => this.submit()); });
 
     this.renderLines();
@@ -230,8 +234,8 @@ class ReceiptModal extends Modal {
     const box = this.linesEl;
     box.empty();
     box.append(el('div', { class: 'bv-receipt-line bv-receipt-line-h', 'aria-hidden': 'true' },
-      el('span', {}, 'Item'), el('span', {}, 'Price'), el('span', {}, 'Discount'),
-      el('span', {}, 'Category'), el('span', {}, 'Healthy'), el('span', {}, '')));
+      el('span', {}, i18n.t('food.col.item')), el('span', {}, i18n.t('rc.col.price')), el('span', {}, i18n.t('rc.col.discount')),
+      el('span', {}, i18n.t('bud.col.category')), el('span', {}, i18n.t('food.col.healthy')), el('span', {}, '')));
     this.r.items.forEach((it, i) => {
       /* data-line is how focusLine() finds this field. It used to look it up
          by its aria-label, which is a translated sentence now. */
@@ -246,7 +250,7 @@ class ReceiptModal extends Modal {
           it.category = guess.category;
           if (guess.healthy) it.healthy = true;
           if (!this.cats.includes(it.category)) this.cats.push(it.category);
-          if (![...cat.options].some(o => o.value === it.category)) cat.insertBefore(el('option', { value: it.category }, it.category), cat.lastChild);
+          if (![...cat.options].some(o => o.value === it.category)) cat.insertBefore(el('option', { value: it.category }, catLabel(it.category)), cat.lastChild);
           cat.value = it.category;
           healthy.checked = !!it.healthy;
         }
@@ -288,8 +292,8 @@ class ReceiptModal extends Modal {
     const sel = el('select', { class: 'form-select form-select-sm' });
     const fill = cur => {
       sel.empty();
-      for (const cname of this.cats) sel.append(el('option', { value: cname }, cname));
-      sel.append(el('option', { value: NEW_CAT }, 'New category…'));
+      for (const cname of this.cats) sel.append(el('option', { value: cname }, catLabel(cname)));
+      sel.append(el('option', { value: NEW_CAT }, i18n.t('rc.cat.new')));
       sel.value = cur;
     };
     fill(value);
@@ -297,7 +301,7 @@ class ReceiptModal extends Modal {
       if (sel.value !== NEW_CAT) return onPick(sel.value);
       /* askFields, not window.prompt — Electron and the iOS app both return
          null from prompt() without ever showing it. */
-      const got = await askFields(this.app, 'New food category', [{ key: 'name', label: 'Name', type: 'text', placeholder: 'e.g. Baby' }]);
+      const got = await askFields(this.app, i18n.t('rc.cat.newTitle'), [{ key: 'name', label: i18n.t('wiz.sum.name'), type: 'text', placeholder: i18n.t('rc.cat.newExample') }]);
       const name = ((got && got.name) || '').trim();
       if (!name) { sel.value = value; return; }
       if (!this.cats.includes(name)) this.cats.push(name);
@@ -316,11 +320,11 @@ class ReceiptModal extends Modal {
     const got = itemsTotal(this.lines());
     const want = this.r.total;
     this.footEl.empty();
-    let label = 'Save receipt';
+    let label = i18n.t('rc.save');
     if (want == null) {
-      this.footEl.append(el('span', {}, `Lines add up to ${money(got)}. Type the slip total to check them.`));
+      this.footEl.append(el('span', {}, i18n.t('rc.foot.sum', { amount: money(got) })));
     } else if (Math.round(got * 100) === Math.round(want * 100)) {
-      this.footEl.append(el('span', { class: 'bv-receipt-ok' }, `✓ Lines add up to the slip: ${money(want)}`));
+      this.footEl.append(el('span', { class: 'bv-receipt-ok' }, `✓ ${i18n.t('rc.foot.match', { amount: money(want) })}`));
     } else {
       const diff = r2(want - got);
       const lines = this.lines();
@@ -330,17 +334,17 @@ class ReceiptModal extends Modal {
            misread instead. */
         const last = lines[lines.length - 1];
         const fix = el('button', { type: 'button', class: 'btn-ghost btn-ghost-sm' },
-          `Record ${money(-diff)} as a discount on ${last.name.trim() || 'the last line'}`);
+          i18n.t('rc.foot.fix', { amount: money(-diff), name: last.name.trim() || i18n.t('rc.foot.lastLine') }));
         fix.addEventListener('click', () => { last.discount = r2((last.discount || 0) + diff); this.renderLines(); this.refresh(); });
         this.footEl.append(el('span', { class: 'bv-receipt-off' },
-          `Lines come to ${money(got)}; the slip says ${money(want)}. The till rounded ${money(-diff)} off. `), fix);
+          i18n.t('rc.foot.rounded', { got: money(got), want: money(want), diff: money(-diff) }) + ' '), fix);
       } else {
         this.footEl.append(el('span', { class: 'bv-receipt-off' },
-          `Lines come to ${money(got)}; the slip says ${money(want)} — ${money(Math.abs(diff))} ${diff > 0 ? 'missing' : 'too much'}.`));
+          i18n.t(diff > 0 ? 'rc.foot.missing' : 'rc.foot.over', { got: money(got), want: money(want), diff: money(Math.abs(diff)) })));
       }
-      label = 'Save anyway';
+      label = i18n.t('rc.saveAnyway');
     }
-    if (this.fromExample) label = 'Examples can’t be saved';
+    if (this.fromExample) label = i18n.t('rc.save.example');
     const ready = !this.fromExample && !!this.r.date && /^\d{4}-\d{2}-\d{2}$/.test(this.r.date) && this.lines().length > 0;
     if (this.saveBtn) { this.saveBtn.setButtonText(label); this.saveBtn.setDisabled(!ready); }
   }

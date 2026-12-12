@@ -180,7 +180,7 @@ ok(LANGS.includes('en') && LANGS.length >= 7, `at least the 7 shipped languages 
    same name, but declared independently: this file must not import from an
    owner file it isn't allowed to touch, and a divergence between the two
    copies is itself a signal worth seeing rather than silently inheriting. */
-const TRANSLATED_VIEWS = new Set(['dashboard', 'score', 'transactions', 'budgets', 'accounts', 'report', 'plan', 'assets', 'owed', 'services']);
+const TRANSLATED_VIEWS = new Set(['dashboard', 'score', 'transactions', 'budgets', 'accounts', 'report', 'plan', 'assets', 'owed', 'services', 'food']);
 
 /* ---- EXPECTED_ENGLISH_ONLY — the ratchet. Declared here as the definition
    of "not yet translated", so a view that gains real i18n.t() usage without
@@ -198,12 +198,12 @@ const TRANSLATED_VIEWS = new Set(['dashboard', 'score', 'transactions', 'budgets
    because the old fixture had no debt without a rate. Its no-rate note is
    translated (debt.interest.noRates), so German and English differ; the rest
    of the page is still English. */
-const EXPECTED_ENGLISH_ONLY = ['notes', 'food', 'savings', 'tax', 'loans', 'import'];
+const EXPECTED_ENGLISH_ONLY = ['notes', 'savings', 'tax', 'loans', 'import'];
 /* Grew once, from 8 to 9, on purpose: the Food page (22 Oct 2026) shipped
    English-only, like Notes before it — its vocabulary is the till slip's own
    (XTRASAVE, Vitality HealthyFood), which is South African and English on the
    paper. Every other change to this count is a translation shrinking it. */
-eq(EXPECTED_ENGLISH_ONLY.length, 6, 'the declared English-only backlog is exactly 6 views (plan and assets were translated in the 3 Sep 2026 mobile redesign; food arrived English-only on 22 Oct 2026; debts left on 4 Nov 2026 once the fixture reached its translated no-rate note) — translating one shrinks this list');
+eq(EXPECTED_ENGLISH_ONLY.length, 5, 'the declared English-only backlog is exactly 5 views (plan and assets were translated in the 3 Sep 2026 mobile redesign; food arrived English-only on 22 Oct 2026; debts left on 4 Nov 2026 once the fixture reached its translated no-rate note) — translating one shrinks this list');
 for (const v of EXPECTED_ENGLISH_ONLY) {
   ok(!TRANSLATED_VIEWS.has(v), `'${v}' cannot be in both TRANSLATED_VIEWS and EXPECTED_ENGLISH_ONLY`);
 }
@@ -235,7 +235,7 @@ for (const v of EXPECTED_ENGLISH_ONLY) {
 const VISIBLE_SRC = new Set(['text', 'attr:placeholder']);
 const visibleOf = runs => runs.filter(r => VISIBLE_SRC.has(r.src)).map(r => r.text).join('␟');
 const spokenOf = runs => runs.filter(r => !VISIBLE_SRC.has(r.src)).map(r => r.text).join('␟');
-const EXPECTED_NAMES_KEYED = ['food', 'savings', 'tax', 'loans'];
+const EXPECTED_NAMES_KEYED = ['savings', 'tax', 'loans'];
 for (const v of EXPECTED_NAMES_KEYED) {
   ok(EXPECTED_ENGLISH_ONLY.includes(v), `'${v}' is in EXPECTED_NAMES_KEYED, which only lists views still in EXPECTED_ENGLISH_ONLY — a translated view's names are covered by the switch ratchet itself`);
 }

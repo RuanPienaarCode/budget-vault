@@ -36,11 +36,14 @@ const {
   trackPoints, themeColors, SLICE_PALETTE, phoneWidth,
 } = require('../chart');
 const { askReceipt } = require('../receipt-modal');
+const { foodCategoryKey } = require('../food-category-key');
 const { confirmModal } = require('../modal');
 // For the accessible names only — the page's visible copy is still English
 // (EXPECTED_ENGLISH_ONLY in tests/i18n-render.test.cjs). Namespaced, as
 // everywhere in src/.
 const i18n = require('../i18n');
+/* A category's name on screen; what is stored, filtered and compared is the word itself. */
+const catLabel = name => { const k = foodCategoryKey(name); return k ? i18n.t('food.cat.' + k) : name; };
 
 module.exports = function registerFood(ctx) {
   const { S, $, app, plugin, toast, money, readFile, writeFile, fileAt, pathTaken, periodRange, currentPeriod, catType, dateText,
@@ -99,24 +102,23 @@ module.exports = function registerFood(ctx) {
       t => catType(t.row.cat) === 'food' && !t.row.excluded);
 
     const tile = kpiTiles($('#foodKpis'));
-    tile('Spent on receipts', money(sum.spend), 'st-money', `${sum.receipts} receipt${sum.receipts === 1 ? '' : 's'} this period`);
-    tile('Discounts', money(sum.saved), sum.saved > 0 ? 'text-success st-money' : 'st-money', 'XTRASAVE, specials and till rounding');
-    tile('Healthy', sum.spend > 0 ? `${Math.round(sum.healthyShare * 100)}%` : '—', '',
-      sum.spend > 0 ? `${money(sum.healthy)} on (V) HealthyFood lines` : 'no receipts this period');
+    tile(i18n.t('food.kpi.spent'), money(sum.spend), 'st-money', i18n.t('food.kpi.receipts', { count: sum.receipts }));
+    tile(i18n.t('food.kpi.discounts'), money(sum.saved), sum.saved > 0 ? 'text-success st-money' : 'st-money', i18n.t('food.kpi.discountsSub'));
+    tile(i18n.t('food.kpi.healthy'), sum.spend > 0 ? `${Math.round(sum.healthyShare * 100)}%` : '—', '',
+      sum.spend > 0 ? i18n.t('food.kpi.healthySub', { amount: money(sum.healthy) }) : i18n.t('food.kpi.noReceipts'));
     /* How much of the period's receipt spend is filed into a real category,
        and how much still sits in Other (blank cells included) — the rand
        figure the By category list cannot be trusted past until it is small. */
     /* st-money only when there IS a figure: the stylesheet shrinks the first
        character of a .st-money value, and on the '—' placeholder that
        character is the dash itself (2026-11-25 audit, VIS-8). */
-    tile('Categorised', sum.spend > 0 ? money(sum.categorised) : '—',
+    tile(i18n.t('food.kpi.categorised'), sum.spend > 0 ? money(sum.categorised) : '—',
       sum.spend > 0 ? (sum.uncategorised < 0.005 ? 'text-success st-money' : 'st-money') : '',
-      sum.spend > 0 ? `${money(sum.uncategorised)} uncategorised (in ${OTHER})` : 'no receipts this period');
-    const covTile = tile('With a receipt', foodSpend > 0 ? `${Math.round((covered / foodSpend) * 100)}%` : '—', '',
-      foodSpend > 0 ? `${money(covered)} of ${money(foodSpend)} grocery spend` : 'no Food spend on the bank this period');
+      sum.spend > 0 ? i18n.t('food.kpi.uncatSub', { amount: money(sum.uncategorised), other: catLabel(OTHER) }) : i18n.t('food.kpi.noReceipts'));
+    const covTile = tile(i18n.t('food.kpi.covered'), foodSpend > 0 ? `${Math.round((covered / foodSpend) * 100)}%` : '—', '',
+      foodSpend > 0 ? i18n.t('food.kpi.coveredSub', { covered: money(covered), spend: money(foodSpend) }) : i18n.t('food.kpi.noFoodSpend'));
     if (foodSpend > 0 && covered < foodSpend - 0.005) {
-      covTile.append(caveatChip('why not 100%?',
-        'The categories below describe only the shops you saved a slip for. Food spend on the bank with no matching receipt — a takeaway, a shop you did not keep the slip for, a statement not imported yet — cannot be broken down here. This figure reads the bank lines as they are filed; the Budget page applies its own rules (foreign-currency and set-aside accounts), so the two need not agree to the cent.'));
+      covTile.append(caveatChip(i18n.t('food.why.chip'), i18n.t('food.why.body')));
     }
 
     renderTrend(win);
@@ -130,7 +132,7 @@ module.exports = function registerFood(ctx) {
     box.empty();
     if (!sum.byCategory.length) {
       box.append(el('p', { class: 'text-muted food-empty' },
-        S.receipts.length ? 'No receipts dated in this period.' : 'No receipts yet. Add one and its lines are filed into categories here.'));
+        S.receipts.length ? i18n.t('food.empty.period') : i18n.t('food.empty.none')));
       return;
     }
     const top = sum.byCategory[0].amount || 1;
@@ -149,7 +151,7 @@ module.exports = function registerFood(ctx) {
         'data-focus-key': `cat:${c.category}`,
         onclick: () => { S.foodFilter.cat = active ? '' : c.category; renderFood(); refocus(box, `cat:${c.category}`); },
       },
-      el('span', { class: 'food-cat-name' }, c.category),
+      el('span', { class: 'food-cat-name' }, catLabel(c.category)),
       el('span', { class: 'food-cat-bar', 'aria-hidden': 'true' },
         el('span', { class: 'food-cat-fill', style: `width:${Math.max(2, Math.round((c.amount / top) * 100))}%` })),
       el('span', { class: 'food-cat-amt num' }, money(c.amount)),
@@ -187,7 +189,7 @@ module.exports = function registerFood(ctx) {
       ranges: FOOD_RANGES, value: win.range.key, label: i18n.t('food.aria.range'),
       onPick: async key => {
         plugin.settings.chartFoodRange = key;
-        try { await plugin.saveSettings(); } catch (e) { toast(`Could not save the chart range: ${e.message || e}`, true); }
+        try { await plugin.saveSettings(); } catch (e) { toast(i18n.t('food.err.range', { error: e.message || e }), true); }
         renderFood();
       },
     }));
@@ -198,19 +200,19 @@ module.exports = function registerFood(ctx) {
     wrap.empty(); legend.empty();
     const coveredCount = t.covered.filter(Boolean).length;
     $('#foodTrendSub').textContent = coveredCount
-      ? `What was paid per period, by category · ${coveredCount} of ${win.periods.length} periods have receipts`
-      : 'What was paid per period, by category';
+      ? i18n.t('food.trend.subCovered', { covered: coveredCount, total: win.periods.length })
+      : i18n.t('food.trend.sub');
     if (!coveredCount) {
       wrap.append(el('p', { class: 'text-muted food-empty' },
-        'No receipts in this window yet. Each slip you add becomes a point here.'));
+        i18n.t('food.trend.empty')));
       return;
     }
 
     /* Biggest categories get their own line; the tail is summed. */
-    let lines = t.categories.slice(0, MAX_LINES).map(c => ({ name: c, values: t.series[c] }));
+    let lines = t.categories.slice(0, MAX_LINES).map(c => ({ name: catLabel(c), values: t.series[c] }));
     if (t.categories.length > MAX_LINES) {
       const rest = t.categories.slice(MAX_LINES);
-      lines.push({ name: 'Everything else', values: win.periods.map((_, i) =>
+      lines.push({ name: i18n.t('food.trend.rest'), values: win.periods.map((_, i) =>
         (t.covered[i] ? Math.round(rest.reduce((a, c) => a + t.series[c][i], 0) * 100) / 100 : null)) });
     }
     lines = lines.map((l, i) => ({ ...l, color: SLICE_PALETTE[i % SLICE_PALETTE.length] }));
@@ -255,7 +257,7 @@ module.exports = function registerFood(ctx) {
       return { l, val, delta };
     });
     const showWindow = () => {
-      head.textContent = `Total over ${win.range.label} · change from first to last period with receipts`;
+      head.textContent = i18n.t('food.legend.window', { range: win.range.label });
       guide.setAttribute('stroke-opacity', '0');
       for (const { l, val, delta } of rows) {
         val.textContent = money(l.values.reduce((a, v) => a + (v || 0), 0));
@@ -268,7 +270,7 @@ module.exports = function registerFood(ctx) {
       }
     };
     const showPeriod = i => {
-      head.textContent = win.periods[i].label + (t.covered[i] ? '' : ' · no receipts saved');
+      head.textContent = t.covered[i] ? win.periods[i].label : i18n.t('food.legend.noReceipts', { period: win.periods[i].label });
       guide.setAttribute('x1', s.x(i)); guide.setAttribute('x2', s.x(i)); guide.setAttribute('stroke-opacity', '0.25');
       for (const { l, val, delta } of rows) {
         val.textContent = l.values[i] == null ? '—' : money(l.values[i]);
@@ -284,12 +286,14 @@ module.exports = function registerFood(ctx) {
     const pts = it.prices.filter(p => p.date >= win.start);
     const pc = priceChange(it.prices, win.start);
     const box = el('div', { class: 'food-price-detail' });
-    if (!pc) { box.append(el('p', { class: 'text-muted' }, `Not bought in the last ${win.range.label}.`)); return box; }
-    const verb = pc.change > 0 ? 'up' : pc.change < 0 ? 'down' : 'unchanged';
+    if (!pc) { box.append(el('p', { class: 'text-muted' }, i18n.t('food.price.none', { range: win.range.label }))); return box; }
+    /* One whole sentence per outcome — "up", "down" and "no change" move the
+       figure to different places in most of the twelve languages. */
+    const priceParams = { first: money(pc.first), last: money(pc.last), n: pc.n, range: win.range.label,
+      amount: money(Math.abs(pc.change)), pct: `${pc.pct > 0 ? '+' : ''}${Math.round(pc.pct * 100)}%` };
     box.append(el('p', { class: 'food-price-sum' },
-      pc.n === 1 ? `Bought once in the last ${win.range.label}, at ${money(pc.first)}.`
-        : `${money(pc.first)} → ${money(pc.last)} over ${pc.n} purchases in the last ${win.range.label}: `
-          + (pc.change ? `${verb} ${money(Math.abs(pc.change))} (${pc.pct > 0 ? '+' : ''}${Math.round(pc.pct * 100)}%).` : 'no change.')));
+      pc.n === 1 ? i18n.t('food.price.once', priceParams)
+        : i18n.t(pc.change > 0 ? 'food.price.up' : pc.change < 0 ? 'food.price.down' : 'food.price.same', priceParams)));
     if (pts.length < 2) return box;
     const W = 600, H = 170;
     const lo = Math.min(...pts.map(p => p.amount)), hi = Math.max(...pts.map(p => p.amount));
@@ -314,8 +318,8 @@ module.exports = function registerFood(ctx) {
     const sel = $('#foodCatFilter');
     const keep = S.foodFilter.cat;
     sel.empty();
-    sel.append(el('option', { value: '' }, 'All categories'));
-    for (const c of sum.byCategory) sel.append(el('option', { value: c.category }, c.category));
+    sel.append(el('option', { value: '' }, i18n.t('food.filter.all')));
+    for (const c of sum.byCategory) sel.append(el('option', { value: c.category }, catLabel(c.category)));
     sel.value = sum.byCategory.some(c => c.category === keep) ? keep : '';
     if (sel.value !== keep) S.foodFilter.cat = sel.value;
     $('#foodSearch').value = S.foodFilter.q;
@@ -327,7 +331,7 @@ module.exports = function registerFood(ctx) {
     body.empty();
     if (!rows.length) {
       body.append(el('tr', {}, el('td', { colspan: '7', class: 'text-muted' },
-        sum.items.length ? 'Nothing matches this filter.' : 'Nothing bought on a saved receipt this period.')));
+        sum.items.length ? i18n.t('food.items.noMatch') : i18n.t('food.items.none'))));
       return;
     }
     const cats = categoryChoices();
@@ -353,7 +357,7 @@ module.exports = function registerFood(ctx) {
         rows[n - 1] ? `item:${rows[n - 1].key}` : null, sel];
       const catSel = el('select', { class: 'form-select form-select-sm', 'aria-label': i18n.t('food.aria.category', { name: it.name }),
         'data-focus-key': `filed:${it.key}` });
-      for (const c of new Set([...cats, it.category])) catSel.append(el('option', { value: c }, c));
+      for (const c of new Set([...cats, it.category])) catSel.append(el('option', { value: c }, catLabel(c)));
       catSel.value = it.category;
       catSel.addEventListener('change', async () => { await refile(it, { category: catSel.value }); refocus(body, after('filed')); });
       const healthyBox = el('input', { type: 'checkbox', 'aria-label': i18n.t('food.aria.healthy', { name: it.name }),
@@ -371,18 +375,18 @@ module.exports = function registerFood(ctx) {
       const pc = priceChange(it.prices, win.start);
       if (lm && lm.priceChange) {
         priceCell.append(move(lm.priceChange, ['text-danger', 'text-success'],
-          `${lm.priceChange > 0 ? '▲' : '▼'} from ${money(lm.price)} last month`));
+          `${lm.priceChange > 0 ? '▲' : '▼'} ${i18n.t('food.move.fromLast', { price: money(lm.price) })}`));
       } else if (!lm && pc && pc.change) {
         priceCell.append(move(pc.change, ['text-danger', 'text-success'],
-          `${pc.change > 0 ? '▲' : '▼'} from ${money(pc.first)} in ${win.range.label}`));
+          `${pc.change > 0 ? '▲' : '▼'} ${i18n.t('food.move.fromWindow', { price: money(pc.first), range: win.range.label })}`));
       }
       const spentCell = el('td', { class: 'num' }, money(it.amount));
       if (lm && lm.spentChange) {
         spentCell.append(move(lm.spentChange, ['text-danger', 'text-success'],
-          `${lm.spentChange > 0 ? '▲' : '▼'} ${money(Math.abs(lm.spentChange))} ${lm.spentChange > 0 ? 'more' : 'less'}`));
+          `${lm.spentChange > 0 ? '▲' : '▼'} ${i18n.t(lm.spentChange > 0 ? 'food.move.more' : 'food.move.less', { amount: money(Math.abs(lm.spentChange)) })}`));
       }
       const lastMonthCell = lm
-        ? el('td', { class: 'num' }, money(lm.spent), el('div', { class: 'food-price-move text-muted' }, `at ${money(lm.price)}`))
+        ? el('td', { class: 'num' }, money(lm.spent), el('div', { class: 'food-price-move text-muted' }, i18n.t('food.move.at', { price: money(lm.price) })))
         : el('td', { class: 'num text-muted' }, '—');
       const open = S.foodOpen === it.key;
       const nameBtn = el('button', {
@@ -402,7 +406,8 @@ module.exports = function registerFood(ctx) {
     });
     /* data-label per cell, so the phone layout can fold each row into a
        card with its own captions (src/styles.css, Food). */
-    tableCells($('#foodItemsTable'), ['Item', 'Category', 'Healthy', 'Bought', 'Spent', 'Last month', 'Last price']);
+    tableCells($('#foodItemsTable'), [i18n.t('food.col.item'), i18n.t('bud.col.category'), i18n.t('food.col.healthy'), i18n.t('food.col.bought'),
+      i18n.t('food.col.spent'), i18n.t('food.col.lastMonth'), i18n.t('food.col.lastPrice')]);
   }
 
   function renderReceipts(matches, start, end) {
@@ -411,7 +416,7 @@ module.exports = function registerFood(ctx) {
     const inRange = S.receipts.filter(r => r.date >= start && r.date <= end);
     const unmatchedElsewhere = S.receipts.filter(r => !(r.date >= start && r.date <= end) && !matches.has(r.rel)).length;
     if (!inRange.length) {
-      body.append(el('tr', {}, el('td', { colspan: '5', class: 'text-muted' }, 'No receipts dated in this period.')));
+      body.append(el('tr', {}, el('td', { colspan: '5', class: 'text-muted' }, i18n.t('food.empty.period'))));
     }
     inRange.forEach((r, n) => {
       const t = matches.get(r.rel);
@@ -419,20 +424,20 @@ module.exports = function registerFood(ctx) {
       const off = r.total != null && Math.round(paid * 100) !== Math.round(r.total * 100);
       const bank = t
         ? el('span', {}, `${t.label} · ${dateText(t.date)}`)
-        : el('span', { class: 'text-warning' }, 'No bank line yet');
+        : el('span', { class: 'text-warning' }, i18n.t('food.bank.none'));
       const totalCell = el('td', { class: 'num' }, money(r.total == null ? paid : r.total));
-      if (off) totalCell.append(caveatChip('lines differ', `The lines on this receipt add up to ${money(paid)}, not the slip total of ${money(r.total)}. Open it to check a line against the paper.`));
+      if (off) totalCell.append(caveatChip(i18n.t('food.differ.chip'), i18n.t('food.differ.body', { paid: money(paid), total: money(r.total) })));
       body.append(el('tr', {},
         el('td', { class: 'num' }, `${dateText(r.date)}${r.time ? ' ' + r.time : ''}`),
         el('td', {}, r.store),
         totalCell,
         el('td', {}, bank),
         el('td', {}, el('button', { class: 'btn-ghost btn-ghost-sm', 'data-focus-key': `open:${n}`, onclick: () => openReceipt(r, n) },
-          icoEl(['file-text', 'file']), 'Open'))));
+          icoEl(['file-text', 'file']), i18n.t('food.open')))));
     });
-    tableCells($('#foodReceiptsTable'), ['Date', 'Shop', 'Total', 'Bank line', null]);
+    tableCells($('#foodReceiptsTable'), [i18n.t('tx.col.date'), i18n.t('food.col.shop'), i18n.t('food.col.total'), i18n.t('food.col.bank'), null]);
     $('#foodReceiptsNote').textContent = unmatchedElsewhere
-      ? `${unmatchedElsewhere} receipt${unmatchedElsewhere === 1 ? '' : 's'} in other periods still ha${unmatchedElsewhere === 1 ? 's' : 've'} no bank line.`
+      ? i18n.t('food.receipts.elsewhere', { count: unmatchedElsewhere })
       : '';
   }
 
@@ -446,7 +451,7 @@ module.exports = function registerFood(ctx) {
     if (!f) {
       await ctx.loadReceipts(); renderFood();
       refocus($('#foodReceiptsBody'), [`open:${n}`, `open:${n - 1}`, $('#foodAdd')]);
-      return toast('That receipt is no longer in the vault', true);
+      return toast(i18n.t('food.err.gone'), true);
     }
     await app.workspace.getLeaf('tab').openFile(f);
   }
@@ -484,10 +489,10 @@ module.exports = function registerFood(ctx) {
     const dup = findDuplicateReceipt(S.receipts, got);
     if (dup) {
       const again = await confirmModal(app, {
-        title: 'You already saved this slip',
-        message: `${got.store} on ${dateText(got.date)} for ${money(got.total)} is already in Receipts (${dup.rel}). Saving it again would count that shop twice.`,
-        confirmText: 'Save anyway',
-        cancelText: 'Do not save',
+        title: i18n.t('food.dup.title'),
+        message: i18n.t('food.dup.message', { store: got.store, date: dateText(got.date), total: money(got.total), path: dup.rel }),
+        confirmText: i18n.t('rc.saveAnyway'),
+        cancelText: i18n.t('food.dup.cancel'),
         primary: 'cancel',
       });
       if (!again) return;
@@ -498,7 +503,7 @@ module.exports = function registerFood(ctx) {
     try {
       await op.writeFile(rel, serializeReceipt(got));
     } catch (e) {
-      return toast(`Could not save the receipt: ${e.message || e}`, true);
+      return toast(i18n.t('food.err.save', { error: e.message || e }), true);
     }
     /* Two files, two failures. The slip is on disk from here, so a failure of
        the Food Items.md write below must not say it was not saved (it did, in
@@ -521,11 +526,10 @@ module.exports = function registerFood(ctx) {
        saved either way and the toast says so (audit, 16 Nov 2026). */
     const budgetDraftDirty = typeof ctx.budgetDirty === 'function' && ctx.budgetDirty();
     if (!budgetDraftDirty) S.period = currentPeriod(got.date);
-    const saved = `Saved ${got.items.length} line${got.items.length === 1 ? '' : 's'} from ${got.store}`;
     if (rememberFailed) {
-      toast(`${saved}, but could not update Food Items.md, so how these products are filed was not remembered: ${rememberFailed.message || rememberFailed}`, true);
+      toast(i18n.t('food.toast.savedNotRemembered', { count: got.items.length, store: got.store, error: rememberFailed.message || rememberFailed }), true);
     } else {
-      toast(saved);
+      toast(i18n.t('food.toast.saved', { count: got.items.length, store: got.store }));
     }
     ctx.render();
   }
@@ -566,8 +570,8 @@ module.exports = function registerFood(ctx) {
     } catch (e) {
       const why = e.message || e;
       toast(remembered
-        ? `Could not re-file ${it.name}: ${why}. Food Items.md has the new filing and ${rewritten} of ${targets.length} receipts were rewritten before it stopped; the rest still carry the old filing.`
-        : `Could not re-file ${it.name}: ${why}. Nothing was changed.`, true);
+        ? i18n.t('food.err.refilePartial', { name: it.name, why, done: rewritten, total: targets.length })
+        : i18n.t('food.err.refileNone', { name: it.name, why }), true);
     }
     await ctx.loadReceipts();
     renderFood();
