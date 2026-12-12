@@ -3,6 +3,43 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.67.0 — 2026-12-12
+
+Six more pages are in your language (five in isiXhosa and isiZulu), and a
+settings change made elsewhere is no longer lost when the plugin saves one of
+its own. Importing a very large statement (50,000 rows) is now checked on every
+build to stay quick.
+
+### Added
+
+- **Owed, Services, Food, Notes, Import and Tax are translated** in all twelve
+  languages: headings, buttons, labels, messages and dialogs, Food's Add
+  receipt dialog included. **In isiXhosa and isiZulu the Tax page is still in
+  English**; the other five pages are translated. On the Tax page official
+  names, form numbers and portals stay as written, and no figure, rate or
+  threshold changed. Month names ("Jul 3") are still English everywhere. The
+  non-English wording has not yet been checked by a first-language speaker.
+- **Messages in your language** when you save on Categories, Plan, Assets and
+  Debts, when a table is saved, and from the plugin's settings — in nine
+  languages. isiXhosa and isiZulu still show these in English.
+
+### Fixed
+
+- **A settings change lost to sync.** If `Settings.md` changed on another
+  device, or by hand, while the plugin was saving a setting, that change was
+  overwritten. The plugin now makes its change to the file as it stands at
+  that moment.
+- **Headings, the dock and the menu follow the plugin's language.** They were
+  shown in Obsidian's language when the plugin was set to a different one.
+- **Dock labels fit in isiXhosa and isiZulu** on a phone; isiZulu labels wrap
+  onto two lines.
+- **Dialog titles wrap on a phone** instead of being cut off with "…" (such as
+  "Repayment from …").
+- **Dropdowns show the whole chosen value** on a phone: a note's type, a
+  service's billing cycle and a food item's category.
+- **Translated text fits** on the six newly translated pages on a phone, and
+  the date on the Services page stays under its field on a computer.
+
 ## 1.66.1 — 2026-12-11
 
 Fixes from the 5 Dec whole-repo audit. Nothing new on screen.
