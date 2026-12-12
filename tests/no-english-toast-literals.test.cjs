@@ -41,7 +41,6 @@ const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); checks++; };
    still says in English. Lower on purpose when a page is translated. */
 const ENGLISH_BACKLOG = {
   'views/import.js': 19,
-  'views/notes.js': 10,
   'views/tax.js': 13,
 };
 

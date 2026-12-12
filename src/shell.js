@@ -539,22 +539,22 @@ const SHELL_HTML = `
       <section id="view-notes" class="hidden">
         <div class="financial-period-banner">
           <h1 class="financial-period-banner-title" data-i18n="nav.notes">Notes</h1>
-          <div class="sub-note">Things the figures can't tell you &middot; one markdown note each, in <code>Notes/</code></div>
+          <div class="sub-note"><span data-i18n="notes.sub">Things the figures can't tell you &middot; one markdown note each, in</span> <code>Notes/</code></div>
         </div>
         <div class="mini-grid mini-kpis-3 mb-4" id="notesKpis"></div>
         <div class="card">
           <div class="card-h" style="align-items:center">
-            <div><h2>Your notes</h2><div class="sub">Open one to carry on writing in Obsidian</div></div>
+            <div><h2 data-i18n="notes.list.h">Your notes</h2><div class="sub" data-i18n="notes.list.sub">Open one to carry on writing in Obsidian</div></div>
             <div class="row">
-              <button class="btn-gradient" id="noteAdd"><span class="ico" data-ico="plus"></span> New note</button>
+              <button class="btn-gradient" id="noteAdd"><span class="ico" data-ico="plus"></span> <span data-i18n="notes.new">New note</span></button>
             </div>
           </div>
           <div class="body-pad body-pad-tight">
             <div class="row note-filters">
-              <label class="sr-only" for="noteAbout">Show notes about</label>
+              <label class="sr-only" for="noteAbout" data-i18n="notes.filter.about">Show notes about</label>
               <select class="form-select form-select-sm" id="noteAbout"></select>
-              <label class="sr-only" for="noteSearch">Search notes</label>
-              <input class="form-control form-control-sm" id="noteSearch" type="search" placeholder="Search notes…"
+              <label class="sr-only" for="noteSearch" data-i18n="notes.filter.search">Search notes</label>
+              <input class="form-control form-control-sm" id="noteSearch" type="search" placeholder="Search notes…" data-i18n-placeholder="notes.filter.searchPh"
                      autocomplete="off" autocorrect="off" spellcheck="false">
             </div>
             <ul class="notes-list" id="notesList"></ul>
