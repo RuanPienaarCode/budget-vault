@@ -4925,8 +4925,9 @@ body.is-phone .budget-app-root .drawer-book:not(.hidden) { display: block; }
    11-25px wider than two of the card's three columns. The third column holds
    only the checkbox, at its right edge, so in those languages the box runs on
    across its empty part and stops clear of the checkbox, which stays put.
+   640px, the width the card fold itself starts at.
    tests/select-options-fit-phone.test.cjs. */
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   body.is-phone .budget-app-root[lang="af"] .food-items-table tbody td:nth-child(2),
   body.is-phone .budget-app-root[lang="xh"] .food-items-table tbody td:nth-child(2),
   body.is-phone .budget-app-root[lang="zu"] .food-items-table tbody td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; padding-right: 60px; }

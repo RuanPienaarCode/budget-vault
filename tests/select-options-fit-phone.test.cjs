@@ -82,7 +82,7 @@ ok(/i18n\.t\('svc\.cycle\.' \+ c\); return \{ value: c, label/.test(svc), 'servi
    other language moves. */
 const { readRules } = require('./helpers/css-sources.cjs');
 const rules = readRules();
-const PHONE = '@media (max-width: 600px)';
+const PHONE = '@media (max-width: 640px)';   // the Food card fold's own width
 const at = (sel, prop) => { for (const r of [...rules].reverse()) { if (!r.selectors.includes(sel)) continue; const d = r.decls.find(x => x.prop === prop); if (d) return { v: d.value, ctx: r.context.join(' ') }; } return null; };
 for (const lang of ['af', 'xh', 'zu']) {
   const root = `body.is-phone .budget-app-root[lang="${lang}"] .food-items-table tbody `;
