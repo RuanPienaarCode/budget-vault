@@ -5003,6 +5003,11 @@ body.is-phone .budget-app-root .drawer-book:not(.hidden) { display: block; }
    charged" chip held to one line made the table scroll sideways. */
 .budget-app-root #svcTable th { white-space: normal; }
 .budget-app-root #svcTable td .badge-chip { white-space: normal; text-align: left; }
+/* The date chip always goes under its field: once the column widened, a short one
+   sat beside it while its neighbours did not. Phone cards are left as they are. */
+@media (min-width: 601px) {
+  body:not(.is-phone) .budget-app-root #svcTable .svc-next-hint { display: flex; width: fit-content; }
+}
 .bv-receipt-hint { font-size: 13px; line-height: 1.5; opacity: .75; margin: 0 0 10px; }
 .bv-receipt-howto { margin: 0 0 12px; padding-left: 20px; font-size: 13.5px; line-height: 1.5; }
 .bv-receipt-howto li + li { margin-top: 4px; }

@@ -41,4 +41,13 @@ ok(spans.length === 2 && spans[0] + spans[1] === 7 && spans[1] >= 4,
 ok(value('.budget-app-root #svcTable th', 'white-space') === 'normal', 'Services column headings may wrap');
 ok(value('.budget-app-root #svcTable td .badge-chip', 'white-space') === 'normal', 'and so may a long chip in a service cell');
 
+/* The wider Cycle and Next billing columns let a short date chip ("2027-07-04") sit beside
+   the date field while the longer "due …" chips stayed under theirs. Desktop only: the
+   phone cards already stack them. */
+const chip = rules.find(r => r.selectors.includes('body:not(.is-phone) .budget-app-root #svcTable .svc-next-hint'));
+ok(chip && chip.context.join(' ') === '@media (min-width: 601px)', 'a desktop rule places the Services date chip');
+const decl = prop => (chip.decls.find(d => d.prop === prop) || {}).value;
+ok(decl('display') === 'flex' && decl('width') === 'fit-content',
+  'every date chip starts its own line under the date field, and stays chip-sized');
+
 console.log(`PASS translated-text-fits (${checks} checks)`);
