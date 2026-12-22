@@ -243,6 +243,38 @@ function addToIndex(index, date, desc, amount, label) {
   return key;
 }
 
+/* How this bank prints its amounts, going by rows the account already holds
+   (2026-12 audit, S5): { as: 'asPrinted' | 'reversed', rows }, `rows` being how
+   many said so, or null when they do not say.
+
+   A duplicate is matched on the SIGNED amount, so a statement read the wrong
+   way round matches nothing and imports the same spending again, as income.
+   The same date, description and size with the OTHER sign is therefore not a
+   miss to pass over: the vault's rows carry the sign this app settled on, so
+   it says this file has to be turned round to agree with them.
+
+   Rows that could be either are left out: a payment and its same-day refund,
+   both in the vault or both in the file, match whichever way it is read. And
+   rows that disagree with each other settle nothing. Reads `amount0`, the
+   amount as printed, so the answer does not depend on the last one. */
+function signInVault(items, index, label) {
+  const rows = items.filter(it => it.amount0 && !it.carry);
+  const inFile = new Set(rows.map(it => txKey(it.date, it.desc, it.amount0, label)));
+  // Each vault row speaks once, however many identical lines the file has.
+  const spoken = new Map();
+  let same = 0, other = 0;
+  for (const it of rows) {
+    const key = txKey(it.date, it.desc, it.amount0, label), turned = txKey(it.date, it.desc, -it.amount0, label);
+    if (inFile.has(turned)) continue;
+    const asIs = index.exact.get(key) || 0, negated = index.exact.get(turned) || 0, used = spoken.get(key) || 0;
+    if (!asIs === !negated || used >= asIs + negated) continue;
+    spoken.set(key, used + 1);
+    if (asIs) same++; else other++;
+  }
+  if (!same === !other) return null;
+  return same ? { as: 'asPrinted', rows: same } : { as: 'reversed', rows: other };
+}
+
 /* One incoming row against the vault. `incomingKeys` is every exact key in the
    file being imported; `consumed` carries across the whole file so two
    incoming rows can never both claim the same existing row.
@@ -346,6 +378,6 @@ function flagItems(items, index, label, range) {
 }
 
 module.exports = {
-  txKey, buildIndex, addToIndex, findNearDuplicate, flagItems,
+  txKey, buildIndex, addToIndex, findNearDuplicate, flagItems, signInVault,
   descsLikelySame, normDesc, NEAR_DAYS,
 };

@@ -20,10 +20,10 @@ const i18n = require('../i18n');
 const { el, tableCells, refocus, caveatChip } = require('../dom');
 const { normalizeAmount, inferGrouping, readAmountColumn } = require('../amount');
 const { parseStatement, decodeStatement, parseStatementDate, detectStatementColumns, reconcileAmounts, reconcileFeesBesideAmount, applyCounterparties,
-  transferLegStanding, statementAccountNumber, sameAccountNumber, TRANSFER_LEG_DAYS, balanceStepVerdicts, isBalanceCarry, drCrOf } = require('../statement');
+  transferLegStanding, statementAccountNumber, sameAccountNumber, TRANSFER_LEG_DAYS, balanceStepVerdicts, balanceReadings, isBalanceCarry, drCrOf } = require('../statement');
 const { prepareRules, autoCategorise, matchRule } = require('../rules');
 const { setRowCategory, subcategoryOf } = require('../subcategories');
-const { buildIndex, addToIndex, flagItems } = require('../dedupe');
+const { buildIndex, addToIndex, flagItems, signInVault } = require('../dedupe');
 const { confirmModal } = require('../modal');
 const { splitRole, SPLIT_PARENT, splitPartsOf, splitParentsSharingKey } = require('../tx-role');
 const { isCreditCard } = require('../committed');
@@ -127,6 +127,15 @@ module.exports = function registerImport(ctx) {
   /* What is writing right now: 'commit', 'undo' or null (2026-11-25 audit,
      IMP-2). See runExclusive. */
   let inFlight = null;
+  /* The month files that writer is writing, as S.txFiles keys, from its first
+     write until its last has landed (2026-12 audit, S6). A month is written
+     from a model and reflected in memory only once the write is down, so for
+     that long memory is NOT what the file is about to hold: a Save pressed in
+     between serialised the month without the new rows, landed second and took
+     them out of the file, and both said they had worked. The Transactions page
+     asks importWriting() before it writes a month and refuses in words. */
+  let writing = new Set();
+  const importWriting = key => writing.has(key);
 
   /* Static-ish view chrome that varies by country — banner blurb + drop hint. */
   function renderImport() {
@@ -182,9 +191,7 @@ module.exports = function registerImport(ctx) {
     for (const it of p.items) {
       it.legState = null; it.legKey = ''; it.legAcct = '';
       const leg = it.transferLegRow;
-      /* A row an earlier, stopped attempt already wrote is a duplicate of
-         itself by now, and still owes its leg the mark (`legOwed`). */
-      if (!leg || (it.dup && !it.legOwed)) continue;
+      if (!leg || it.dup) continue;
       if (!fileOf) {
         fileOf = new Map();
         for (const [key, f] of Object.entries(S.txFiles)) for (const r of f.rows) fileOf.set(r, key);
@@ -207,9 +214,6 @@ module.exports = function registerImport(ctx) {
   /* ...and of those, the legs the commit will mark: an ordinary row, with the
      choice left ticked (`keepLegCounted` is the reader's untick). */
   const legToExclude = it => speaksForLeg(it) && it.legState === 'counted' && !it.keepLegCounted;
-  /* A row this import has already written whose leg is still to be marked —
-     the retry's share of the work (commitImport). */
-  const legOwedNow = it => !!it.legOwed && !it.legDone && it.legState === 'counted' && !!it.excluded && !it.keepLegCounted;
   /* The leg row's own amount in its own account's currency, flow form. */
   const legFlow = it => {
     const acct = accountForLabel((S.txFiles[it.legKey] || {}).label || '');
@@ -671,7 +675,8 @@ module.exports = function registerImport(ctx) {
        review to say so — or null when no row carried a marker it could read. */
     const drCrName = iDrCr !== -1 && map.headerIdx >= 0 ? String((rows[map.headerIdx] || [])[iDrCr] || '').trim() : '';
     const drCr = drCrMarked ? { name: drCrName || 'Dr/Cr', marked: drCrMarked } : null;
-    const rec = signVerdict(items, ledger, iBalance, iAmount, acct0, drCr);
+    const rec = signVerdict(items, ledger, iBalance, iAmount, acct0, drCr,
+      { known: signInVault(items, index, dedupLabel(label0)), marked: creditMarked });
     applyCounterparties(items, S.accounts, label0, legsOfAccounts());
     /* The same verdict on a Debit/Credit PAIR, where it cannot be acted on.
        `verified && flip` means the file only reconciles with every amount
@@ -1018,7 +1023,7 @@ module.exports = function registerImport(ctx) {
      every account switch, however many times — cannot double-negate. The old
      code negated `amount` in place, which is why recomputation was not simply a
      matter of calling it twice. */
-  function signVerdict(items, ledger, iBalance, iAmount, account, drCr) {
+  function signVerdict(items, ledger, iBalance, iAmount, account, drCr, { known = null, marked = false, answer = null, canAsk = false } = {}) {
     const liability = isCreditCard(account);
     const rec = iBalance !== -1
       ? reconcileAmounts(ledger, { liability })
@@ -1055,6 +1060,45 @@ module.exports = function registerImport(ctx) {
       if (doubt) disputed++;
       it.amount = flipped && !doubt ? -it.amount0 : it.amount0;
     }
+    /* A SIGN THE BALANCES DID NOT PROVE (2026-12 audit, S5). Three rows from a
+       bank that prints money out as a plus used to import as income, because
+       under four balances the check gives up and the file's own signs stood:
+       a guess, and not one the reader had been told was theirs to make.
+
+       Only a lone signed column can be in doubt; a Debit/Credit pair, a Dr/Cr
+       marker and a "Cr" suffix each say which way a row went. Asked in order:
+         answer   the reader said, on this review;
+         known    rows already in this account (dedupe.js signInVault), unless
+                  the balances rule that reading out. An account imported the
+                  wrong way round before this existed must not teach its mistake.
+                  To turn a file ROUND takes two rows, or one with the balances
+                  leaving no other reading: a lone opposite row can be a refund
+                  whose payment this file does not cover;
+         the balances, where they leave only the file's own signs standing.
+       What is left is `ask`, when the file has a balance column too short to
+       prove itself, or a lone row that says it is the other way round: Import
+       rows waits (commitBlocked). Asked only once an account is picked
+       (`canAsk`), since that account's rows may answer it. A longer file whose
+       balances do not add up, and one with no balance column, otherwise keep
+       the spot-check sentence they had. When the account's rows did turn a file
+       round, the two answers are on screen beside it as well, so the
+       reader can overrule it. */
+    const open = iAmount !== -1 && !drCr && !marked && !(rec && rec.verified);
+    if (open) {
+      const fits = rec ? balanceReadings(ledger, { liability }) : { asPrinted: false, reversed: false };
+      const silent = !fits.asPrinted && !fits.reversed;
+      const said = known && (silent || fits[known.as]) ? known.as : null;
+      const sure = said === 'asPrinted' || (!!said && (known.rows > 1 || (fits.reversed && !fits.asPrinted)));
+      const settled = answer || (sure ? said : null);
+      if (settled === 'reversed') for (const it of items) it.amount = -it.amount0;
+      const short = !!rec && rec.pairs < 3;
+      const plain = !known && fits.asPrinted && !fits.reversed;
+      const lone = said === 'reversed' && !sure;
+      if (settled === 'reversed' || short || lone || answer) {
+        return { verified: false, inverted: false, disputed: 0, unchecked: !rec, flipped: settled === 'reversed',
+          byAccount: !answer && settled === 'reversed', ask: canAsk && !settled && !plain, answer };
+      }
+    }
     if (rec) return { ...rec, flipped, inverted, disputed };
     /* ISSUE 95. No balance column means the check cannot be MADE — which is a
        thing to say, not a reason to go quiet. Returning null hid the banner
@@ -1074,6 +1118,9 @@ module.exports = function registerImport(ctx) {
     return { verified: false, flipped: false, inverted: false, unchecked: true,
       oneSign: items.length > 1 && signs.size === 1 };
   }
+
+  // The label as the dedupe index holds it: the folder commitImport writes to, folded.
+  const dedupLabel = label => txSegment(label || '').trim().toLowerCase();
 
   function renderImportReview() {
     const p = S.pendingImport;
@@ -1135,7 +1182,8 @@ module.exports = function registerImport(ctx) {
        transfer as income. One render now gives the final state. */
     if (p.ledger) {
       p.reconcile = signVerdict(p.items, p.ledger, p.iBalance, p.iAmount,
-        p.label ? accountForLabel(p.label) : null, p.drCr);
+        p.label ? accountForLabel(p.label) : null, p.drCr,
+        { known: signInVault(p.items, p.index, dedupLabel(p.label)), marked: p.creditMarked, answer: p.signAnswer, canAsk: !!p.label });
     }
     /* Pre-excluded transfers follow from the account AND the decided signs —
        see the note on applyCounterparties. */
@@ -1169,7 +1217,7 @@ module.exports = function registerImport(ctx) {
     // with, and the same string dedupIndex keyed by. Probing with the raw label
     // (or with a differently-sanitised one) would miss duplicates and re-import
     // rows that are already on disk.
-    const lab = txSegment(p.label || '').trim().toLowerCase();
+    const lab = dedupLabel(p.label);
     /* Exact duplicates, then the charges the bank re-dated or re-worded between
        exports — see src/dedupe.js for both. Near-dups are unticked and labelled,
        never skipped: the user sees what each collided with and can override. */
@@ -1222,7 +1270,7 @@ module.exports = function registerImport(ctx) {
       /* The other halves (IMP-5), counted over EVERY row, not the rendered
          page: a leg named on row 340 of a long statement is still marked at
          commit, and the line the reader acts on has to say so. */
-      const legsMarked = p.items.filter(i => legToExclude(i) || legOwedNow(i)).length;
+      const legsMarked = p.items.filter(legToExclude).length;
       const legsLeft = p.items.filter(i => speaksForLeg(i) && !legToExclude(i)).length;
       /* One clause per fact, joined by the same middle dot the line always used: each is
          a whole phrase with its own plural, so a language is free to put its number
@@ -1285,7 +1333,9 @@ module.exports = function registerImport(ctx) {
        names, that is a fact about the file the reader has to see, not a
        correction to report as routine. */
     const dc = p.drCr ? `“${p.drCr.name}”` : '';
-    if (rec && rec.unchecked) {
+    if (rec && (rec.ask || rec.answer)) recEl.textContent = i18n.t('imp.rec.signAsk');
+    else if (rec && rec.byAccount) recEl.textContent = i18n.t('imp.rec.signKnown');
+    else if (rec && rec.unchecked) {
       recEl.textContent = dc ? i18n.t('imp.rec.uncheckedDc', { dc })
         : i18n.t(rec.oneSign ? 'imp.rec.uncheckedOneSign' : 'imp.rec.unchecked');
     } else if (rec) {
@@ -1357,6 +1407,22 @@ module.exports = function registerImport(ctx) {
       recEl.textContent += ' ' + i18n.t('imp.rec.carried', { count: carriedN });
     }
 
+    /* The question's two answers, also offered when the account's rows gave the
+       answer: that is evidence, not proof. Last on the line, because every sentence
+       above is written with textContent, which would take them away. Kept once
+       pressed, so a wrong answer can be put right before anything is written. */
+    if (rec && (rec.ask || rec.answer || rec.byAccount)) {
+      const now = rec.answer || (rec.byAccount ? 'reversed' : null);
+      const answers = el('span', { class: 'row', role: 'group', 'aria-label': i18n.t('imp.rec.signAsk') });
+      for (const [key, text] of [['asPrinted', i18n.t('imp.rec.signMinus')], ['reversed', i18n.t('imp.rec.signPlus')]]) {
+        answers.append(el('button', { type: 'button', class: 'btn-ghost btn-ghost-sm', 'data-focus-key': `sign:${key}`,
+          'aria-pressed': String(now === key),
+          onclick: () => { p.signAnswer = key; renderImportReview(); refocus(recEl, [`sign:${key}`]); } },
+        (now === key ? '✓ ' : '') + text));
+      }
+      recEl.append(answers);
+    }
+
     const nbEl = $('#impNonBudget');
     const nonBudget = !!target && !target.in_budget;
     nbEl.classList.toggle('hidden', !nonBudget);
@@ -1398,10 +1464,10 @@ module.exports = function registerImport(ctx) {
     idEl.textContent = ident.state === 'mismatch'
       ? i18n.t('imp.acct.mismatch', { ours: ident.ours, account: ident.acct.name, theirs: ident.theirs })
       : '';
-    /* Off until an account is chosen (see the placeholder above) as well as
-       on a mismatch; commitImport refuses an empty label too, so this is the
+    /* Off until an account is chosen (see the placeholder above) and any
+       question about the signs is answered, as well as on a mismatch; commitImport refuses an empty label too, so this is the
        tell and that is the backstop. */
-    $('#impCommit').disabled = ident.state === 'mismatch' || !p.label || inFlight === 'commit';
+    $('#impCommit').disabled = commitBlocked(p) || inFlight === 'commit';
 
     const t = $('#impTable'); t.empty();
     t.append(el('thead', {}, el('tr', {},
@@ -1581,7 +1647,8 @@ module.exports = function registerImport(ctx) {
       if (btn) btn.disabled = kind === 'commit' && S.pendingImport ? commitBlocked(S.pendingImport) : was;
     }
   }
-  const commitBlocked = p => acctIdentity(p).state === 'mismatch' || !p.label;
+  const signUnanswered = p => !!(p.reconcile && p.reconcile.ask);
+  const commitBlocked = p => acctIdentity(p).state === 'mismatch' || !p.label || signUnanswered(p);
   const undoButton = () => {
     const bar = $('#txUndoBar');
     return bar && typeof bar.querySelector === 'function' ? bar.querySelector('.tx-undo-btn') : null;
@@ -1598,19 +1665,18 @@ module.exports = function registerImport(ctx) {
     // below and the path written match exactly.
     const label = txSegment(p.label);
     if (!label) return toast(i18n.t('imp.err.badAccount'), true);
+    if (signUnanswered(p)) return toast(i18n.t('imp.rec.signAsk'), true);
     const toAdd = p.items.filter(i => i.include && !i.dup);
     /* The other halves this commit is to mark excluded (IMP-5), judged
-       against the vault as it is now, not as it was at the last render. Two
-       kinds: the legs of rows about to be written, and the legs of rows an
-       earlier, stopped attempt of this same import wrote but did not get as
-       far as marking (`legOwed`, set as each row lands) — a retry finishes
-       those, or they would stay counted with nothing left on screen to say so. */
+       against the vault as it is now, not as it was at the last render. Every
+       one belongs to a row about to be written: they are marked before any
+       row lands, so no row is ever in the vault still owing its leg. */
     judgeLegs(p);
-    const owedLegs = () => p.items.filter(legOwedNow);
-    const legKeys = new Set([...toAdd.filter(legToExclude), ...owedLegs()].map(it => it.legKey));
+    const legsToMark = toAdd.filter(legToExclude);
+    const legKeys = new Set(legsToMark.map(it => it.legKey));
     // Named in the closing toast: the halves the reader chose to leave counted.
     const legsKept = toAdd.filter(it => speaksForLeg(it) && !legToExclude(it));
-    if (!toAdd.length && !legKeys.size) return toast(i18n.t('imp.err.nothing'), true);
+    if (!toAdd.length) return toast(i18n.t('imp.err.nothing'), true);
     /* The review was built over this load's months, and the months below are
        written from them: every write is bound to it (io.js opWriter). A
        pending import counts as unsaved work, so switchBook() refuses over it
@@ -1712,7 +1778,41 @@ module.exports = function registerImport(ctx) {
        identical line already existed in the same month. */
     const landed = [];
     const legsLanded = [];   // the other halves marked excluded (IMP-5)
+    writing = new Set([...additions.keys(), ...legKeys]);
     try {
+      /* THE OTHER HALVES (IMP-5) GO FIRST (2026-12 audit, S4). They used to
+         follow this import's own rows, and a stop in between (the other
+         account's month had changed on another device during the review) left
+         the row that was written excluded and its leg still counted: spending
+         that was never spent. A reload then made the row a duplicate, so
+         opening the statement again had nothing to import and could not finish
+         it. This way round a stop leaves both halves out of the budget, or the
+         leg exactly as it was, and the row is still there to import: it finds
+         its leg again, excluded or not.
+
+         One write per month file, through the same `op` as the rows below,
+         written from a model and only then reflected in memory — the lockstep
+         rule that loop follows. `excluded` is the one field changed: the
+         reader's category, note and every other cell are the row as it was,
+         and the live row object is kept (mutated, not replaced) so anything
+         holding it still holds the row. Each lands in `legsLanded`, which the
+         receipt keeps so Undo can count exactly these rows again. */
+      const byFile = new Map();
+      for (const it of legsToMark) {
+        if (!byFile.has(it.legKey)) byFile.set(it.legKey, []);
+        byFile.get(it.legKey).push(it);
+      }
+      for (const [key, its] of byFile) {
+        const file = S.txFiles[key];
+        if (!file) continue;
+        const mark = new Set(its.map(it => it.transferLegRow));
+        await op.writeFile(txFileRel(file.label, file.month),
+          serializeTxFile({ ...file, rows: file.rows.map(r => (mark.has(r) ? { ...r, excluded: true } : r)) }));
+        // On disk whatever happens next, so counted before anything can stop it.
+        legsLanded.push({ key, rows: [...mark], acct: its[0].legAcct });
+        if (op.replaced()) throw new Error(op.replaced());
+        for (const r of mark) r.excluded = true;
+      }
       for (const [key, { month, entries }] of additions) {
         const rows = entries.map(e => e.row);
         const existing = S.txFiles[key];
@@ -1737,9 +1837,6 @@ module.exports = function registerImport(ctx) {
         // Neutralise the committed items and record them in the dedup snapshot so
         // a re-render / retry treats them as already-present (no re-import).
         for (const e of entries) {
-          // Asked before the tick goes: a landed row whose leg is to be
-          // marked owes that mark, even if the pass below never gets to it.
-          if (legToExclude(e.src)) e.src.legOwed = true;
           e.src.include = false;
           // Into BOTH layers: a retry must see the landed row as an exact dup,
           // and the near pass must be able to match a later rewrite of it.
@@ -1748,42 +1845,31 @@ module.exports = function registerImport(ctx) {
         landed.push({ key, month, rows, created });
         done += rows.length;
       }
-      /* THE OTHER HALVES (IMP-5), after this import's own rows, so a leg is
-         only ever marked for a row that is in the vault. One write per month
-         file, through the same `op` as the rows above, written from a model
-         and only then reflected in memory — the lockstep rule this loop
-         follows. `excluded` is the one field changed: the reader's category,
-         note and every other cell are the row as it was, and the live row
-         object is kept (mutated, not replaced) so anything holding it still
-         holds the row. Each lands in `legsLanded`, which the receipt keeps so
-         Undo can count exactly these rows again. */
-      const byFile = new Map();
-      for (const it of owedLegs()) {
-        if (!byFile.has(it.legKey)) byFile.set(it.legKey, []);
-        byFile.get(it.legKey).push(it);
-      }
-      for (const [key, its] of byFile) {
-        const file = S.txFiles[key];
-        if (!file) continue;
-        const mark = new Set(its.map(it => it.transferLegRow));
-        await op.writeFile(txFileRel(file.label, file.month),
-          serializeTxFile({ ...file, rows: file.rows.map(r => (mark.has(r) ? { ...r, excluded: true } : r)) }));
-        if (op.replaced()) throw new Error(op.replaced());
-        for (const r of mark) r.excluded = true;
-        for (const it of its) it.legDone = true;
-        legsLanded.push({ key, rows: [...mark] });
-      }
     } catch (err) {
       // The rows that DID land are still undoable — the receipt is written on
       // this path too, or a partial import would be the one nobody can take
       // back. Left of the toast so it exists before the early return.
       const rows = i18n.t('imp.n.row', { count: done });
+      /* What the other-halves pass had already done, said beside whichever
+         sentence applies: those month files are changed either way. */
+      const legsSaid = legsLanded.length ? ' ' + i18n.t('imp.err.stoppedLegs', {
+        transfers: i18n.t('imp.n.transfer', { count: legsLanded.reduce((k, l) => k + l.rows.length, 0) }),
+        accounts: [...new Set(legsLanded.map(l => l.acct))].join(', ') }) : '';
       /* No receipt when the state was replaced under the import: its rows are
          objects of a load nobody is looking at, so there is nothing an Undo
          could take back — and the toast must not offer one (2026-11 final
          review). The review screen went with that reload too. */
       if (op.replaced()) {
-        return toast(i18n.t(done ? 'imp.err.stoppedReloaded' : 'imp.err.stoppedNothing', { rows, error: err.message || err }), true);
+        return toast(i18n.t(done ? 'imp.err.stoppedReloaded' : 'imp.err.stoppedNothing', { rows, error: err.message || err }) + legsSaid, true);
+      }
+      /* Refused because a month file changed outside this page. The refusal has
+         already set a reload going (controller.js makeRefusalHandler), which
+         closes this review and forgets the last import, so "click Import rows
+         again, or Undo it" named two things about to vanish (2026-12 audit,
+         S4). What works is opening the statement again: the rows that landed
+         are recognised, and the rest are imported. */
+      if (err && err.code === 'STALE') {
+        return toast(i18n.t('imp.err.stoppedStale', { rows, error: err.message }) + legsSaid, true);
       }
       if (landed.length || legsLanded.length) S.lastImport = receipt(p, label, landed, done, legsLanded);
       renderImportReview();   // reflect what already landed; the rest stays selectable
@@ -1794,8 +1880,9 @@ module.exports = function registerImport(ctx) {
          Its receipt is left as it is (the Transactions bar names its own
          file), and this toast does not offer it. */
       const mine = S.lastImport && S.lastImport.importId === p.importId;
-      return toast(i18n.t(mine ? 'imp.err.stoppedKept' : 'imp.err.stoppedBefore', { rows, error: err.message || err }), true);
-    }
+      // No row of it, only other halves: nothing was imported, and legsSaid names those.
+      return toast(i18n.t(mine && S.lastImport.count ? 'imp.err.stoppedKept' : 'imp.err.stoppedBefore', { rows, error: err.message || err }) + legsSaid, true);
+    } finally { writing = new Set(); }
     S.lastImport = receipt(p, label, landed, done, legsLanded);
     const touched = additions;
     let newRules = 0, ruleNote = { updated: 0, note: '' };
@@ -2087,7 +2174,7 @@ module.exports = function registerImport(ctx) {
             from: r.filename ? i18n.t('imp.undo.from', { file: r.filename }) : '',
             parts: parts ? i18n.t('imp.undo.parts', { parts: i18n.t('imp.n.splitPart', { count: parts }) }) : '',
             acts: acts.join(i18n.t('imp.undo.actJoin')) })
-          : i18n.t('imp.undo.goneButLegs', { label: r.label, transfers: transfersBack, accounts: legAccts }),
+          : i18n.t(r.count ? 'imp.undo.goneButLegs' : 'imp.undo.legs', { label: r.label, transfers: transfersBack, accounts: legAccts }),
         ...(total && legCount ? [i18n.t('imp.undo.legs', { transfers: transfersBack, accounts: legAccts })] : []),
         i18n.t('imp.undo.rulesKept'),
         ...(alsoSaves ? [i18n.t('imp.undo.alsoSaves')] : []),
@@ -2121,6 +2208,19 @@ module.exports = function registerImport(ctx) {
     }
 
     let undone = 0, files = 0, legsUndone = 0;
+    /* The write carries whatever unsaved edits the month had, so the month is
+       clean from the moment its text is taken. Marked then, and not when the
+       write lands: an edit made in between is not in that text, Save is
+       refused for as long as this runs (importWriting), and clearing the mark
+       afterwards would leave the edit on screen with nothing left to save it. */
+    const writeClean = async (file, rows) => {
+      const text = serializeTxFile({ ...file, rows });
+      const had = file.dirty;
+      file.dirty = false;
+      try { await op.writeFile(txFileRel(file.label, file.month), text); }
+      catch (e) { file.dirty = file.dirty || had; throw e; }
+    };
+    writing = new Set([...targets.map(t => t.key), ...legBack.keys()]);
     try {
       for (const t of targets) {
         if (t.emptied) {
@@ -2142,13 +2242,9 @@ module.exports = function registerImport(ctx) {
              fails must leave the row in memory as well as on disk, or the app
              starts reporting a total the file does not hold. Same lockstep rule
              commitImport follows in the other direction. */
-          await op.writeFile(txFileRel(t.file.label, t.file.month), serializeTxFile({ ...t.file,
-            rows: back ? keep.map(row => (back.rows.has(row) ? { ...row, excluded: false } : row)) : keep }));
+          await writeClean(t.file, back ? keep.map(row => (back.rows.has(row) ? { ...row, excluded: false } : row)) : keep);
           t.file.rows = keep;
           if (back) { for (const row of back.rows) row.excluded = false; legsUndone += back.rows.size; }
-          // Disk now matches memory for this file, including whatever unsaved
-          // edits it carried — so it is genuinely clean, not merely written.
-          t.file.dirty = false;
         }
         undone += t.doomed.size;
         files++;
@@ -2156,10 +2252,8 @@ module.exports = function registerImport(ctx) {
       /* The other halves in files this undo removes nothing from (IMP-5):
          the same model-first write, `excluded` the only field it touches. */
       for (const [key, back] of legBack) {
-        await op.writeFile(txFileRel(back.file.label, back.file.month),
-          serializeTxFile({ ...back.file, rows: back.file.rows.map(row => (back.rows.has(row) ? { ...row, excluded: false } : row)) }));
+        await writeClean(back.file, back.file.rows.map(row => (back.rows.has(row) ? { ...row, excluded: false } : row)));
         for (const row of back.rows) row.excluded = false;
-        back.file.dirty = false;
         legsUndone += back.rows.size;
         legBack.delete(key);
         files++;
@@ -2171,7 +2265,7 @@ module.exports = function registerImport(ctx) {
       refreshPendingIndex();
       ctx.renderTransactions();
       return toast(i18n.t('imp.undo.stopped', { files: i18n.t('imp.n.file', { count: files }), error: err.message || err }), true);
-    }
+    } finally { writing = new Set(); }
     S.lastImport = null;
     refreshPendingIndex();
     /* The Save button may have been lit by edits that have just been written
@@ -2225,7 +2319,7 @@ module.exports = function registerImport(ctx) {
   // transactions.js's ctx: so a test can re-render the REAL review screen
   // (e.g. after the reader edits a category) instead of asserting only on
   // the state runImport's own first call already produced.
-  ctx.provide({ handleStatementFile, commitImport, renderImport, renderImportReview, remapImport, cancelImport, undoImport });
+  ctx.provide({ handleStatementFile, commitImport, renderImport, renderImportReview, remapImport, cancelImport, undoImport, importWriting });
 };
 
 module.exports.decideDayFirst = decideDayFirst;
