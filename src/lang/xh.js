@@ -426,6 +426,8 @@ module.exports = {
   'bud.left.overdrawn': 'iakhawunti yangoku ikwi-overdraft',
   'bud.left.asOfToday': 'Ibhalansi zanamhlanje, hayizizo zeli xesha',
   'bud.left.unreadable': { one: 'Iakhawunti {count} ayinasimali okwangoku', other: 'Iiakhawunti {count} azinasimali okwangoku' },
+  'bud.left.noDate': { one: 'Iakhawunti {count} ishiyiwe: ayinamhla webhalansi', other: 'Iiakhawunti {count} zishiyiwe: azinamhla webhalansi' },
+  'bud.left.undated': { one: 'Iakhawunti {count} ayinamhla webhalansi, ngoko ibhalansi yayo isenokuba ndala', other: 'Iiakhawunti {count} azinamhla webhalansi, ngoko iibhalansi zazo zisenokuba zindala' },
   'bud.left.noAccount': 'Akukho akhawunti yangoku kwibhajethi',
 
   'bud.col.category': 'Udidi',
@@ -1590,6 +1592,8 @@ module.exports = {
   'debt.curve.aria.owed': '{plan}: kusatyalwa {amount} ngo-{month}.',
 
   /* Accessible names (audit of 11 Nov 2026, task 19) — machine-assisted, not native-reviewed. */
+  'debt.pay.shortMonth': 'Kushota i-{amount} kwinyanga edlulileyo',
+  'debt.pay.trackedMonth': 'Kuhlawulwe i-{paid} kwi-{planned} oyilandelela ngodidi kwinyanga edlulileyo.',
   'debt.aria.reviewCards': 'Hlola iiakhawunti zamakhadi etyala kwiphepha leeAkhawunti',
   'debt.aria.statusSettled': '{name}: Lihlawulwe — cofa ukuze utshintshe',
   'debt.aria.statusActive': '{name}: Liyasebenza — cofa ukuze utshintshe',

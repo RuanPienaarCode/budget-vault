@@ -419,6 +419,8 @@ module.exports = {
   'bud.left.overdrawn': 'rekening giro overdraf',
   'bud.left.asOfToday': 'Saldo per hari ini, bukan periode ini',
   'bud.left.unreadable': { other: '{count} rekening belum punya saldo' },
+  'bud.left.noDate': { other: '{count} rekening tidak dihitung: tidak ada tanggal saldo' },
+  'bud.left.undated': { other: '{count} rekening tidak punya tanggal saldo, jadi saldonya mungkin sudah lama' },
   'bud.left.noAccount': 'Tidak ada rekening giro dalam anggaran',
 
   'bud.col.category': 'Kategori',
@@ -1518,6 +1520,8 @@ module.exports = {
   'debt.curve.aria.owed': '{plan}: masih terutang {amount} pada {month}.',
 
   /* Accessible names (audit of 11 Nov 2026, task 19) — machine-assisted, not native-reviewed. */
+  'debt.pay.shortMonth': 'Kurang {amount} selama sebulan terakhir',
+  'debt.pay.trackedMonth': '{paid} dibayar dari {planned} yang Anda lacak per kategori selama sebulan terakhir.',
   'debt.aria.reviewCards': 'Tinjau rekening kartu kredit di halaman Rekening',
   'debt.aria.statusSettled': '{name}: Lunas — klik untuk mengubah',
   'debt.aria.statusActive': '{name}: Aktif — klik untuk mengubah',

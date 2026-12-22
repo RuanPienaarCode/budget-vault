@@ -471,6 +471,12 @@ ok(/let current = defaultLanguage\(\)/.test(i18nSrc),
      stays under the floor for a full page. Moving plan.js into
      TRANSLATED_VIEWS is the definition of finishing it. */
   const PARTLY_KEYED = new Set(['plan.js']);
+  /* Debts is partly keyed too: its save errors, its interest tile and, since
+     22 Dec 2026, the payments card's wording on a weekly or fortnightly budget,
+     on a page whose headings and tables are still English. It keys fewer
+     strings than Plan, so it has its own floor — every one it keys today. */
+  PARTLY_KEYED.add('debts.js');
+  const PARTLY_KEYED_FLOOR = { 'debts.js': 23 };
   /* A floor of 30 assumes a PAGE. views/budget-export.js is a button's worth
      of view — its dialog lives in src/budget-export-modal.js and its document
      labels are looked up in a loop — so every string it shows is translated
@@ -513,7 +519,7 @@ ok(/let current = defaultLanguage\(\)/.test(i18nSrc),
   for (const f of fs.readdirSync(VIEWS).filter(f => f.endsWith('.js'))) {
     const n = usage(f);
     if (PARTLY_KEYED.has(f)) {
-      ok(n >= 30,
+      ok(n >= (PARTLY_KEYED_FLOOR[f] || 30),
         `views/${f} is PARTLY keyed but carries only ${n} i18n uses — the strings it does key must stay keyed`);
     } else if (TRANSLATED_VIEWS.has(f)) {
       ok(n >= (SMALL_VIEW_FLOOR[f] || 30),

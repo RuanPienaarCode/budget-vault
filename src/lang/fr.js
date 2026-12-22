@@ -419,6 +419,8 @@ module.exports = {
   'bud.left.overdrawn': 'le compte courant est à découvert',
   'bud.left.asOfToday': 'Soldes d\'aujourd\'hui, pas de cette période',
   'bud.left.unreadable': { one: '{count} compte n\'a pas encore de solde', other: '{count} comptes n\'ont pas encore de solde' },
+  'bud.left.noDate': { one: '{count} compte est laissé de côté : il n\'a pas de date de solde', other: '{count} comptes sont laissés de côté : ils n\'ont pas de date de solde' },
+  'bud.left.undated': { one: '{count} compte n\'a pas de date de solde, son solde peut donc être ancien', other: '{count} comptes n\'ont pas de date de solde, leurs soldes peuvent donc être anciens' },
   'bud.left.noAccount': 'Aucun compte courant dans le budget',
 
   'bud.col.category': 'Catégorie',
@@ -1581,6 +1583,8 @@ module.exports = {
   'debt.curve.aria.owed': '{plan} : {amount} encore dus en {month}.',
 
   /* Accessible names (audit of 11 Nov 2026, task 19) — machine-assisted, not native-reviewed. */
+  'debt.pay.shortMonth': 'Il manque {amount} sur le dernier mois',
+  'debt.pay.trackedMonth': '{paid} payés sur les {planned} que vous suivez par catégorie sur le dernier mois.',
   'debt.aria.reviewCards': 'Vérifier les comptes de carte de crédit sur la page Comptes',
   'debt.aria.statusSettled': '{name} : Soldée — cliquez pour modifier',
   'debt.aria.statusActive': '{name} : Active — cliquez pour modifier',

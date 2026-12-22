@@ -474,10 +474,11 @@ function globals(ctx, S, period, today, ratesText) {
      second reading to be held to. Its rule: the live (implied) balance of every
      transaction account that is in the budget, in the household's currency and
      readable, less what the in-budget credit cards owe (the negative side of
-     their live balance only; a card in credit takes nothing off). Null when no
-     such transaction account exists or none has a readable balance. */
+     their live balance only; a card in credit takes nothing off). An account
+     with no balance date and nothing typed is no balance at all, not a zero.
+     Null when no such transaction account exists or none has a balance. */
   const liveOf = a => (isNum(a.implied) ? a.implied : (a.stated || 0));
-  const mlCounts = a => a.inBudget && !a.foreign && a.statedRaw == null;
+  const mlCounts = a => a.inBudget && !a.foreign && a.statedRaw == null && !(a.rec.state === 'no-date' && !a.stated);
   const mlChecking = accounts.filter(a => mlCounts(a) && a.type === 'checking');
   const mlCards = accounts.filter(a => mlCounts(a) && a.type === 'credit_card');
   const moneyLeft = {

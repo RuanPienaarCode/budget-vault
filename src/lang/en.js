@@ -444,6 +444,8 @@ module.exports = {
   'bud.left.overdrawn': 'the transaction account is overdrawn',
   'bud.left.asOfToday': 'Balances as of today, not this period',
   'bud.left.unreadable': { one: '{count} account has no balance yet', other: '{count} accounts have no balance yet' },
+  'bud.left.noDate': { one: '{count} account is left out: it has no balance date', other: '{count} accounts are left out: they have no balance date' },
+  'bud.left.undated': { one: '{count} account has no balance date, so its balance may be old', other: '{count} accounts have no balance date, so their balances may be old' },
   'bud.left.noAccount': 'No transaction account in the budget',
 
   'bud.col.category': 'Category',
@@ -1815,6 +1817,12 @@ module.exports = {
   'debt.curve.aria': 'Total owed under each payoff plan, {from} to {to}, starting at {start}. {plans}',
   'debt.curve.aria.cleared': '{plan}: cleared by {month}.',
   'debt.curve.aria.owed': '{plan}: {amount} still owed in {month}.',
+
+  /* The payments card on a weekly or fortnightly budget, which measures a
+     monthly instalment over the month up to today. A monthly budget keeps its
+     own words ("short this period"), still in views/debts.js. */
+  'debt.pay.shortMonth': '{amount} short over the past month',
+  'debt.pay.trackedMonth': '{paid} paid of the {planned} you track by category over the past month.',
 
   /* The Debt table's control names, the two selects above the payoff chart
      (shell.js, through data-i18n-aria), and the button on the card-overlap

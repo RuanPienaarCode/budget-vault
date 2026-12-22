@@ -606,6 +606,14 @@ module.exports = function registerPeriod(ctx) {
     return t.toISOString().slice(0, 10);
   }
   const nextDayIso = d => isoFromDayNum(dayNum(d) + 1);
+  /* ADR-0007 · A monthly instalment is measured against a month. The month
+     ending on `asOf`, for a page setting a monthly amount beside an interval
+     cycle. A month's last day takes that whole month: counted back from 30 April
+     it would open on 31 March and take that month-end's payment too. */
+  function monthWindowTo(asOf) {
+    const monthEnd = nextDayIso(asOf).slice(8) === '01';
+    return { start: monthEnd ? `${asOf.slice(0, 8)}01` : nextDayIso(isoMinusMonths(asOf, 1)), end: asOf };
+  }
   /* ADR-0007 · Monthly income ends at the last complete period. A running
      period is partial, reads low, and a low income is a high ratio shown in red. */
   function monthlyIncome(p) {
@@ -720,7 +728,7 @@ module.exports = function registerPeriod(ctx) {
     /* Audit of 20 Oct 2026: the one way to name a date inside a sentence —
        dayLabel plus the year when it is not this year's. */
     dateText,
-    txInPeriod, catType, periodSummary, monthlyIncome, budgetTotals, budgetTotalsOf, accountForLabel, accountIndex, impliedAccounts, accountsWithFolder, nonBudgetLabels,
+    txInPeriod, catType, periodSummary, monthlyIncome, monthWindowTo, budgetTotals, budgetTotalsOf, accountForLabel, accountIndex, impliedAccounts, accountsWithFolder, nonBudgetLabels,
     /* Published so the score's household walk (health-data.js) narrows rows by
        the SAME predicate summaryInRange does — a second spelling of "which
        folders are foreign" is how the ISSUE 28 fix reached the numerators and

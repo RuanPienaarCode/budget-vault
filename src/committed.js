@@ -15,7 +15,7 @@
 const { ISO_DATE, isRealIsoDate, daysBetween, isoDayNumber, isoFromDayNumber } = require('./dates');
 const { isPoolAccount, accountType } = require('./vocabulary');
 const { isForeign } = require('./currency');
-const { matchCharges, chargeStats, chargeStatus, addCycles, normDesc, findRecurringCredit, STEP_DAYS, usualDay, circularGap } = require('./recurring');
+const { matchCharges, chargeStats, chargeStatus, addCycles, nextExpected, orderDate, normDesc, findRecurringCredit, STEP_DAYS, usualDay, circularGap } = require('./recurring');
 
 /* ADR-0007 · Whole-month placement window. An instalment with no known
    payment day is only claimed inside a window of 28 days or more. */
@@ -178,6 +178,14 @@ function statementsStopShort(through, start, end, today) {
   return through < line ? through : null;
 }
 
+/* ADR-0007 · A late charge belongs to the period it was due in. One due on the
+   last day of the period before and posted on the first of this one is that
+   period's: this period's own is still to come. `stats` is chargeStats over
+   the same charges. Services and debts both ask here. */
+function settlesPeriod(iso, stats, periodStart) {
+  return iso >= periodStart && orderDate(iso, stats.cycleDay) >= periodStart;
+}
+
 /* The account a service is paid from: whichever folder holds its most recent
    real charge (`charged` is in date order). `accountOfRow` is the view's map
    from every row it handed over to the account entry that owns it; with no
@@ -249,9 +257,9 @@ function serviceCommitments({ services, rows, from, to, periodStart, accountOfRo
        rule exactly. */
     const step = STEP_DAYS[s.cycle];
     if (!step) {
-      /* Unchanged since 1.20 apart from the window: at most one charge per
-         period, so evidence of one is evidence there is nothing left to come. */
-      if (charged.some(c => c.date >= periodStart)) continue;
+      /* At most one charge per period, so evidence of one is evidence there is
+         nothing left to come — unless it was the last period's, posted late. */
+      if (charged.some(c => settlesPeriod(c.date, seen, periodStart))) continue;
       const { missed, upcoming } = placeCycle({
         last: seen && seen.last, usual: seen && seen.cycleDay, typed: typedNext, cycle: s.cycle, from, to, asOf,
         /* Silent for more than two cycles, counted to the day its account is
@@ -509,10 +517,15 @@ function debtCommitments({ debts, rows, settleRows, from, to, periodStart, perio
        date-SHAPED cell that names no day (`2026-02-30`) passes ISO_DATE, sorts
        exactly where a real February date would, and would prove an instalment
        paid that never was. */
-    if (paid.some(r => isRealIsoDate(r.date) && r.date >= periodStart && r.date <= asOf)) continue;   // rule 2
+    const taken = paid.filter(r => isRealIsoDate(r.date) && r.date <= asOf);
+    const stats = chargeStats(taken);
+    if (taken.some(r => settlesPeriod(r.date, stats, periodStart))) continue;   // rule 2
+    /* Paid since the period opened, but late, for the period before: this
+       period's instalment is the one after it. */
+    const next = stats && stats.last >= periodStart ? nextExpected(stats, 'monthly') : null;
 
     const usual = paid.length ? usualDay(paid.map(r => day(r.date))) : (d.start ? day(d.start) : 0);
-    let due = usual ? nextOnDay(periodStart, usual) : null;
+    let due = next || (usual ? nextOnDay(periodStart, usual) : null);
 
     if (due) {
       if (due > to) continue;

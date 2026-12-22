@@ -541,7 +541,9 @@ module.exports = function registerBudgets(ctx) {
      Over the line it reads "Over by R x" (the label flips and the figure stays
      a magnitude, as the Over-budgeted tile it replaces did); an account whose
      balance cannot be read is named in a note and left out of the sum, never
-     counted as R 0; with no transaction account in the budget there is no
+     counted as R 0; so is one with neither a balance nor a date, in its own
+     words, and a typed balance with no date is counted and says it may be old;
+     with no transaction account in the budget there is no
      figure at all. */
   function moneyLeftTile() {
     const ml = moneyLeft(S.accounts, { home: S.settings.currency, verdicts: ctx.bookFigures().reconciled });
@@ -556,7 +558,9 @@ module.exports = function registerBudgets(ctx) {
         add('bud-left-after', i18n.t(p.sign === 'over' ? 'bud.left.intoCard' : 'bud.left.afterCard'));
       } else if (p.sign === 'over') add('bud-left-after', i18n.t('bud.left.overdrawn'));
     }
-    if (ml.partial) add('bud-left-unreadable', i18n.t('bud.left.unreadable', { count: ml.unreadable.length }));
+    if (ml.unreadable.length) add('bud-left-unreadable', i18n.t('bud.left.unreadable', { count: ml.unreadable.length }));
+    if (ml.noDate.length) add('bud-left-nodate', i18n.t('bud.left.noDate', { count: ml.noDate.length }));
+    if (ml.undated.length) add('bud-left-undated', i18n.t('bud.left.undated', { count: ml.undated.length }));
     if (p) add('bud-left-asof', i18n.t('bud.left.asOfToday'));
     return {
       label: i18n.t(p && p.sign === 'over' ? 'bud.left.over' : 'bud.left.label'),
