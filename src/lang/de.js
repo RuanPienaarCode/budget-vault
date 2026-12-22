@@ -414,6 +414,8 @@ module.exports = {
   'bud.left.overdrawn': 'das Girokonto ist überzogen',
   'bud.left.asOfToday': 'Kontostände von heute, nicht für diesen Zeitraum',
   'bud.left.unreadable': { one: '{count} Konto hat noch keinen Kontostand', other: '{count} Konten haben noch keinen Kontostand' },
+  'bud.left.noDate': { one: '{count} Konto ist nicht eingerechnet: Es hat kein Saldodatum', other: '{count} Konten sind nicht eingerechnet: Sie haben kein Saldodatum' },
+  'bud.left.undated': { one: '{count} Konto hat kein Saldodatum, der Kontostand kann also veraltet sein', other: '{count} Konten haben kein Saldodatum, die Kontostände können also veraltet sein' },
   'bud.left.noAccount': 'Kein Girokonto im Budget',
 
   'bud.col.category': 'Kategorie',
@@ -1568,6 +1570,8 @@ module.exports = {
   'debt.curve.aria.owed': '{plan}: im {month} noch {amount} offen.',
 
   /* Accessible names (audit of 11 Nov 2026, task 19) — machine-assisted, not native-reviewed. */
+  'debt.pay.shortMonth': '{amount} zu wenig im letzten Monat',
+  'debt.pay.trackedMonth': '{paid} von {planned} bezahlt, die du nach Kategorie verfolgst, im letzten Monat.',
   'debt.aria.reviewCards': 'Kreditkartenkonten auf der Konten-Seite prüfen',
   'debt.aria.statusSettled': '{name}: Beglichen — zum Ändern klicken',
   'debt.aria.statusActive': '{name}: Aktiv — zum Ändern klicken',

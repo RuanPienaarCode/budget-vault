@@ -413,6 +413,8 @@ module.exports = {
   'bud.left.overdrawn': 'die transaksierekening is oortrek',
   'bud.left.asOfToday': 'Saldo\'s vandag, nie hierdie tydperk nie',
   'bud.left.unreadable': { one: '{count} rekening het nog geen saldo nie', other: '{count} rekeninge het nog geen saldo nie' },
+  'bud.left.noDate': { one: '{count} rekening is uitgelaat: dit het geen saldodatum nie', other: '{count} rekeninge is uitgelaat: hulle het geen saldodatum nie' },
+  'bud.left.undated': { one: '{count} rekening het geen saldodatum nie, so die saldo kan oud wees', other: '{count} rekeninge het geen saldodatum nie, so die saldo\'s kan oud wees' },
   'bud.left.noAccount': 'Geen transaksierekening in die begroting nie',
 
   'bud.col.category': 'Kategorie',
@@ -1567,6 +1569,8 @@ module.exports = {
   'debt.curve.aria.owed': '{plan}: {amount} steeds verskuldig in {month}.',
 
   /* Accessible names (audit of 11 Nov 2026, task 19) — machine-assisted, not native-reviewed. */
+  'debt.pay.shortMonth': '{amount} kort oor die afgelope maand',
+  'debt.pay.trackedMonth': '{paid} betaal van die {planned} wat jy per kategorie volg, oor die afgelope maand.',
   'debt.aria.reviewCards': 'Gaan kredietkaartrekeninge op die Rekeninge-bladsy na',
   'debt.aria.statusSettled': '{name}: Vereffen — klik om te verander',
   'debt.aria.statusActive': '{name}: Aktief — klik om te verander',

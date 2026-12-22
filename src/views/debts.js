@@ -501,7 +501,13 @@ module.exports = function registerDebts(ctx) {
        Dashboard hero applies (this walk used to apply three of its five:
        excluded, non-budget and foreign, but neither the earmarked-fund nor
        the transfer veto). The foreign disclosure comes off the same tally. */
-    const { start, end } = periodRange(S.period);
+    /* ADR-0007 · A monthly instalment is measured against a month. On a 7- or
+       14-day cycle one period of payments beside a monthly amount read "short"
+       every week, so those cycles tally the month up to the period's end, or to
+       today while it runs. The payday month IS the period and is untouched. */
+    const iv = ctx.intervalDays();
+    const range = periodRange(S.period), today = todayIso();
+    const { start, end } = iv ? ctx.monthWindowTo(range.end < today ? range.end : today) : range;
     const paidTally = tally(ledger(start, end), LENSES.BUDGET);
     const droppedForeign = new Set(paidTally.foreign.symbols);
     const linked = list.filter(d => d.category);
@@ -546,7 +552,7 @@ module.exports = function registerDebts(ctx) {
           el('div', { class: 'cat-bar' }, el('i', { class: `cat-bar-fill${paid >= planned && planned > 0 ? '' : ' bg-warning'}`, style: `width:${pct}%` })),
           el('div', { class: 'goal-pct' },
             planned <= 0 ? 'No payment budgeted against this category'
-              : short > 0.5 ? `${money(short)} short this period`
+              : short > 0.5 ? (iv ? i18n.t('debt.pay.shortMonth', { amount: money(short) }) : `${money(short)} short this period`)
                 : `Paid in full${paid - planned > 0.5 ? ` · ${money(paid - planned)} extra` : ''}`)));
       }
       wrap.append(rows);
@@ -568,7 +574,6 @@ module.exports = function registerDebts(ctx) {
        few months rather than scaling one period up — on a weekly cycle a
        monthly salary lands in one period out of four, and scaling left three
        weeks with no ratio at all and made the fourth read 4.35 paycheques. */
-    const iv = ctx.intervalDays();
     const { income, months: nMonths, complete } = ctx.monthlyIncome(S.period);
     /* Not `window` — that shadows the browser global inside this whole function.
        "complete" distinguishes a settled average from the one case that still
@@ -619,7 +624,8 @@ module.exports = function registerDebts(ctx) {
        "R6,300 paid of R1,150 planned", a card claiming a 5× overpayment. */
     if (linked.length) {
       note.append(el('div', { class: 'text-muted', style: 'margin-top:4px' },
-        `${money(linkedPaid)} paid of the ${money(linkedPlanned)} you track by category this period.`));
+        iv ? i18n.t('debt.pay.trackedMonth', { paid: money(linkedPaid), planned: money(linkedPlanned) })
+          : `${money(linkedPaid)} paid of the ${money(linkedPlanned)} you track by category this period.`));
     }
     if (unlinked.length) {
       const off = unlinked.reduce((s, d) => s + committed(d), 0);

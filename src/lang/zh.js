@@ -409,6 +409,8 @@ module.exports = {
   'bud.left.overdrawn': '活期账户已透支',
   'bud.left.asOfToday': '截至今天的余额，不限于本期',
   'bud.left.unreadable': { other: '{count} 个账户尚无余额' },
+  'bud.left.noDate': { other: '{count} 个账户未计入：没有余额日期' },
+  'bud.left.undated': { other: '{count} 个账户没有余额日期，余额可能已过时' },
   'bud.left.noAccount': '预算中没有活期账户',
 
   'bud.col.category': '分类',
@@ -1492,6 +1494,8 @@ module.exports = {
   'debt.curve.aria.owed': '{plan}：到 {month} 仍欠 {amount}。',
 
   /* Accessible names (audit of 11 Nov 2026, task 19) — machine-assisted, not native-reviewed. */
+  'debt.pay.shortMonth': '过去一个月少付 {amount}',
+  'debt.pay.trackedMonth': '过去一个月，按分类跟踪的 {planned} 中已支付 {paid}。',
   'debt.aria.reviewCards': '在账户页面查看信用卡账户',
   'debt.aria.statusSettled': '{name}：已结清 — 点击可更改',
   'debt.aria.statusActive': '{name}：在还 — 点击可更改',

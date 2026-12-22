@@ -35,6 +35,10 @@
    reported as `unreadable` so the card says the figure is partial. A zero put
    in its place would be a figure nobody wrote.
 
+   ADR-0007 · Money left never counts an undated zero. reconcile()'s 'no-date'
+   is asked here too: with nothing typed the account is held out (`noDate`),
+   with a balance typed it is counted and named (`undated`).
+
    Pure — no DOM, no obsidian import, `today` injected — so it runs in bare node
    under tests/budget-money-left.test.cjs. */
 
@@ -67,12 +71,16 @@ const cents = v => roundCents(v) || 0;
      checking     Σ accounts[].balance, to the cent
      owed         Σ cards[].owed, to the cent
      unreadable   [name] counted accounts of either kind with no readable balance
-     partial      unreadable is not empty
+     noDate       [name] counted accounts of either kind with no balance date
+                  and no balance but zero: held out, like `unreadable`
+     undated      [name] counted accounts whose typed balance has no date: in
+                  the figure, at what was typed
+     partial      an account was held out: unreadable or noDate is not empty
      value        checking − owed, to the cent; null when no counted transaction
                   account has a readable balance (nothing to subtract from) */
 function moneyLeft(accounts, opts) {
   const { home, verdicts, rowsOf, today } = opts || {};
-  const out = { hasChecking: false, accounts: [], cards: [], checking: 0, owed: 0, unreadable: [], partial: false, value: null };
+  const out = { hasChecking: false, accounts: [], cards: [], checking: 0, owed: 0, unreadable: [], noDate: [], undated: [], partial: false, value: null };
   for (const a of accounts || []) {
     if (!a) continue;
     const type = accountType(a);
@@ -82,12 +90,16 @@ function moneyLeft(accounts, opts) {
     if (!balanceReadable(a)) { out.unreadable.push(a.name); continue; }
     const rec = (verdicts && verdicts.get(a)) || reconcile(a, rowsOf ? (rowsOf(a) || []) : [], today);
     const balance = Number(liveBalance(a, rec)) || 0;
+    if (rec.state === 'no-date') {
+      if (!balance) { out.noDate.push(a.name); continue; }
+      out.undated.push(a.name);
+    }
     if (type === 'checking') out.accounts.push({ name: a.name, balance });
     else out.cards.push({ name: a.name, owed: balance < 0 ? -balance : 0 });
   }
   out.checking = cents(out.accounts.reduce((t, x) => t + x.balance, 0));
   out.owed = cents(out.cards.reduce((t, x) => t + x.owed, 0));
-  out.partial = out.unreadable.length > 0;
+  out.partial = out.unreadable.length + out.noDate.length > 0;
   out.value = out.accounts.length ? cents(out.checking - out.owed) : null;
   return out;
 }

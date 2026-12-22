@@ -431,6 +431,8 @@ module.exports = {
   'bud.left.overdrawn': 'i-akhawunti yamanje ikwi-overdraft',
   'bud.left.asOfToday': 'Amabhalansi namuhla, hhayi alesi sikhathi',
   'bud.left.unreadable': { one: 'I-akhawunti {count} ayinayo imali okwamanje', other: 'Ama-akhawunti {count} awanayo imali okwamanje' },
+  'bud.left.noDate': { one: 'I-akhawunti {count} ishiyiwe: ayinalo usuku lwebhalansi', other: 'Ama-akhawunti {count} ashiyiwe: awanalo usuku lwebhalansi' },
+  'bud.left.undated': { one: 'I-akhawunti {count} ayinalo usuku lwebhalansi, ngakho ibhalansi yayo ingase ibe ndala', other: 'Ama-akhawunti {count} awanalo usuku lwebhalansi, ngakho amabhalansi awo angase abe madala' },
   'bud.left.noAccount': 'Alikho i-akhawunti yamanje esabelweni-mali',
 
   'bud.col.category': 'Isigaba',
@@ -1595,6 +1597,8 @@ module.exports = {
   'debt.curve.aria.owed': '{plan}: kusakweletwa {amount} ngo-{month}.',
 
   /* Accessible names (audit of 11 Nov 2026, task 19) — machine-assisted, not native-reviewed. */
+  'debt.pay.shortMonth': 'Kushoda u-{amount} enyangeni edlule',
+  'debt.pay.trackedMonth': 'Kukhokhwe u-{paid} ku-{planned} owulandelela ngesigaba enyangeni edlule.',
   'debt.aria.reviewCards': 'Buyekeza ama-akhawunti amakhadi esikweletu ekhasini lama-Akhawunti',
   'debt.aria.statusSettled': '{name}: Sikhokhiwe — chofoza ukuze uguqule',
   'debt.aria.statusActive': '{name}: Siyasebenza — chofoza ukuze uguqule',

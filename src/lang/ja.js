@@ -409,6 +409,8 @@ module.exports = {
   'bud.left.overdrawn': '普通口座が引き出し超過です',
   'bud.left.asOfToday': '今日時点の残高です（この期間のものではありません）',
   'bud.left.unreadable': { other: '{count} 件の口座にまだ残高がありません' },
+  'bud.left.noDate': { other: '{count} 件の口座は残高の日付がないため含まれていません' },
+  'bud.left.undated': { other: '{count} 件の口座に残高の日付がないため、残高が古い可能性があります' },
   'bud.left.noAccount': '予算に含まれる普通口座がありません',
 
   'bud.col.category': 'カテゴリ',
@@ -1492,6 +1494,8 @@ module.exports = {
   'debt.curve.aria.owed': '{plan}：{month}時点で残り {amount}。',
 
   /* Accessible names (audit of 11 Nov 2026, task 19) — machine-assisted, not native-reviewed. */
+  'debt.pay.shortMonth': '直近1か月で {amount} 不足',
+  'debt.pay.trackedMonth': '直近1か月で、カテゴリで追跡している {planned} のうち {paid} を支払いました。',
   'debt.aria.reviewCards': '口座ページでクレジットカード口座を確認',
   'debt.aria.statusSettled': '{name}：完済 — クリックして変更',
   'debt.aria.statusActive': '{name}：有効 — クリックして変更',

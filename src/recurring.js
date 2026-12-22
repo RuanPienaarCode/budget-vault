@@ -158,6 +158,26 @@ function usualDay(days) {
   return best;
 }
 
+/* ADR-0007 · The day an order is set for. The usual day of the last three
+   COLLECTIONS: dates within USUAL_DRIFT days of the first are one (a fee posted
+   with the charge, or the day after, is not a second month). Two have no
+   median: a bank collects late, not early, so the earlier day of the pair is
+   the order's own — unless that date is a month's last day, which only says
+   the order is for that day or a later one. */
+const isMonthEnd = iso => isoFromDayNumber(isoDayNumber(iso) + 1).slice(8) === '01';
+function billingDay(dates) {
+  const firsts = [];
+  for (const iso of [...dates].sort()) {
+    if (!firsts.length || isoDayNumber(iso) - isoDayNumber(firsts[firsts.length - 1]) > USUAL_DRIFT) firsts.push(iso);
+  }
+  const recent = firsts.slice(-3).map(iso => ({ iso, day: Number(iso.slice(8, 10)) }));
+  if (recent.length !== 2 || circularGap(recent[0].day, recent[1].day) > USUAL_DRIFT) return usualDay(recent.map(r => r.day));
+  const [lo, hi] = recent.sort((a, b) => a.day - b.day);
+  /* The 30th and the 2nd: round the month end, the 30th comes first. */
+  if (hi.day - lo.day > USUAL_DRIFT) return hi.day;
+  return isMonthEnd(lo.iso) ? hi.day : lo.day;
+}
+
 /* Statistics over one merchant's charges. Amounts are positive magnitudes. */
 function chargeStats(charges) {
   if (!charges || !charges.length) return null;
@@ -275,7 +295,7 @@ function chargeStats(charges) {
        paid early on Friday the 23rd because the 25th was a Sunday is due again
        on the 25th. Stepping from the last date carried every weekend shift and
        every short month forward into the prediction (2026-11-03 math audit). */
-    cycleDay: usualDay(days.slice(-3)),
+    cycleDay: billingDay(sorted.map(c => c.date)),
     early, late,
     drift: (early && late) ? (late - early) / early : null,
   };
@@ -569,6 +589,17 @@ function addCycles(iso, cycle, n, usual) {
   return onDay(y, m - 1 + j + n - 1, day);
 }
 
+/* ADR-0007 · A late charge belongs to the period it was due in. The date the
+   order was for: the usual day at or just before `iso`, when `iso` is within
+   USUAL_DRIFT days after it (a weekend or a holiday), else `iso` itself. */
+function orderDate(iso, usual) {
+  if (!(usual >= 1)) return iso;
+  const [y, m] = iso.split('-').map(Number);
+  const here = onDay(y, m - 1, usual);
+  const due = here <= iso ? here : onDay(y, m - 2, usual);
+  return isoDayNumber(iso) - isoDayNumber(due) <= USUAL_DRIFT ? due : iso;
+}
+
 /* The next billing date to OFFER the reader: the first cycle date, stepped
    from the last charge, that is not already in the past.
 
@@ -724,7 +755,7 @@ module.exports = {
   /* 2026-10-14 audit, L1-01. committed.js steps a monthly or annual service
      forward from its last charge with the SAME clamped month arithmetic the
      Services page's hint uses, rather than carrying a third copy of it. */
-  addCycles,
+  addCycles, orderDate,
   /* 2026-11-03 math audit. The usual day and its circle, shared with
      committed.js rather than kept as a second copy there. */
   usualDay, circularGap, MONTH_CIRCLE,

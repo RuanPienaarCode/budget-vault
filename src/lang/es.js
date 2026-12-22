@@ -415,6 +415,8 @@ module.exports = {
   'bud.left.overdrawn': 'la cuenta corriente está en descubierto',
   'bud.left.asOfToday': 'Saldos de hoy, no de este periodo',
   'bud.left.unreadable': { one: '{count} cuenta aún no tiene saldo', other: '{count} cuentas aún no tienen saldo' },
+  'bud.left.noDate': { one: '{count} cuenta queda fuera: no tiene fecha de saldo', other: '{count} cuentas quedan fuera: no tienen fecha de saldo' },
+  'bud.left.undated': { one: '{count} cuenta no tiene fecha de saldo, así que su saldo puede ser antiguo', other: '{count} cuentas no tienen fecha de saldo, así que sus saldos pueden ser antiguos' },
   'bud.left.noAccount': 'Ninguna cuenta corriente en el presupuesto',
 
   'bud.col.category': 'Categoría',
@@ -1569,6 +1571,8 @@ module.exports = {
   'debt.curve.aria.owed': '{plan}: aún se deben {amount} en {month}.',
 
   /* Accessible names (audit of 11 Nov 2026, task 19) — machine-assisted, not native-reviewed. */
+  'debt.pay.shortMonth': 'Faltan {amount} en el último mes',
+  'debt.pay.trackedMonth': '{paid} pagados de los {planned} que sigues por categoría en el último mes.',
   'debt.aria.reviewCards': 'Revisar las cuentas de tarjeta de crédito en la página Cuentas',
   'debt.aria.statusSettled': '{name}: Saldada — haz clic para cambiar',
   'debt.aria.statusActive': '{name}: Activa — haz clic para cambiar',

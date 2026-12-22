@@ -429,6 +429,8 @@ module.exports = {
   'bud.left.overdrawn': 'चालू खाता ओवरड्रॉन है',
   'bud.left.asOfToday': 'आज के शेष, इस अवधि के नहीं',
   'bud.left.unreadable': { one: '{count} खाते में अभी शेष नहीं है', other: '{count} खातों में अभी शेष नहीं है' },
+  'bud.left.noDate': { one: '{count} खाता छोड़ा गया है: उसकी बैलेंस तारीख़ नहीं है', other: '{count} खाते छोड़े गए हैं: उनकी बैलेंस तारीख़ नहीं है' },
+  'bud.left.undated': { one: '{count} खाते की बैलेंस तारीख़ नहीं है, इसलिए उसका शेष पुराना हो सकता है', other: '{count} खातों की बैलेंस तारीख़ नहीं है, इसलिए उनके शेष पुराने हो सकते हैं' },
   'bud.left.noAccount': 'बजट में कोई चालू खाता नहीं',
 
   'bud.col.category': 'श्रेणी',
@@ -1587,6 +1589,8 @@ module.exports = {
   'debt.curve.aria.owed': '{plan}: {month} में अब भी {amount} बकाया।',
 
   /* Accessible names (audit of 11 Nov 2026, task 19) — machine-assisted, not native-reviewed. */
+  'debt.pay.shortMonth': 'पिछले एक महीने में {amount} कम',
+  'debt.pay.trackedMonth': 'पिछले एक महीने में श्रेणी के हिसाब से ट्रैक किए गए {planned} में से {paid} चुकाए गए।',
   'debt.aria.reviewCards': 'खाते पेज पर क्रेडिट कार्ड खाते देखें',
   'debt.aria.statusSettled': '{name}: चुकता — बदलने के लिए क्लिक करें',
   'debt.aria.statusActive': '{name}: चालू — बदलने के लिए क्लिक करें',
