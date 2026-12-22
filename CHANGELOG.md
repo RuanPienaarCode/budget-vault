@@ -3,6 +3,49 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.68.0 — 2026-12-22
+
+Fixes from the December 2026 audit: four figures that could read wrong, the
+privacy screen, and imports and saves that could lose or miscount rows.
+
+### Fixed
+
+- **Late bills.** A service charge or debt instalment due on the last day of a
+  period but posted a few days later counted as the next period's payment. The
+  next bill then vanished from "still committed", and "actually free" read too
+  high. A late charge now counts in the period it was due in.
+- **Money left** no longer counts an account with no balance and no balance
+  date as zero. It is left out, and the card says so. A balance typed without
+  a date is still counted, with a note that it may be old.
+- **"Short this period" on weekly and fortnightly budgets.** The Debts page
+  compared a monthly instalment with one or two weeks of payments. It now
+  compares it with the past month, and says so. Monthly budgets are unchanged.
+- **The privacy screen covers open dialogs.** They are hidden while the budget
+  is locked and come back on unlock with what you had typed.
+- **Nothing is loaded behind the privacy screen** when a file changes before
+  the first unlock, and "Tidy categorisation rules" asks you to open the
+  budget first.
+- **HTML tags in imported text are written as plain text**, so a bank
+  description can no longer put a live tag in a month note. They read the same
+  in the app. A device still on an older version shows `&#60;` in place of the
+  `<` until it is updated.
+- **An import that stops part way** no longer leaves one half of a transfer
+  counted. Opening the statement again finishes the import. Transfers left
+  half counted by an earlier stopped import are not repaired: tick Excluded on
+  the other row by hand.
+- **Short statements from banks that print money out as a plus** could import
+  spending as income. The rows already in the account now show how the bank
+  prints its amounts; when they can't settle it, the review asks you first.
+- **Saving during an import.** Save, Add transaction and bulk delete are
+  refused, with a message, for a month that an import is writing. Both used to
+  say they had worked, and the imported rows were lost.
+- **Saving over a change made elsewhere.** If a month file changed on disk
+  since it was loaded, the save is refused and the page reads the file again,
+  instead of overwriting the change.
+
+The new messages are in all twelve languages. The non-English wording has not
+yet been checked by a first-language speaker.
+
 ## 1.67.0 — 2026-12-12
 
 Six more pages are in your language (five in isiXhosa and isiZulu), and a
