@@ -183,14 +183,18 @@ module.exports = function registerHealthData(ctx) {
     const windowStart = spans.reduce((m, s) => (s.start < m ? s.start : m), spans.length ? spans[0].start : '');
     const { feeders } = statementReach({ windowStart, idx });
     const incompletePeriods = [];
+    /* The other half of the same fact: the periods the averages DID read, oldest
+       first, so a page can name them (D1, December 2026 audit). */
+    const averagedPeriods = [];
     periods.forEach((per, i) => {
       if (!per.counted) return;
       const behind = feeders.filter(f => f.through < spans[i].end).map(f => f.name);
-      if (!behind.length) return;
+      if (!behind.length) { averagedPeriods.push(spans[i]); return; }
       per.counted = false;
       incompletePeriods.push({ period: spans[i].period, start: spans[i].start, end: spans[i].end, behind });
     });
     incompletePeriods.sort((a, b) => a.start.localeCompare(b.start));
+    averagedPeriods.sort((a, b) => a.start.localeCompare(b.start));
 
     /* ADR-0007 · Net worth and earmarks are measured on household-currency
        accounts, and the rest is named (ISSUE 28): a ratio over mixed currencies
@@ -252,7 +256,7 @@ module.exports = function registerHealthData(ctx) {
          the accounts holding it up. metrics.countedPeriods is the count of those
          actually used, so "Averaged over your last N completed periods" is true
          without this; it is here for any surface that wants to say why N fell. */
-      incompletePeriods,
+      incompletePeriods, averagedPeriods,
       hasFixed: fixedCats.size > 0,
       /* ADR-0007 · debtsRecorded reads the currency-filtered debts. False means the
          pillar's full marks are an ASSUMPTION, and the surfaces say so. */

@@ -605,7 +605,8 @@
 .budget-app-root.tx-phone .txm-note .ico,
 .budget-app-root.tx-phone .txm-note svg { width: 13px; height: 13px; }
 
-/* Out of the budget: muted, and tagged "Excl." (never hidden — the money moved).
+/* Out of the budget: muted, and tagged "Excl." or "Not in budget" (never hidden —
+   the money moved).
    A split parent is out of the totals by construction; its figure is muted too. */
 .budget-app-root.tx-phone .txm-row.is-excl .txm-m { color: var(--text-muted); font-weight: 500; }
 .budget-app-root.tx-phone .txm-row.is-excl .txm-amt,

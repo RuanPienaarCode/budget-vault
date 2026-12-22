@@ -38,6 +38,21 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'controller.js'), 
   eq(bare, [], 'every toast()/Notice in controller.js is keyed (i18n.t), none carries an English literal');
 }
 
+/* ---- 1b. opening the app is quiet (D5, December 2026 audit) ----
+   connectVault ran the "Loaded N transactions" toast on every open, over the
+   page's main figure. It belongs to the reload the reader asked for (a setting
+   changed, a book switched), and connectVault is what start(), the first unlock
+   and the file watcher call. mountApp needs a DOM no bare-node test can build,
+   so the wiring is held at the source, like the rest of this file. */
+{
+  const from = (head, until) => { const a = src.indexOf(head); ok(a >= 0, `found ${head.trim()}`); return src.slice(a, src.indexOf(until, a)); };
+  const connect = from('  async function connectVault() {', '\n  }\n');
+  eq(connect.match(/\btoast\(/g), null, 'connectVault raises no toast, so opening the app covers nothing');
+  ok(/#connectErr'\)\.textContent = e\.message/.test(connect), 'a load that fails still says so');
+  const reload = from('    reload: async () => {', '\n    },\n');
+  ok(/await connectVault\(\);\s*if \(S\.loaded\) toast\(i18n\.t\('ctl\.toast\.loaded'/.test(reload), 'a reload the reader asked for still says what it loaded, once it has');
+}
+
 /* ---- 2. each key, in every language, with its call site's placeholders ---- */
 const CALLS = {
   'ctl.toast.loaded': { count: 7 },

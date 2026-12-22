@@ -1311,6 +1311,7 @@ module.exports = {
   'dash.split.uncatNote': ' · {amount} बिना श्रेणी, नहीं दिखाए गए',
   'dash.split.nettedNote': ' · {amount} की वापसी घटा दी गई',
   'dash.split.setAsideNote': ' · {amount} अलग रखा',
+  'dash.split.assumedNote': ' · {amount} पहले ही ख़र्च माने गए, नहीं दिखाए गए',
   'dash.split.onlyUncat': 'इस अवधि में {amount} बाहर गए, पर उनमें से किसी को अभी श्रेणी नहीं मिली — लेन-देन में श्रेणियाँ तय करें और बँटवारा यहाँ दिखने लगेगा।',
   'dash.split.empty': 'इस अवधि में अभी कुछ भी ख़र्च के रूप में श्रेणीबद्ध नहीं है।',
   'dash.split.aria': '{month} का ख़र्च बँटवारा: ',
@@ -2228,6 +2229,7 @@ module.exports = {
   'tx.ledger.filtersOn': 'फ़िल्टर (चालू)',
   'tx.ledger.done': 'हो गया',
   'tx.ledger.exclTag': 'बाहर',
+  'tx.ledger.outTag': 'बजट से बाहर',
   'tx.ledger.returnedTag': 'लौटा?',
   /* A savings debit order the bank returned, filed elsewhere: asked about on
      Transactions and in the import review (views/returned-ask.js), never

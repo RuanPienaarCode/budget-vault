@@ -3,7 +3,7 @@
 
      node scripts/reconcile-page.cjs --vault "<abs path to the budget folder>"
      node scripts/reconcile-page.cjs --obsidian-vault "<abs path to the vault root>"
-     node scripts/reconcile-page.cjs --household [fx]     # a committed synthetic household
+     node scripts/reconcile-page.cjs --household [fx|cents]  # a committed synthetic household
      options: --today YYYY-MM-DD   --period YYYY-MM   --out <file.html>
 
    Why this exists. The recurring bug shape in this repo is "two figures
@@ -63,10 +63,12 @@ const flag = n => { const i = argv.indexOf(`--${n}`); return i < 0 ? null : (arg
 function householdVault(which) {
   /* `--household fx` is the mixed-currency variant (2026-11-11 audit, task 8):
      the same household with exchange rates on and a fixed rate table, so the
-     converted Accounts hero can be read on the page this script writes. Any
-     other name is refused rather than falling back to the first household —
-     a page headed with the wrong fixture's name is worse than no page. */
-  const FIXTURES = { household: '../tests/figures/household.cjs', fx: '../tests/figures/household-fx.cjs' };
+     converted Accounts hero can be read on the page this script writes.
+     `--household cents` is household3.cjs: cents in the everyday balance, a
+     `type: other` account and a heading that totals nothing. Any other name is
+     refused rather than falling back to the first household — a page headed
+     with the wrong fixture's name is worse than no page. */
+  const FIXTURES = { household: '../tests/figures/household.cjs', fx: '../tests/figures/household-fx.cjs', cents: '../tests/figures/household3.cjs' };
   const name = which == null || which === true ? 'household' : String(which);
   if (!FIXTURES[name]) throw new Error(`No committed household "${name}" — known: ${Object.keys(FIXTURES).join(', ')}`);
   const { SEED, B, TODAY, PERIOD } = require(FIXTURES[name]);
@@ -1272,6 +1274,12 @@ function runChecks(G, pages) {
     re: /^budTable\/tbody\/tr(?:\.bud-has-pace)?(?:\[\d+\])?\/td\.num\[3\]$/, seam: F.rows.map(r => r.actual), globalSource: 'periodFigures.rows[].actual', allowExtraZero: true });
   column({ page: BP, name: 'Remaining column = rows (overspend printed as a magnitude)', formula: 'budgetRowStatus.remaining; "over by R X" prints −remaining where the Dashboard prints the signed figure — same number, opposite sign on the two pages',
     re: /^budTable\/tbody\/tr(?:\.bud-has-pace)?(?:\[\d+\])?\/td\.num\[2\]\/div\.bud-amt-wrap\/div\.bud-remaining$/, seam: drawnBudgetPage, globalSource: 'periodFigures.rows[].remaining, sign folded for over rows', allowExtraZero: true });
+  /* |Money left| as its card prints it - see the check below. */
+  const moneyLeftPrinted = (() => {
+    if (G.moneyLeft.oracle == null) return null;
+    const exact = Math.round(Math.abs(G.moneyLeft.oracle) * 100) / 100;
+    return Math.round(exact) || exact;
+  })();
   /* The totals strip, drawn twice (top and bottom) from one set of operands. */
   for (const strip of ['budTotalsTop', 'budTotalsBottom']) {
     /* Kept for any tile that has not earned a name yet; every check below
@@ -1304,10 +1312,18 @@ function runChecks(G, pages) {
     }
     /* Money left. The tile prints a MAGNITUDE (the label flips to "Over by"),
        so it is compared to |figure|; no figure is drawn when there is no
-       counted transaction account (the seam is null then). */
+       counted transaction account (the seam is null then).
+
+       And to |figure| AS THE CARD PRINTS IT: whole rand, or cents when whole
+       rand would read R 0 (money-left.js printedMoneyLeft, spelled again here).
+       The card rounds before it formats, so the harvested raw value is already
+       whole and figTol() rightly asks it for the cent; holding it to the
+       unrounded sum failed every balance with cents in it, on a page that was
+       right (22 Dec 2026). The unrounded figure keeps its own cent-exact check:
+       "Money left (money-left.js) = independent reading", above. */
     dom({ page: BP, name: `${strip}: money left`, formula: 'Σ live transaction accounts − Σ owed on credit cards (in budget, home currency, readable)',
       re: new RegExp(`^${strip}/@bud-money-left$`),
-      globalValue: G.moneyLeft.oracle == null ? null : Math.abs(G.moneyLeft.oracle),
+      globalValue: moneyLeftPrinted,
       globalSource: `${G.moneyLeft.accounts.join(' + ') || 'no transaction account'}${G.moneyLeft.cards.length ? ` − owed on ${G.moneyLeft.cards.join(', ')}` : ''}`,
       renderedFrom: 0 });
     dom({ page: BP, name: `${strip}: total spent`, formula: 'budgetUsed(p).spent', re: new RegExp(`^${strip}/@bud-spent$`), globalValue: U.spent, globalSource: 'budgetUsed.spent' });
@@ -1606,10 +1622,20 @@ function runChecks(G, pages) {
   }
   dom({ page: A, name: 'Donut: total', formula: 'Σ live home balances', re: /^acctSummary\/div\.card\[2\]\/.*svg\.donut\/text/, globalValue: liveNet, globalSource: 'Σ live home balances' });
   {
-    /* The table groups every non-pool type under one "Bank accounts" header. */
-    const groups = { bank: 0 };
-    for (const [t, v] of Object.entries(W.byTypeLive)) { if (t === 'savings' || t === 'investment') groups[t] = v; else groups.bank += v; }
-    column({ page: A, name: 'Group totals = Σ by group (bank / savings / investments)', formula: 'type-row totals; bank = every non-pool type', re: /^acctTable\/@acct-group-total$/, seam: Object.values(groups).filter(v => Math.abs(v) >= 0.005), globalSource: 'Σ live by group (this script)' });
+    /* The headings accounts.js draws (its ACCT_GROUPS): the everyday types are
+       "Bank accounts", the two pools have one each, and anything else is
+       "Other". This summed every non-pool type into the bank, so a vault with
+       one loyalty wallet failed on a page that was right (22 Dec 2026).
+
+       A heading is drawn for every kind an account EXISTS of, whatever it adds
+       up to: an unfunded investment account is a heading reading R 0,00. So the
+       seam opens a group per account held, not per non-zero total, and values it
+       in home currency only (a foreign amount is named beside the total). */
+    const groupOf = t => (['checking', 'credit_card', 'cash'].includes(t) ? 'bank' : ['savings', 'investment'].includes(t) ? t : 'other');
+    const groups = {};
+    for (const a of G.accounts) groups[groupOf(a.type)] = 0;
+    for (const [t, v] of Object.entries(W.byTypeLive)) groups[groupOf(t)] = (groups[groupOf(t)] || 0) + v;
+    column({ page: A, name: 'Group totals = Σ by group (bank / savings / investments / other)', formula: 'type-row totals; bank = checking, credit card and cash, other = every type with no heading of its own', re: /^acctTable\/@acct-group-total$/, seam: Object.values(groups), globalSource: 'Σ live by group (this script)' });
     for (const [label, type] of [['Savings', 'savings'], ['Investments', 'investment']]) {
       const f = C.figs(A, /^acctTable\/@acct-group-total$/, 'money').find(x => new RegExp(`^${label}`).test(x.context.parent || ''));
       /* accounts.js draws a group only when an account of that kind exists

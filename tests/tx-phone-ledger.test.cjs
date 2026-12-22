@@ -15,7 +15,9 @@
         "Show more" has revealed only part of it.
      3. ROWS. Each is one button, two lines, with NO letter/initial chip: the
         first thing on line 2 is the category's colour dot. An Excluded row is
-        tagged and muted, a row with a note carries the note icon, a split
+        tagged and muted, a row the net leaves out for another reason (an
+        account outside the budget, a transfer) is tagged "Not in budget" and
+        muted the same way (D2, December 2026 audit), a row with a note carries the note icon, a split
         parent is tagged, an unreadable amount shows the file's own text.
      4. THE SHEET. Tapping a row opens role="dialog" aria-modal="true" named by
         its heading, with every edit the table row has (category, note,
@@ -148,6 +150,30 @@ async function open(extra) {
 }
 
 (async () => {
+  /* ---- 3b. a row the day's net leaves out says so (D2) --------------------------- */
+  phone = true;
+  {
+    const unpin = pinClock('2026-11-28');
+    const M = await mountFor({
+      ...book([row('2026-11-22', 'Corner shop', 'Groceries', -780), row('2026-11-21', 'To savings', 'Transfer', -5000)]),
+      [`${B}/Accounts/Joint.md`]: '---\ntype: checking\ntx_label: "Joint"\nbalance: 900.00\nbalance_updated: 2026-10-31\nbudget: false\n---\n',
+      [`${B}/Categories/Transfer.md`]: '---\ntype: transfer\n---\n',
+      [`${B}/Transactions/Joint/2026-11.md`]: HEAD.replace('"Cheque"', '"Joint"') + row('2026-11-22', 'Joint shop', 'Groceries', -186),
+    }, { period: '2026-11' });
+    M.ctx.renderTransactions();
+    const ledger = M.ctx.$('#txLedger');
+    const day = byClass(ledger, 'txm-day').find(d => rowNamed(d, 'Joint shop'));
+    eq(text(byClass(day, 'txm-dayh-n')[0]), 'Net −R 780,00', 'fixture: the net leaves the joint account out');
+    const tagsOf = r => byClass(r, 'txm-tag').map(text);
+    eq(tagsOf(rowNamed(ledger, 'Joint shop')), ['Not in budget'], 'the row on an account outside the budget says it is not in the net');
+    ok(cls(rowNamed(ledger, 'Joint shop'), 'is-excl'), 'and is muted like an Excluded one');
+    eq(tagsOf(rowNamed(ledger, 'To savings')), ['Not in budget'], 'and so does a transfer, on a day with no net at all');
+    eq([tagsOf(rowNamed(ledger, 'Corner shop')), cls(rowNamed(ledger, 'Corner shop'), 'is-excl')], [[], false], 'the row that IS the net carries no mark');
+    eq(tagsOf(rowNamed(ledger, 'Moved to savings')), ['Excl.'], 'an Excluded row keeps its own tag, once');
+    eq(tagsOf(rowNamed(ledger, 'Flat rent')).length, 1, 'and an unreadable amount keeps its own');
+    unpin(); M.restore();
+  }
+
   /* ---- 6. ids: the shell still has every control, once ------------------------ */
   {
     const shell = fs.readFileSync(path.join(SRC, 'shell.js'), 'utf8');

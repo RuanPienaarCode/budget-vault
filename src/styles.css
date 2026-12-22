@@ -1249,6 +1249,7 @@ body.is-phone .budget-app-root .drawer-book:not(.hidden) { display: block; }
 
 .budget-app-root .left-open { margin-top: 10px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
 .budget-app-root .left-open > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--color-primary); }
+.budget-app-root .left-open > summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
 .budget-app-root .left-disc { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
 .budget-app-root .left-disc td { padding: 7px 2px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
 .budget-app-root .left-disc tr:last-child td { border-bottom: 0; }
@@ -2348,6 +2349,11 @@ body.is-phone .budget-app-root .drawer-book:not(.hidden) { display: block; }
   font-size: 0.73rem; font-weight: 600; line-height: 1;
   border: 0; cursor: pointer; font-family: var(--font-sans);
 }
+/* A tap cycles the status, so a keyboard has to show where it is: this button
+   and the committed disclosure (.left-open) had no ring at all, Obsidian's own
+   `button { outline: none }` having taken the browser's (D4, December 2026
+   audit). */
+.budget-app-root .status-pill:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .budget-app-root .status-pill .ico svg { width: 0.75rem; height: 0.75rem; }
 .budget-app-root .status-outstanding { background: var(--color-warning-light); color: var(--color-warning-ink); }
 /* No .bud-dark restatement needed below: --color-success itself is never
@@ -4402,6 +4408,8 @@ body.is-phone .budget-app-root .drawer-book:not(.hidden) { display: block; }
   .budget-app-root .badge-chip:focus { outline: 2px solid var(--color-primary); outline-offset: 2px; }
   .budget-app-root .svc-next-hint:focus { outline: 2px solid var(--color-primary); outline-offset: 2px; }
   .budget-app-root .import-help summary:focus { outline: 2px solid var(--text-muted); outline-offset: 2px; border-radius: 4px; }
+  .budget-app-root .status-pill:focus { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .budget-app-root .left-open > summary:focus { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
   .budget-app-root .cat-cell-btn:focus { outline: 2px solid var(--color-accent); outline-offset: 1px; }
   .budget-app-root .donut-legend .dl-link:focus,
   .budget-app-root .donut-legend .dl-sub:focus,

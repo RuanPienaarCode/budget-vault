@@ -8,6 +8,7 @@
 const i18n = require('./i18n');
 const { FULL_MARKS } = require('./health-math');
 const { decimalText } = require('./locale');
+const { isoDayNumber: dayNum } = require('./dates');
 
 /* Years of income, to one place like the months of cover beside it (two places
    sat beside one, "2,40 years" by "3,9 months": 2026-10-20 audit D1-15). One
@@ -50,4 +51,25 @@ function leftOutClause(incompletePeriods, nameOf) {
   return i18n.t('dash.health.leftOut', { periods: names.join(', '), count: list.length });
 }
 
-module.exports = { yearsNumber, gapSentence, leftOutClause };
+/* "Averaged over your last completed period · July 2026 (Jun 23 – Jul 22, 2026)":
+   the page's own sentence, then WHICH periods it read (D1, December 2026 audit).
+   The only month the health card named was the one it had left out, so with
+   August on screen the card read as August's, under a hero giving August a
+   different "budget used". One period is named the way the card's left-out
+   clause names it, with its dates; several by the dates they run between, since
+   six names would bury the figure, and in separate ranges where a period between them
+   was not averaged: one range across it would claim it was. `averaged` is
+   healthSnapshot's `averagedPeriods`; `rangeTitle` is period.js's. */
+function averagedLine(sentence, averaged, { nameOf, rangeTitle }) {
+  const list = averaged || [];
+  if (!list.length) { return sentence; }
+  const runs = [];
+  for (const p of list) {
+    const last = runs[runs.length - 1];
+    if (last && dayNum(p.start) === dayNum(last.end) + 1) { last.end = p.end; } else { runs.push({ start: p.start, end: p.end }); }
+  }
+  const dates = runs.map(r => rangeTitle(r.start, r.end)).join('; ');
+  return `${sentence} · ${list.length === 1 ? `${nameOf(list[0].period)} (${dates})` : dates}`;
+}
+
+module.exports = { yearsNumber, gapSentence, leftOutClause, averagedLine };

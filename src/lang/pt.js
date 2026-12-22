@@ -1312,6 +1312,7 @@ module.exports = {
   'dash.split.uncatNote': ' · {amount} sem categoria, não mostrados',
   'dash.split.nettedNote': ' · {amount} em estornos abatidos',
   'dash.split.setAsideNote': ' · {amount} reservado',
+  'dash.split.assumedNote': ' · {amount} contados como já gastos, não mostrados',
   'dash.split.onlyUncat': '{amount} saíram neste período, mas nada disso está categorizado ainda — defina as categorias em Transações e a divisão aparece aqui.',
   'dash.split.empty': 'Ainda nada categorizado como gasto neste período.',
   'dash.split.aria': 'Divisão dos gastos de {month}: ',
@@ -2229,6 +2230,7 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filtros (ativos)',
   'tx.ledger.done': 'Concluído',
   'tx.ledger.exclTag': 'Excl.',
+  'tx.ledger.outTag': 'Fora do orçamento',
   'tx.ledger.returnedTag': 'Devolvido?',
   /* A savings debit order the bank returned, filed elsewhere: asked about on
      Transactions and in the import review (views/returned-ask.js), never

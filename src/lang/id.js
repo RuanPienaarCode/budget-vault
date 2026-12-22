@@ -1255,6 +1255,7 @@ module.exports = {
   'dash.split.uncatNote': ' · {amount} tanpa kategori, tidak ditampilkan',
   'dash.split.nettedNote': ' · {amount} pengembalian dana sudah dikurangkan',
   'dash.split.setAsideNote': ' · {amount} disisihkan',
+  'dash.split.assumedNote': ' · {amount} dihitung sudah dibelanjakan, tidak ditampilkan',
   'dash.split.onlyUncat': '{amount} keluar pada periode ini, tetapi belum ada satu pun yang diberi kategori — tetapkan kategorinya di Transaksi dan pembagiannya muncul di sini.',
   'dash.split.empty': 'Belum ada yang dikategorikan sebagai pengeluaran pada periode ini.',
   'dash.split.aria': 'Pembagian pengeluaran {month}: ',
@@ -2135,6 +2136,7 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filter (aktif)',
   'tx.ledger.done': 'Selesai',
   'tx.ledger.exclTag': 'Luar',
+  'tx.ledger.outTag': 'Luar anggaran',
   'tx.ledger.returnedTag': 'Dikembalikan?',
   /* A savings debit order the bank returned, filed elsewhere: asked about on
      Transactions and in the import review (views/returned-ask.js), never

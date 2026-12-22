@@ -276,6 +276,8 @@ function gridlines(add, s, w, rows = 4) {
   }
 }
 
+const AXIS_TEXT = 13;   // an axis label's size, in viewBox units, on a desktop
+
 /* X-axis labels, thinned so they never collide.
 
    A year of weekly periods is 52 points; drawing 52 labels across 1000 units
@@ -303,14 +305,19 @@ function axisLabels(add, s, labels, h, { maxLabels = 8, band = false } = {}) {
      closer than the widest label needs: one and a half widths, because the two end
      labels are anchored inward and the next one is centred on its point, so the
      pair spans half of each plus the air between them.
-     Desktop keeps the old arithmetic exactly: `endRoom` falls back to the
-     half-stride it always used. */
+     Desktop keeps the stride it always used, and drops the label before the last
+     one when the two would print over each other (D6, December 2026 audit): half
+     a stride is counted in points, not in text, so a 31-day month put "Aug 20"
+     and "Aug 22" 60 units apart and they read as one word. */
   const phone = phoneWidth();
+  const pitch = band ? s.bandWidth : (n > 1 ? s.innerW / (n - 1) : s.innerW);
+  const longest = Math.max(0, ...labels.map(l => String(l).length)) * 0.58;
   let stride = Math.max(1, Math.ceil(n / (phone ? Math.min(maxLabels, PHONE_MAX_LABELS) : maxLabels)));
-  let endRoom = stride / 2;
+  /* The last label ends on its point and the one before is centred on its own:
+     half a width and a whole one, unless both are centred on bands. */
+  let endRoom = Math.max(stride / 2, longest * AXIS_TEXT * (band ? 1 : 1.5) / pitch);
   if (phone) {
-    const pitch = band ? s.bandWidth : (n > 1 ? s.innerW / (n - 1) : s.innerW);
-    const widest = Math.max(0, ...labels.map(l => String(l).length)) * PHONE_TEXT * 0.58;
+    const widest = longest * PHONE_TEXT;
     const minGap = widest * 1.5 + 12;
     // Counted from the last point back, so first + every stride + last never
     // exceeds the cap (n / cap alone can leave one over when the last label
@@ -325,7 +332,7 @@ function axisLabels(add, s, labels, h, { maxLabels = 8, band = false } = {}) {
     add('text', {
       x: band ? s.band(i) : s.x(i), y: h - 12,
       'text-anchor': i === 0 && !band ? 'start' : last && !band ? 'end' : 'middle',
-      'font-size': '13', fill: 'currentColor', 'fill-opacity': '0.45',
+      'font-size': String(AXIS_TEXT), fill: 'currentColor', 'fill-opacity': '0.45',
       'font-family': 'inherit',
     }).textContent = text;
   });

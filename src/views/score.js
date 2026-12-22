@@ -22,7 +22,7 @@ const { sharePercentLabel } = require('../share-percents');
 const { formatSigned, otherHoldings } = require('../currency');
 const { otherCurrencyNet, worth } = require('../worth');
 const { decimalText } = require('../locale');
-const { yearsNumber: yearsNumberOf, gapSentence, leftOutClause } = require('../health-copy');
+const { yearsNumber: yearsNumberOf, gapSentence, leftOutClause, averagedLine } = require('../health-copy');
 
 /* A pillar counts as "going well" a little below the top. Demanding 100% would
    put a household at 97% of its target in the same list as one at 4%, which is
@@ -99,13 +99,13 @@ module.exports = function registerScore(ctx) {
       return;
     }
 
-    renderHero(hero, breakdown, M, target, earmarks, snap.otherCurrencies, snap.incompletePeriods);
+    renderHero(hero, breakdown, M, target, earmarks, snap.otherCurrencies, snap);
     renderGood(good, breakdown, debtsRecorded, debtRateUnknown);
     renderWork(work, breakdown, M, target, earmarks);
   }
 
   /* ------------------------------- the hero ------------------------------ */
-  function renderHero(hero, breakdown, M, target, earmarks, otherCurrencies, incompletePeriods) {
+  function renderHero(hero, breakdown, M, target, earmarks, otherCurrencies, { incompletePeriods, averagedPeriods }) {
     const band = breakdown.band;
     const wrap = el('div', { class: `score-hero is-${band}` });
 
@@ -124,7 +124,9 @@ module.exports = function registerScore(ctx) {
     /* The periods the averages left out, and why — the Dashboard's health card
        says the same clause from the same list (health-copy.js, NUM-2). */
     wrap.append(el('p', { class: 'score-hero-sub' }, [
-      counted ? i18n.t('score.hero.sub', { count: counted }) : i18n.t('dash.health.subNone'),
+      counted
+        ? averagedLine(i18n.t('score.hero.sub', { count: counted }), averagedPeriods, { nameOf: periodMonthName, rangeTitle: ctx.rangeTitle })
+        : i18n.t('dash.health.subNone'),
       leftOutClause(incompletePeriods, periodMonthName),
     ].filter(Boolean).join(' · ')));
 
@@ -811,7 +813,7 @@ module.exports = function registerScore(ctx) {
        nothing went out under a savings category. */
     const savingContribution = ctx.savingContribution(cur);
 
-    return periodFlow({
+    const flow = periodFlow({
       /* ISSUE 40 follow-up. `budgetSetAside` passed, so the Score's "share of
          income budgeted" is the WHOLE plan the Dashboard and the Budget page
          state (41%), not the spend envelopes alone (30%). Its "budget used"
@@ -831,6 +833,9 @@ module.exports = function registerScore(ctx) {
          the running period, so it is never a finished one. */
       budgetIncome: budget.income, periodFinished: false,
     });
+    /* Every band is gross, so what came back is named beside them: the figure
+       the Dashboard hero names (ledger.js tally, every refund the lens kept). */
+    return { ...flow, refunds: Number(summary.refunds) || 0 };
   }
 
   /* The four band descriptors, built ONCE and read by both the desktop Sankey
@@ -1286,6 +1291,15 @@ module.exports = function registerScore(ctx) {
        is not on screen explains nothing. */
     wrap.append(buildChip(i18n.t('score.flow.chip.budget'), budgetRows,
       bud.budgetUsed !== null ? i18n.t('score.flow.chip.budgetUsedNote') : null));
+    /* B2 (December 2026 audit) · The same gross Spent carries this sentence on
+       the Dashboard, the Budget page and the Report; here a purchase returned in
+       full read as money gone, with nothing to say it came back. Their words and
+       their R 1 threshold, with the row's own name in front because a note
+       stands under every row of the chip. */
+    if (flow.refunds >= 1) {
+      wrap.lastChild.append(el('div', { class: 's', 'data-fig': 'score-refunds' },
+        `${i18n.t('score.flow.chip.spent')} · ${i18n.t('dash.hero.nettedOff', { amount: money(flow.refunds, 0) })}`));
+    }
 
     /* Same rule as committed: real when any of them differs from zero —
        an over-budget period reads leftInBudget negative, which is a fact

@@ -25,7 +25,9 @@
    The lens also holds out the rows the Dashboard holds out for its own reasons
    (an account opted out of the budget, a transfer category, money paid out of
    an earmarked fund). They are still listed; they are not in the net, exactly
-   as they are in no Dashboard figure. `lens` is a parameter so that is one
+   as they are in no Dashboard figure, and `leftOut` hands them back so the row
+   itself can say so: "Net −R 780" stood over a row of 780 and one of 186 with
+   nothing on either to say which one it was (D2, December 2026 audit). `lens` is a parameter so that is one
    word to change, and the test compares against tally() so it cannot drift.
 
    `net` is null, not 0, when the lens counted no row: a day of only Excluded
@@ -66,6 +68,9 @@ function groupByDay(items) {
                  the caller's own money formatter to resolve the symbol by
      unreadable  rows whose amount the loader could not read — held out of the net
                  (and of `counted`), so the header can say the net is short
+     leftOut     Set of the items the header's figures leave out for the lens's own
+                 reasons. A foreign row the header names in its own currency is
+                 not one, and neither is an unreadable one, which it counts
    `env` is period.js ledgerEnv() — the household facts every veto reads. */
 function dayFigures(items, env, lens = LENSES.BUDGET) {
   /* An unreadable amount is zero in the row (amount.js: a fallback must not be a
@@ -75,9 +80,10 @@ function dayFigures(items, env, lens = LENSES.BUDGET) {
      for every other day this is the BUDGET tally exactly. */
   const stamped = stamp((items || []).filter(it => !unreadableAmount(it)), env);
   const t = tally(stamped, lens);
+  const namedForeign = s => s.foreign && !s.excluded && !s.nonBudget;
   const bySymbol = new Map();
   for (const s of stamped) {
-    if (!s.foreign || s.excluded || s.nonBudget) continue;
+    if (!namedForeign(s)) continue;
     const g = bySymbol.get(s.symbol) || { symbol: s.symbol, amount: 0, label: s.label };
     g.amount += s.amount;
     bySymbol.set(s.symbol, g);
@@ -87,16 +93,19 @@ function dayFigures(items, env, lens = LENSES.BUDGET) {
      the rows `net` was summed over; its length, not tally's `count` (which keeps
      the transfers it skipped, "a row that happened"). */
   const counted = t.kept.length;
+  const inHeader = new Set(t.kept);
+  for (const s of stamped) if (namedForeign(s)) inHeader.add(s);
   return {
     net: counted ? t.net : null,
     counted,
     foreign,
     unreadable: (items || []).filter(unreadableAmount).length,
+    leftOut: new Set(stamped.filter(s => !inHeader.has(s)).map(s => s.row)),
   };
 }
 
 /* Group, then put each day's figures on it: [{ date, items, net, counted,
-   foreign, unreadable }]. */
+   foreign, unreadable, leftOut }]. */
 function ledgerDays(items, env, lens) {
   return groupByDay(items).map(d => ({ ...d, ...dayFigures(d.items, env, lens) }));
 }

@@ -9,8 +9,11 @@
    never packs two closer than the widest one needs. This pins:
 
      1. on a DESKTOP (no window, or a wide one) the labels chosen are exactly the
-        ones the pre-phone algorithm chose, for every series length — the phone
-        change must not move a desktop chart;
+        ones the pre-phone algorithm chose, for every series length, less the
+        label before the last one where the two would print over each other — the
+        phone change must not move a desktop chart, and no desktop chart may
+        overprint either (D6, December 2026 audit: "Aug 20" ran into "Aug 22" on
+        the Budget page, 60 units apart);
      2. on a phone, for every length and for short and long label text, the first
         and last labels are always drawn, at most five are, and no two overprint
         (extents estimated at PHONE_TEXT x 0.58 per character, anchored the way
@@ -35,7 +38,13 @@ function draw(labels, opts) {
   axisLabels(add, s, labels, 300, opts);
   return out.map(n => ({ x: n.attrs.x, anchor: n.attrs['text-anchor'] }));
 }
-/* The algorithm as it stood before the phone branch — the desktop oracle. */
+/* Each label's [left, right], estimated as axisLabels does. */
+const extents = (out, widest) => out.map(o => (o.anchor === 'start' ? [o.x, o.x + widest]
+  : o.anchor === 'end' ? [o.x - widest, o.x] : [o.x - widest / 2, o.x + widest / 2]));
+const widestOf = (labels, size) => Math.max(...labels.map(l => l.length)) * size * 0.58;
+/* The algorithm as it stood before the phone branch, less the one collision it
+   had: its second-last label goes where it would touch the last. The desktop
+   oracle. */
 function legacy(labels, { maxLabels = 8, band = false } = {}) {
   const s = scales({ w: W, h: 300, count: labels.length, max: 10 });
   const n = labels.length, stride = Math.max(1, Math.ceil(n / maxLabels)), out = [];
@@ -44,6 +53,8 @@ function legacy(labels, { maxLabels = 8, band = false } = {}) {
     if (!last && (i % stride !== 0 || n - 1 - i < stride / 2)) return;
     out.push({ x: band ? s.band(i) : s.x(i), anchor: i === 0 && !band ? 'start' : last && !band ? 'end' : 'middle' });
   });
+  const e = extents(out, widestOf(labels, 13));
+  if (out.length > 2 && e[e.length - 2][1] > e[e.length - 1][0]) out.splice(-2, 1);
   return out;
 }
 const mk = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -56,6 +67,20 @@ for (const band of [false, true]) for (const n of [1, 2, 3, 7, 8, 9, 12, 24, 30,
 }
 global.window = { matchMedia: q => ({ matches: q === '(min-width: 1px)' }) };
 eq(draw(mk(30, i => `L${i}`)), legacy(mk(30, i => `L${i}`)), 'a window that is not a phone draws the desktop labels');
+
+/* ---- 1b. and no desktop chart overprints, at any length ---- */
+for (const [name, f] of [['day', i => `Aug ${10 + (i % 20)}`], ['long', i => `Sep ${2026 + (i % 70)}`]]) {
+  for (const band of [false, true]) for (let n = 3; n <= 62; n++) {
+    const labels = mk(n, f), out = draw(labels, { band }), e = extents(out, widestOf(labels, 13));
+    ok(out.length >= 2, `desktop ${name} n=${n} band=${band}: the first and last are both drawn`);
+    for (let i = 1; i < e.length; i++) ok(e[i][0] >= e[i - 1][1] - 1e-6, `desktop ${name} n=${n} band=${band}: labels ${i} and ${i + 1} overprint by ${(e[i - 1][1] - e[i][0]).toFixed(0)} units`);
+  }
+}
+{
+  const month = mk(31, i => `Aug ${i + 1}`);
+  const xs = scales({ w: W, h: 300, count: 31, max: 10 });
+  eq(draw(month).map(o => o.x), [0, 4, 8, 12, 16, 20, 24, 30].map(i => xs.x(i)), 'a 31-day month: every fourth day and the last one, without the 29th beside the 31st');
+}
 
 /* ---- 3. no matchMedia ---- */
 global.window = {};
@@ -72,8 +97,7 @@ for (const [name, f] of [['short', i => `${i + 1}`], ['month', i => `Sep ${26 + 
     ok(out.length <= 5, `${tag}: at most five labels (got ${out.length})`);
     ok(out.length >= 2, `${tag}: the first and last are both drawn`);
     // extents
-    const widest = Math.max(...labels.map(l => l.length)) * PHONE_TEXT * 0.58;
-    const ext = out.map(o => o.anchor === 'start' ? [o.x, o.x + widest] : o.anchor === 'end' ? [o.x - widest, o.x] : [o.x - widest / 2, o.x + widest / 2]);
+    const ext = extents(out, widestOf(labels, PHONE_TEXT));
     for (let i = 1; i < ext.length; i++) {
       const gap = ext[i][0] - ext[i - 1][1];
       worst = Math.min(worst, gap);

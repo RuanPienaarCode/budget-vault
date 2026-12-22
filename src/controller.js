@@ -1068,6 +1068,11 @@ function mountApp(view) {
     $('#topbarReport').classList.add('hidden');
   }
 
+  /* Reads the vault and puts it on screen, saying nothing itself: "Loaded
+     24 transactions" on every open sat over the page's main figure for 2.6
+     seconds, on a phone right over Money left, and told the reader nothing they
+     had asked (D5, December 2026 audit). The callers that answer something the
+     reader did say so: reload() below, and reloadForChange. */
   async function connectVault() {
     applyBooks().catch(() => {});
     if (unopened()) return;
@@ -1115,7 +1120,6 @@ function mountApp(view) {
        reloading takes effect without re-mounting the shell. */
     applyInputMode(root, S.settings.input_mode);
     switchView(S.view === 'connect' ? 'dashboard' : S.view);
-    toast(i18n.t('ctl.toast.loaded', { count: Object.values(S.txFiles).reduce((a, f) => a + f.rows.length, 0) }));
   }
 
   /* ------------------------- privacy splash gate -------------------------
@@ -1596,6 +1600,7 @@ function mountApp(view) {
         return;
       }
       await connectVault();
+      if (S.loaded) toast(i18n.t('ctl.toast.loaded', { count: Object.values(S.txFiles).reduce((a, f) => a + f.rows.length, 0) }));
     },
     applyTheme,
     /* The shell is translated ONCE, at mount, by the applyDom() call up in

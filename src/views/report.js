@@ -66,7 +66,7 @@ const { monthlyInterest } = require('../debt-math');
    for the reproduction. monthlyInterest above is still imported for the
    PER-ROW figure in the table, which is a different question. */
 const { debtInterestCoverage } = require('../health-math');
-const { leftOutClause } = require('../health-copy');
+const { leftOutClause, averagedLine } = require('../health-copy');
 const { todayIso, nowLocalMinute } = require('../dates');
 const { typeOrder, typeRank } = require('../groups');
 const {
@@ -575,6 +575,10 @@ module.exports = function registerReport(ctx) {
       /* 2026-11-25 audit, NUM-2 — and the periods it left out, and why: the
          card's and the Score page's own clause (health-copy.js), or ''. */
       leftOut: leftOutClause(snap.incompletePeriods, periodMonthName),
+      /* D1 (December 2026 audit): which periods those were, in the card's own
+         sentence. */
+      averagedOver: averagedLine(i18n.t('dash.health.sub', { count: H.countedPeriods }), snap.averagedPeriods,
+        { nameOf: periodMonthName, rangeTitle: ctx.rangeTitle }),
       /* ISSUE 57. What this score was computed WITHOUT. The screen says it —
          the Score hero prints "N accounts in other currencies … are not in
          these figures" — and this function dropped it on the floor, so the
@@ -611,6 +615,7 @@ module.exports = function registerReport(ctx) {
        ADR-0005's operands, summed per period the additive way every figure
        here is; the share is derived once, in prepareReportData. */
     let setAsideSpend = 0, assumedSpend = 0, budgetSpendOnly = 0, movedSoFar = 0, budgetUsedSpend = 0;
+    const assumedFrom = [];
     /* REPORT-3 (2026-10-07 audit) — the set-aside the PLAN holds, the Y of
        "R X of R Y saved so far": planFigures(p).setAside, the figure the
        Dashboard hero prints, summed over the selection. */
@@ -704,6 +709,7 @@ module.exports = function registerReport(ctx) {
         budgetUsedSpend += sum.spend;
         setAsideSpend += bu.setAside || 0;
         assumedSpend += bu.assumed || 0;
+        assumedFrom.push(...(bu.assumedFrom || []));
         budgetSpendOnly += bu.budgeted || 0;
         movedSoFar += movedToFunds(p) || 0;
       }
@@ -823,7 +829,7 @@ module.exports = function registerReport(ctx) {
          figure beside it are one reading. See ADR-0007's src/report.js entry.
          `setAsidePlanned` rides along for the "saved so far" sentence. */
       budgetUsed: {
-        spend: budgetUsedSpend, setAside: setAsideSpend, assumed: assumedSpend,
+        spend: budgetUsedSpend, setAside: setAsideSpend, assumed: assumedSpend, assumedFrom,
         budgeted: budgetSpendOnly, moved: movedSoFar, setAsidePlanned,
       },
       /* L2b-01 — what the three budget comparisons cover. */

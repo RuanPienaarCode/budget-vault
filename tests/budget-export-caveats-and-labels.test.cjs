@@ -59,7 +59,7 @@ const ANSWER = { mode: 'months', range: '1', includeCurrent: true, content: 'ful
     const { ctx } = M;
     const money = v => ctx.money(v);
 
-    const assumed = i18n.t('dash.hero.assumedIncluded', { amount: money(500) });
+    const assumed = `${i18n.t('dash.hero.assumedIncluded', { amount: money(500) })} (Carry)`;
     const funds = i18n.t('dash.fundedFromSavings', { amount: money(1500), count: 1 });
 
     const { model, written } = await ctx.runBudgetExport(ANSWER);

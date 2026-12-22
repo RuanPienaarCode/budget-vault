@@ -11,10 +11,10 @@ const { whatsLeft, printedChain, isSettleCard, statementsStopShort } = require('
 /* How far the statements reach: the health card's own rule and window. */
 const { statementReachFor } = require('../health-data');
 const { scoreBand, pillarRows, scoreScale } = require('../health-math');
-const { gapSentence, yearsNumber, leftOutClause } = require('../health-copy');
+const { gapSentence, yearsNumber, leftOutClause, averagedLine } = require('../health-copy');
 const { decimalText } = require('../locale');
 const { todayIso, isRealIsoDate } = require('../dates');
-const { balanceReadable, printedRemainder, printedParts, usedToneClass, assumedNoteAmount } = require('../figures');
+const { balanceReadable, printedRemainder, printedParts, usedToneClass, assumedNoteAmount, assumedNames } = require('../figures');
 const { worth, cardOverlap, otherCurrencyNet } = require('../worth');
 const { owedSummary } = require('../owed-math');
 const { currenciesIn, symbolOf, isForeign, splitByCurrency, formatSigned } = require('../currency');
@@ -57,7 +57,7 @@ const { printedRows, NO_SUBCATEGORY } = require('../subcategories');
 const { poolAccounts } = require('../vocabulary');
 
 module.exports = function registerDashboard(ctx) {
-  const { S, $, app, root, plugin, money, toast, fileAt, periodSummary, budgetTotals, budgetUsed, budgetVsActualRows, categorySpendRows, categorySplitBreakdowns, categoryGap, planFigures, bookFigures, periodTitle, periodMonthName, periodShortLabel, dayLabel, dateText, periodRange, shiftPeriod, currentPeriod, txInPeriod, catType, catAssumeSpent, movedToFunds, accountForLabel, periodsForMonths, trendPeriods, historySpan, elapsedDays, periodSpend, compareTotals, healthSnapshot, locale, ledger, LENSES, periodFigures } = ctx;
+  const { S, $, app, root, plugin, money, toast, fileAt, periodSummary, budgetTotals, budgetUsed, budgetVsActualRows, categorySpendRows, categorySplitBreakdowns, categoryGap, planFigures, bookFigures, periodTitle, rangeTitle, periodMonthName, periodShortLabel, dayLabel, dateText, periodRange, shiftPeriod, currentPeriod, txInPeriod, catType, catAssumeSpent, movedToFunds, accountForLabel, periodsForMonths, trendPeriods, historySpan, elapsedDays, periodSpend, compareTotals, healthSnapshot, locale, ledger, LENSES, periodFigures } = ctx;
 
   /* Arrival motion — figures count up and glow in their own colour, motes
      float up through the score tile, the bars grow and spark. Decoration over text that is
@@ -196,10 +196,15 @@ module.exports = function registerDashboard(ctx) {
     if (sub) {
       /* And which periods it did NOT average, and why (NUM-2): the hero of a
          period left out says the same thing about its statements. */
-      sub.textContent = [
-        H.countedPeriods ? i18n.t('dash.health.sub', { count: H.countedPeriods }) : i18n.t('dash.health.subNone'),
+      /* Two lines, not one run: on a phone the joined line wrapped right after
+         "August 2026", which read as the period measured (D1). */
+      sub.empty();
+      sub.append(...[
+        H.countedPeriods
+          ? averagedLine(i18n.t('dash.health.sub', { count: H.countedPeriods }), snap.averagedPeriods, { nameOf: periodMonthName, rangeTitle })
+          : i18n.t('dash.health.subNone'),
         leftOutClause(snap.incompletePeriods, periodMonthName),
-      ].filter(Boolean).join(' · ');
+      ].filter(Boolean).map(line => el('div', {}, line)));
     }
 
     /* The score slab is a real <button> that routes to the Score page: a
@@ -2814,8 +2819,14 @@ module.exports = function registerDashboard(ctx) {
     if (netted >= 1) parts.push(i18n.t('dash.split.nettedNote', { amount: money(netted, 0) }));
     /* The slices are gross, so a set-aside contribution draws one — correct for
        a spending SPLIT, and the reason this total differs from the hero's. */
-    const splitSetAside = budgetUsed(S.period).setAside;
+    const heroUsed = budgetUsed(S.period);
+    const splitSetAside = heroUsed.setAside;
     if (splitSetAside >= 1) parts.push(i18n.t('dash.split.setAsideNote', { amount: money(splitSetAside, 0) }));
+    /* And what the hero counts that no transaction stands behind: a budget line
+       marked as already spent has no row to draw a slice from, so the centre sat
+       below the hero by it with nothing said (D3, December 2026 audit). */
+    const splitAssumed = assumedNoteAmount(heroUsed.assumed, money);
+    if (splitAssumed) parts.push(i18n.t('dash.split.assumedNote', { amount: splitAssumed }));
     const gapNote = parts.join('');
 
     // Was hand-built English plural surgery on the word "category" (an 'y'
@@ -3232,7 +3243,7 @@ function heroQualifiers(F, money, facts) {
      the one rule the Budget strip and the Report read as well (NUM-7). */
   const assumedAmount = assumedNoteAmount(used.assumed, money);
   if (assumedAmount) {
-    add('assumed', 'spent', i18n.t('dash.hero.assumedIncluded', { amount: assumedAmount }), { amount: used.assumed });
+    add('assumed', 'spent', i18n.t('dash.hero.assumedIncluded', { amount: assumedAmount }) + assumedNames(used.assumedFrom), { amount: used.assumed });
   }
   /* EVERY refund the period kept, in full: periodSummary().refunds (ledger.js
      tally), not the donut's gap (2026-10-20 audit, M1-02). The sentence says

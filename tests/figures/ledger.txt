@@ -39,6 +39,9 @@ money	R 69 500	69500	healthBody/div.health-split/div.health-panel[1]/p.health-dr
 number	6	-	healthBody/div.health-split/div.health-panel[1]/p.health-drag
 number	21	-	healthBody/div.health-split/div.health-panel[1]/p.health-drag/b
 number	25	-	healthBody/div.health-split/div.health-panel[1]/p.health-drag/b
+number	2026	-	healthSub/div
+number	1	-	healthSub/div
+number	31, 2026	-	healthSub/div
 money	R 28 900	28900	leftBody/@left-cash
 number	2	-	leftBody/div.left-grid[0]/div.left-fig[0]/div.lm[2]/span.fact[0]
 number	2	-	leftBody/div.left-grid[0]/div.left-fig[0]/div.lm[2]/span.fact[2]
@@ -107,6 +110,7 @@ money	R 13 600	13600	dashSplitSub/
 number	4	-	dashSplitSub/
 number	2026	-	dashSplitSub/
 money	R 2 000	2000	dashSplitSub/
+money	R 500	500	dashSplitSub/
 money	R 30 000,00	30000	dashBudget/tbody/tr[1]/td.num[1]
 money	R 30 000,00	30000	dashBudget/tbody/tr[1]/td.num[2]
 money	R 500,00	500	dashBudget/tbody/tr[3]/td.num[1]
@@ -213,6 +217,9 @@ money	R 30 000	30000	scoreHero/div.score-hero/div.score-ring-wrap[0]/div.score-r
 money	$ 1 000	1000	scoreHero/div.score-hero/div.score-ring-wrap[0]/div.score-ring-legend[1]/button.score-ring-row[4]/span.score-ring-row-body[1]/span.score-ring-row-now[1]
 number	2	-	scoreHero/div.score-hero/div.score-ring-wrap[0]/div.score-ring-legend[1]/button.score-ring-row[4]/span.score-ring-row-pts[2]
 number	15	-	scoreHero/div.score-hero/div.score-ring-wrap[0]/div.score-ring-legend[1]/button.score-ring-row[4]/span.score-ring-row-pts[2]
+number	2026	-	scoreHero/div.score-hero/p.score-hero-sub[0]
+number	1	-	scoreHero/div.score-hero/p.score-hero-sub[0]
+number	31, 2026	-	scoreHero/div.score-hero/p.score-hero-sub[0]
 number	1	-	scoreHero/div.score-hero/p.score-hero-sub[1]
 number	80	-	scoreHero/div.score-hero/p.score-hero-note[3]
 number	50	-	scoreHero/div.score-hero/p.score-hero-note[3]
@@ -407,6 +414,7 @@ money	R 13 600	13600	budSplitSub/
 number	4	-	budSplitSub/
 number	2026	-	budSplitSub/
 money	R 2 000	2000	budSplitSub/
+money	R 500	500	budSplitSub/
 
 ## plan
 number	2026	-	view-plan .financial-period-banner-title/
@@ -1038,6 +1046,9 @@ money	R 102 400,00	102400	report-3m/Net worth/Net worth/c1
 money	R 110 400,00	110400	report-3m/Net worth/Owned/c1
 money	R 8 000,00	8000	report-3m/Net worth/Owed/c1
 money	$ 1 000	1000	report-3m/Net worth/p1
+number	2026	-	report-3m/Financial health/p1
+number	1	-	report-3m/Financial health/p1
+number	31, 2026	-	report-3m/Financial health/p1
 number	45	-	report-3m/Financial health/Score/c1
 number	1,0	-	report-3m/Financial health/Emergency fund/c1
 number	6	-	report-3m/Financial health/Emergency fund/c1
@@ -1102,6 +1113,9 @@ money	R 102 400,00	102400	report-12m/Net worth/Net worth/c1
 money	R 110 400,00	110400	report-12m/Net worth/Owned/c1
 money	R 8 000,00	8000	report-12m/Net worth/Owed/c1
 money	$ 1 000	1000	report-12m/Net worth/p1
+number	2026	-	report-12m/Financial health/p1
+number	1	-	report-12m/Financial health/p1
+number	31, 2026	-	report-12m/Financial health/p1
 number	45	-	report-12m/Financial health/Score/c1
 number	1,0	-	report-12m/Financial health/Emergency fund/c1
 number	6	-	report-12m/Financial health/Emergency fund/c1

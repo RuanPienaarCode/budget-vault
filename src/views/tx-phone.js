@@ -14,8 +14,8 @@
      - the LEDGER: rows grouped under sticky day headers (date left, the day's
        net right), each row two lines — the merchant and the amount, then the
        category's colour dot, "category · account", a tag where the row is
-       Excluded / a split parent / a possible returned debit order / unreadable,
-       and a note icon. There is no
+       Excluded / otherwise out of the day's net / a split parent / a possible
+       returned debit order / unreadable, and a note icon. There is no
        initial chip before the merchant.
      - the ROW SHEET, opened by tapping a row: every control the table's row has.
      - the FILTER SHEET, opened by the filter button in the top bar: the account,
@@ -113,9 +113,13 @@ module.exports = function createTxPhone(ctx, kit) {
        - the subcategory, after the category;
        - the Excluded tick, which the card showed only as a ticked box and the
          ledger also marks (a tag, and a muted amount);
+       - `leftOut` (D2, December 2026 audit): a row the day's net leaves out for
+         any other reason (an account outside the budget, a transfer, money paid
+         from a fund) is marked the same way, in the words the Accounts page
+         uses. It read as an ordinary row under a net that did not add up to it;
      and the ledger's own: the colour dot, the note icon, and `is-edited`, the 3px
      edge on a row whose edit is waiting for Save. */
-  function renderRow(item, i, env) {
+  function renderRow(item, i, env, leftOut) {
     const r = item._row;
     const parent = splitRole(r.split) === SPLIT_PARENT;
     const p = kit.amountParts(item);
@@ -127,6 +131,8 @@ module.exports = function createTxPhone(ctx, kit) {
       tags.push(el('span', { class: `txm-tag${chip.warn ? ' is-warn' : ''}`, title: chip.label }, i18n.t('tx.ledger.splitTag')));
     } else if (r.excluded) {
       tags.push(el('span', { class: 'txm-tag', title: i18n.t('tx.title.excl') }, i18n.t('tx.ledger.exclTag')));
+    } else if (leftOut) {
+      tags.push(el('span', { class: 'txm-tag' }, i18n.t('tx.ledger.outTag')));
     }
     if (env.suspects.has(r)) tags.push(el('span', { class: 'txm-tag' }, i18n.t('tx.ledger.returnedTag')));
     if (p.unreadable) tags.push(el('span', { class: 'txm-tag is-warn' }, i18n.t('tx.amount.unreadable')));
@@ -139,7 +145,7 @@ module.exports = function createTxPhone(ctx, kit) {
       r.note ? el('span', { class: 'txm-note', role: 'img', 'aria-label': i18n.t('tx.ledger.hasNote') }, icoEl(['sticky-note', 'file-text'])) : '');
     const row = el('button', {
       type: 'button',
-      class: `txm-row${r.excluded && !parent ? ' is-excl' : ''}${parent ? ' is-parent' : ''}${edited ? ' is-edited' : ''}`,
+      class: `txm-row${(r.excluded || leftOut) && !parent ? ' is-excl' : ''}${parent ? ' is-parent' : ''}${edited ? ' is-edited' : ''}`,
       'data-focus-key': `row:${i}`,
       'aria-haspopup': 'dialog',
     },
@@ -185,7 +191,7 @@ module.exports = function createTxPhone(ctx, kit) {
         el('div', { class: 'txm-dayh', role: 'heading', 'aria-level': '3' },
           el('span', { class: 'txm-dayh-d' }, dayHeading(day.date)),
           net ? el('span', { class: 'txm-dayh-n' }, net) : ''),
-        ...rows.map(it => renderRow(it, at.get(it), env))));
+        ...rows.map(it => renderRow(it, at.get(it), env, day.leftOut.has(it)))));
     }
     if (more) host.append(more);
   }

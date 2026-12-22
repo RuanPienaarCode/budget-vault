@@ -25,7 +25,10 @@
         split line is counted once
      6. an unreadable amount is named, so the header can say the net is short, and
         is held out of the net rather than added as a made-up zero
-     7. unsavedCount: edited rows that are still on a dirty file, plus removed rows
+     7. every row the day's figures leave out is handed back (`leftOut`), so the
+        page can mark it: an account outside the budget, a transfer, money paid
+        from a fund (D2, December 2026 audit)
+     8. unsavedCount: edited rows that are still on a dirty file, plus removed rows
 
      node tests/tx-ledger.test.cjs */
 
@@ -109,6 +112,26 @@ eq(groupByDay([]), [], 'no rows make no days');
   eq(dayFigures(day, ENV).net, -900, 'the parent is out and its parts are in: R900, not R1 800');
 }
 
+/* ---- 7. the rows the header leaves out ---------------------------------------- */
+{
+  const env = { ...ENV, nonBudgetLabels: new Set(['Joint']), earmarkedLabels: new Set(['Holiday']), catType: c => (c === 'Transfer' ? 'transfer' : 'expense') };
+  const day = [
+    item('2026-11-26', 'Shop', -780),
+    item('2026-11-26', 'Joint shop', -186, { label: 'Joint' }),
+    item('2026-11-26', 'To savings', -5000, { cat: 'Transfer' }),
+    item('2026-11-26', 'Hotel', -700, { label: 'Holiday' }),
+    item('2026-11-26', 'Gift out', -999, { excluded: true }),
+    item('2026-11-26', 'Taxi', -20, { label: 'Euro' }),
+    item('2026-11-26', 'Flat rent', 0, { amountRaw: '-13 038,0O' }),
+  ];
+  const f = dayFigures(day, env);
+  eq(f.net, -780, 'fixture: the net is the one budget row');
+  eq([...f.leftOut].map(i => i.desc), ['Joint shop', 'To savings', 'Hotel', 'Gift out'],
+    'every row the header leaves out is handed back: the foreign row it names and the amount it could not read are not among them');
+  const inNet = day.filter(i => !f.leftOut.has(i) && i.label !== 'Euro' && !unreadableAmount(i));
+  eq(inNet.reduce((s, i) => s + i.amount, 0), f.net, 'so the rows left unmarked add up to the net above them');
+}
+
 /* ---- 6. an unreadable amount is counted ------------------------------------- */
 {
   const bad = item('2026-11-26', 'Flat rent', 0, { amountRaw: '-13 038,0O' });
@@ -131,7 +154,7 @@ eq(groupByDay([]), [], 'no rows make no days');
   eq(ledgerDays([], ENV), [], 'nothing in, nothing out');
 }
 
-/* ---- 7. the unsaved count ---------------------------------------------------- */
+/* ---- 8. the unsaved count ---------------------------------------------------- */
 {
   const a = { desc: 'a' }, b = { desc: 'b' }, c = { desc: 'c' }, gone = { desc: 'gone' };
   const clean = { dirty: false, rows: [c] };

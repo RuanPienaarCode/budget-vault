@@ -1229,6 +1229,7 @@ module.exports = {
   'dash.split.uncatNote': ' · 未分类 {amount}，未显示',
   'dash.split.nettedNote': ' · 已抵扣退款 {amount}',
   'dash.split.setAsideNote': ' · 预留 {amount}',
+  'dash.split.assumedNote': ' · 计为已支出的 {amount}，未显示',
   'dash.split.onlyUncat': '本周期支出了 {amount}，但还没有任何一笔被归类 — 在交易页面设置分类后，这里就会显示占比。',
   'dash.split.empty': '本周期还没有被归为支出的内容。',
   'dash.split.aria': '{month} 的支出占比：',
@@ -2114,6 +2115,7 @@ module.exports = {
   'tx.ledger.filtersOn': '筛选（已开启）',
   'tx.ledger.done': '完成',
   'tx.ledger.exclTag': '预算外',
+  'tx.ledger.outTag': '不计入预算',
   'tx.ledger.returnedTag': '退回？',
   /* A savings debit order the bank returned, filed elsewhere: asked about on
      Transactions and in the import review (views/returned-ask.js), never

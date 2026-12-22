@@ -134,10 +134,15 @@ check('.topbar-icon-btn (the topbar Import button) is covered — the 1.0.27 mis
 check('the export dialog\'s pills and links are covered — the body-mounted miss',
   ['.budget-export-modal button.budget-export-pill', '.budget-export-modal button.budget-export-link']
     .every(s => live.has(s) && fallback.has(s)));
+/* Parity cannot see a control with no ring in EITHER list: Tab landed on these
+   two and nothing on screen changed (D4, December 2026 audit). */
+for (const s of ['.budget-app-root .status-pill', '.budget-app-root .left-open > summary']) {
+  check(`${s} has a ring in both lists`, live.has(s) && fallback.has(s));
+}
 const outsideRoot = [...live].filter(s => !s.includes('.budget-app-root'));
 check('the guard sees rings outside .budget-app-root at all (else the widening is vacuous)', outsideRoot.length > 0);
 
-const total = live.size + fallback.size + 5;
+const total = live.size + fallback.size + 7;
 console.log(fail
   ? `\nFAIL — ${fail} check(s) in :focus-visible fallback parity`
   : `\nPASS — :focus-visible fallback parity intact (${live.size} rings, ${outsideRoot.length} of them body-mounted, each mirrored onto :focus; ${total} checks).`);

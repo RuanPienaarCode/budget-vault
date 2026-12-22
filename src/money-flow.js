@@ -102,6 +102,16 @@ function assumedProvision(rows, realSpendOf) {
   return total;
 }
 
+/* The same provision by the budget row it came from, rows that add nothing left
+   out: "includes R 1 900 already spent" never said it was a budget line, not a
+   transaction, until it could name which (D3, December 2026 audit). Each part
+   IS assumedProvision() of its one row, so the parts cannot drift from the sum. */
+function assumedParts(rows, realSpendOf) {
+  return (rows || [])
+    .map(r => ({ category: r.category, amount: assumedProvision([r], realSpendOf) }))
+    .filter(p => p.amount > 0);
+}
+
 /* ADR-0007 · Budget-vs-actual row status (Phase 3 of ADR-0006). One rule for
    every page printing the table; an assume-spent row is never `unbudgeted`. */
 /** @param {{ budget?: number, actual?: number, type?: string, assumed?: boolean }} [args] */
@@ -400,6 +410,6 @@ function railSegments(breakdown) {
 }
 
 module.exports = {
-  periodFlow, railSegments, incomeBaseFor, allocatedShare, budgetUsedShare, budgetSpent, assumedActual, assumedProvision,
+  periodFlow, railSegments, incomeBaseFor, allocatedShare, budgetUsedShare, budgetSpent, assumedActual, assumedProvision, assumedParts,
   budgetRowStatus, categoryGap, budgetStripGap,
 };
