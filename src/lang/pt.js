@@ -528,6 +528,10 @@ module.exports = {
     one: '{count} linha paga de um fundo de poupança está oculta',
     other: '{count} linhas pagas de um fundo de poupança estão ocultas',
   },
+  'tx.returned.hidden': {
+    one: '{count} linha de débito automático devolvido está oculta',
+    other: '{count} linhas de débitos automáticos devolvidos estão ocultas',
+  },
   'tx.count.window': {
     one: '{shown} de {total} linha',
     other: '{shown} de {total} linhas',
@@ -829,7 +833,7 @@ module.exports = {
   'bx.doc.noteForeign': 'Contas em {list} não estão incluídas em nenhum número aqui — não há taxa de câmbio neste arquivo para combiná-las.',
   'bx.doc.noteInProgress': '{period} ainda está em andamento, então os números cobrem só parte de um período e puxam a média para baixo.',
   'bx.doc.noteWide': 'As colunas mês a mês não cabem em uma página para tantos períodos — as exportações em Excel e CSV trazem todos os meses.',
-  'bx.doc.noteTx': 'As linhas que não fazem parte dos números do orçamento acima continuam listadas, e cada uma traz o motivo na coluna Marca — fora do orçamento, transferência, conta fora do orçamento, outra moeda, paga de um fundo, agendada (com data posterior a hoje) ou origem dividida.',
+  'bx.doc.noteTx': 'As linhas que não fazem parte dos números do orçamento acima continuam listadas, e cada uma traz o motivo na coluna Marca — fora do orçamento, transferência, conta fora do orçamento, outra moeda, paga de um fundo, débito automático devolvido, agendada (com data posterior a hoje) ou origem dividida.',
   'bx.doc.amountsIn': 'Valores em {currency}.',
   'bx.doc.noteNoBudget': 'Nenhum orçamento foi definido para este período, por isso constam apenas os valores reais.',
   'bx.doc.exactHeading': 'Real por categoria · {from} a {to}',
@@ -1991,6 +1995,7 @@ module.exports = {
   'bx.doc.flagOutside': 'conta fora do orçamento',
   'bx.doc.flagForeign': 'outra moeda',
   'bx.doc.flagFund': 'paga de um fundo',
+  'bx.doc.flagReturned': 'débito automático devolvido',
   'bx.doc.flagScheduled': 'agendada',
   'bx.doc.inProgress': '(em andamento)',
   'bx.problem.managedFolder': 'Isto fica dentro de {folder}, uma pasta que este aplicativo administra e da qual relê dados — as exportações ficam fora dela. Escolha outra pasta.',
@@ -2036,7 +2041,7 @@ module.exports = {
   'tx.filter.account': 'conta: {name}',
   'tx.filter.category': 'categoria: {name}',
   'tx.filter.search': 'busca: "{text}"',
-  'tx.filter.dashboard': 'as linhas que o Painel conta: dentro do orçamento, moeda local, não pagas de um fundo de poupança',
+  'tx.filter.dashboard': 'as linhas que o Painel conta: dentro do orçamento, moeda local, não pagas de um fundo de poupança, sem débitos automáticos devolvidos',
   'tx.filter.today': 'apenas com data até hoje',
   'tx.bulk.failedNone': 'Paramos antes de alterar qualquer arquivo ({error}) — nada foi excluído',
   'tx.bulk.doneOneFile': 'Excluímos {count} linhas de 1 arquivo · há uma cópia em {path}',
@@ -2224,6 +2229,19 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filtros (ativos)',
   'tx.ledger.done': 'Concluído',
   'tx.ledger.exclTag': 'Excl.',
+  'tx.ledger.returnedTag': 'Devolvido?',
+  /* A savings debit order the bank returned, filed elsewhere: asked about on
+     Transactions and in the import review (views/returned-ask.js), never
+     decided. `old` is the category the row is under now.
+     Machine-assisted translation, not native-reviewed. */
+  'tx.returned.chip': 'Débito automático devolvido?',
+  'tx.returned.aria': 'Débito automático devolvido? {desc}, {date}',
+  'tx.returned.title': 'Este é um débito automático devolvido?',
+  'tx.returned.msg': '{amount} entraram em {date}, e o mesmo valor saiu desta conta para {cat} em {outDate}. Se o banco devolveu esse débito automático, coloque esta linha também em {cat}. As duas linhas então se anulam: nenhuma conta como gasto, como estorno ou como dinheiro reservado. Agora ela está em {old}. Se for outro dinheiro, deixe como está.',
+  'tx.returned.confirm': 'Colocar em {cat}',
+  'tx.returned.keep': 'Deixar como está',
+  'tx.returned.done': 'Colocada em {cat}. Salve as alterações para manter.',
+  'imp.returned.done': 'Colocada em {cat}. É salvo quando você importar as linhas.',
   'tx.ledger.splitTag': 'Dividida',
   'tx.ledger.hasNote': 'Tem uma nota',
   'tx.ledger.net': 'Líquido {amount}',

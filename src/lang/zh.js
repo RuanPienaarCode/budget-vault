@@ -499,6 +499,9 @@ module.exports = {
   'tx.fund.hidden': {
     other: '已隐藏从储蓄基金支付的 {count} 笔记录',
   },
+  'tx.returned.hidden': {
+    other: '已隐藏被退回代扣的 {count} 笔记录',
+  },
   'tx.count.window': { other: '共 {total} 行，显示 {shown} 行' },
   'tx.count.all': { other: '{count} 行' },
 
@@ -775,7 +778,7 @@ module.exports = {
   'bx.doc.noteForeign': '{list} 中的账户未计入此处的任何数字 — 此文件中没有可将它们合并计算的汇率。',
   'bx.doc.noteInProgress': '{period} 仍在进行中，因此其数字只反映部分周期，并会拉低平均值。',
   'bx.doc.noteWide': '周期太多，按月列出的列在一页放不下 — Excel 和 CSV 导出包含每个月份。',
-  'bx.doc.noteTx': '不属于以上预算数字的行仍会列出，每一行都在“标记”列中注明原因——已排除、转账、预算外账户、其他货币、由基金支付、已计划（日期晚于今天），或拆分源。',
+  'bx.doc.noteTx': '不属于以上预算数字的行仍会列出，每一行都在“标记”列中注明原因——已排除、转账、预算外账户、其他货币、由基金支付、被退回的代扣、已计划（日期晚于今天），或拆分源。',
   'bx.doc.amountsIn': '金额单位：{currency}',
   'bx.doc.noteNoBudget': '此期间未设置预算，因此仅列出实际金额。',
   'bx.doc.exactHeading': '按分类实际 · {from} 至 {to}',
@@ -1888,6 +1891,7 @@ module.exports = {
   'bx.doc.flagOutside': '预算外账户',
   'bx.doc.flagForeign': '其他货币',
   'bx.doc.flagFund': '由基金支付',
+  'bx.doc.flagReturned': '被退回的代扣',
   'bx.doc.flagScheduled': '已计划',
   'bx.doc.inProgress': '（进行中）',
   'bx.problem.managedFolder': '这个位置在 {folder} 内，这是本应用管理并会从中读回数据的文件夹——导出文件不能保存在这里。请选择其他文件夹。',
@@ -1926,7 +1930,7 @@ module.exports = {
   'tx.filter.account': '账户：{name}',
   'tx.filter.category': '分类：{name}',
   'tx.filter.search': '搜索：“{text}”',
-  'tx.filter.dashboard': '仪表板统计的行：预算内、本位币、非由储蓄基金支付',
+  'tx.filter.dashboard': '仪表板统计的行：预算内、本位币、非由储蓄基金支付、非被退回的代扣',
   'tx.filter.today': '仅限日期到今天为止',
   'tx.bulk.failedNone': '在更改任何文件之前就停止了（{error}）— 未删除任何内容',
   'tx.bulk.doneOneFile': '已从 1 个文件中删除 {count} 行 · 副本在 {path}',
@@ -2110,6 +2114,19 @@ module.exports = {
   'tx.ledger.filtersOn': '筛选（已开启）',
   'tx.ledger.done': '完成',
   'tx.ledger.exclTag': '预算外',
+  'tx.ledger.returnedTag': '退回？',
+  /* A savings debit order the bank returned, filed elsewhere: asked about on
+     Transactions and in the import review (views/returned-ask.js), never
+     decided. `old` is the category the row is under now.
+     Machine-assisted translation, not native-reviewed. */
+  'tx.returned.chip': '代扣被退回？',
+  'tx.returned.aria': '代扣被退回？{desc}，{date}',
+  'tx.returned.title': '这是被退回的代扣吗？',
+  'tx.returned.msg': '{date} 收到 {amount}，而同样的金额曾于 {outDate} 从此账户转出到 {cat}。如果是银行退回了那笔代扣，请把这一行也归入 {cat}。这样两行会相互抵消：都不计为支出、退款或存下的钱。它现在归在 {old} 下。如果是别的钱，请保持不变。',
+  'tx.returned.confirm': '归入 {cat}',
+  'tx.returned.keep': '保持不变',
+  'tx.returned.done': '已归入 {cat}。请保存更改以保留。',
+  'imp.returned.done': '已归入 {cat}。导入这些行时会保存。',
   'tx.ledger.splitTag': '拆分',
   'tx.ledger.hasNote': '有备注',
   'tx.ledger.net': '净额 {amount}',

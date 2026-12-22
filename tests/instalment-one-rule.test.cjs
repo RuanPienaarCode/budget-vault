@@ -2,8 +2,8 @@
 /* "Has this instalment been paid this period?" is answered once.
 
    Two readers ask it. The Debts page asks the BUDGET lens —
-   `tally(ledger(start, end), LENSES.BUDGET)`, five vetoes: excluded,
-   nonBudget, foreign, earmarkedOut, transfer. committed.js's rule 2, which
+   `tally(ledger(start, end), LENSES.BUDGET)`, then five vetoes: excluded,
+   nonBudget, foreign, earmarkedOut, transfer (a sixth, `returned`, since — §3). committed.js's rule 2, which
    decides whether a debt is still coming out of this period's money, walked the
    raw rows with one veto that is not among those five (`!isSplitPart`).
 
@@ -32,7 +32,7 @@
      1. a row the BUDGET lens DROPS does not settle an instalment,
      2. a row it KEEPS does,
      3. the veto list this depends on is still BUDGET's — asserted against
-        LENSES.BUDGET itself, so adding a sixth veto there does not silently
+        LENSES.BUDGET itself, so adding another veto there does not silently
         leave this test describing a rule nobody applies any more,
      4. the Dashboard hero actually passes settleRows, home band AND foreign —
         a source grep, because every assertion above stays green if the
@@ -82,10 +82,17 @@ eq(stillOwing([paymentRow]), [], 'a payment the lens KEPT settles the instalment
 
 /* Asserted against the lens rather than against a copy of its veto names. A
    test that hardcoded the five would go on passing while BUDGET grew a sixth,
-   which is the shape of the bug this whole file is about. */
+   which is the shape of the bug this whole file is about.
+
+   The sixth came: `returned` (B1), a savings contribution the bank sent
+   straight back. Looked at here, as asked. ledger.js stamps it only on rows
+   under a savings- or investment-typed category, which a debt's instalment
+   category is not, so it neither settles an instalment nor unsettles one. A
+   household that did file an instalment under such a category and had it
+   returned has not paid it, and "still committed" is then the right answer. */
 eq([...LENSES.BUDGET.drop].sort(),
-  ['earmarkedOut', 'excluded', 'foreign', 'nonBudget', 'transfer'].sort(),
-  'BUDGET still vetoes exactly the five this fix was reasoned about — a sixth needs a look here');
+  ['earmarkedOut', 'excluded', 'foreign', 'nonBudget', 'returned', 'transfer'].sort(),
+  'BUDGET still vetoes exactly the six this fix was reasoned about — a seventh needs a look here');
 ok(LENSES.BUDGET.drop.includes('nonBudget') && LENSES.BUDGET.drop.includes('earmarkedOut'),
   'and both stamps committed.js cannot compute from a raw row are among them — which is why settleRows exists');
 

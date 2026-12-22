@@ -299,10 +299,30 @@ function globals(ctx, S, period, today, ratesText) {
   const rawRows = (from, to) => {
     const out = [];
     for (const f of Object.values(S.txFiles)) {
-      for (const r of f.rows) if (r.date >= from && r.date <= to) out.push({ ...r, label: f.label });
+      for (const r of f.rows) if (r.date >= from && r.date <= to) out.push({ ...r, label: f.label, src: r });
     }
     return out;
   };
+  /* A savings contribution the bank sent straight back (ADR-0007), restated
+     here and not asked of ledger.js: walk every inflow under a savings or
+     investment category from the nearest day outward, and let it cancel one
+     outflow of the same size, category and folder within five days. */
+  const cameBack = new Set();
+  {
+    const dayOf = r => dayNo(r.date);
+    const kept = r => ['savings', 'investment'].includes(String(ctx.catType(r.cat) || '').toLowerCase());
+    const all = rawRows('0000-01-01', '9999-12-31').filter(r => r.amount && kept(r) && require('../src/dates').isRealIsoDate(r.date)
+      && splitRole(r.split) !== SPLIT_PART && !(r.excluded && splitRole(r.split) === SPLIT_PARENT));
+    const backs = all.filter(r => r.amount > 0), outs = all.filter(r => r.amount < 0);
+    for (const gap of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) {
+      for (const b of backs) {
+        if (cameBack.has(b.src)) continue;
+        const o = outs.find(x => !cameBack.has(x.src) && x.label === b.label && x.cat === b.cat
+          && Math.round((x.amount + b.amount) * 100) === 0 && dayOf(b) - dayOf(x) === gap);
+        if (o) { cameBack.add(b.src); cameBack.add(o.src); }
+      }
+    }
+  }
   const oracleBudget = rows => {
     const o = { count: 0, income: 0, spend: 0, net: 0, setAside: 0, refunds: 0 };
     for (const r of rows) {
@@ -311,6 +331,7 @@ function globals(ctx, S, period, today, ratesText) {
       if (nonBudget.has(r.label)) continue;
       if (foreign.has(r.label)) continue;
       if (amount < 0 && earmarked.has(r.label)) continue;
+      if (cameBack.has(r.src)) continue;
       const type = ctx.catType(r.cat);
       o.count++;
       if (type === 'transfer') continue;
@@ -345,7 +366,7 @@ function globals(ctx, S, period, today, ratesText) {
   };
 
   /* The rows BUDGET and HOUSEHOLD disagree about, by name. */
-  const stampNames = ['excluded', 'nonBudget', 'foreign', 'earmarkedOut', 'transfer', 'passthrough', 'splitParent', 'splitPart', 'setAside'];
+  const stampNames = ['excluded', 'nonBudget', 'foreign', 'earmarkedOut', 'transfer', 'passthrough', 'returned', 'splitParent', 'splitPart', 'setAside'];
   const rowOut = s => ({ date: s.date, label: s.label, desc: s.row.desc || '', cat: s.cat, type: s.type, amount: s.amount, stamps: stampNames.filter(k => s[k]) });
   const diff = ctx.lensDifference ? ctx.lensDifference(stampedSoFar, LENSES.BUDGET, LENSES.HOUSEHOLD) : null;
   const lensDiff = diff ? { BUDGET: diff.BUDGET.map(rowOut), HOUSEHOLD: diff.HOUSEHOLD.map(rowOut) } : null;
@@ -799,7 +820,7 @@ function runChecks(G, pages) {
 
   /* ---- global: the ledger against the oracle, and the seams against the lens */
   for (const k of ['income', 'spend', 'net', 'refunds']) {
-    identity({ name: `Oracle ${k} = BUDGET lens ${k}`, formula: 'independent loop over raw rows (excluded, non-budget, foreign, earmarked outflow, transfer dropped) vs tally(ledger, BUDGET)',
+    identity({ name: `Oracle ${k} = BUDGET lens ${k}`, formula: 'independent loop over raw rows (excluded, non-budget, foreign, earmarked outflow, transfer, returned contribution dropped) vs tally(ledger, BUDGET)',
       left: or.budget[k], leftSource: 'oracle (this script)', right: sf.BUDGET[k], rightSource: 'ledger.js tally BUDGET, start..asOf' });
   }
   identity({ name: 'Oracle row count = BUDGET lens count', formula: 'rows the lens kept before the transfer skip', kind: 'count',
@@ -2058,7 +2079,7 @@ function html({ G, pages, checks, matrix, vaultLabel, version, generated, cmd })
 
     <h3>Independent oracle vs the ledger</h3>
     <div class="scroll">${kv([
-      ['Oracle BUDGET income / spend / net', `${money(G.oracle.soFar.budget.income)} / ${money(G.oracle.soFar.budget.spend)} / ${money(G.oracle.soFar.budget.net)}`, 'this script\'s own loop: drop excluded, non-budget, foreign, earmarked outflow, transfer'],
+      ['Oracle BUDGET income / spend / net', `${money(G.oracle.soFar.budget.income)} / ${money(G.oracle.soFar.budget.spend)} / ${money(G.oracle.soFar.budget.net)}`, 'this script\'s own loop: drop excluded, non-budget, foreign, earmarked outflow, transfer, returned contribution'],
       ['Ledger BUDGET income / spend / net', `${money(L.BUDGET.income)} / ${money(L.BUDGET.spend)} / ${money(L.BUDGET.net)}`, 'tally(ledger(start, asOf), BUDGET)'],
       ['Oracle set-aside spent', money(G.oracle.soFar.budget.setAside), 'outflows under savings/investment-typed categories'],
       ['All rows Σ / inflow / outflow', `${money(G.oracle.soFar.all.sum)} / ${money(G.oracle.soFar.all.inflow)} / ${money(G.oracle.soFar.all.outflow)}`, `${G.oracle.soFar.all.rows} rows, ${G.oracle.soFar.all.excluded} excluded, ${G.oracle.soFar.all.splitParents} split parents`],

@@ -151,6 +151,16 @@ Money taken back out of a savings or investment account. The counterpart to a
 contribution.
 _Avoid_: drawdown, redemption, disinvestment
 
+**Returned contribution**:
+A contribution that came straight back: a savings debit order the bank returned.
+Two equal and opposite rows on one account, under one savings- or
+investment-typed category, within five days. Neither is set-aside, spending or a
+refund, so the budget and Score figures leave both out, across a period boundary
+too; the account's own figures keep both, because the balance moved. A return
+filed under another category is not assumed to be one. The app asks "Returned
+debit order?", and re-files the row only when the user says yes.
+_Avoid_: bounce, reversal, refund (that is money back on spending), failed payment
+
 **Moved to funds**:
 Money the household transferred, in a period so far, from one of its own
 non-fund accounts into a savings or investment account — the receiving side of

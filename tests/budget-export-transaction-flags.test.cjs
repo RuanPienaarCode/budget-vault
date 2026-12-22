@@ -30,6 +30,7 @@
      Dollar savings row   ($ account)                 other currency
      Gift (Excluded cell set)                         excluded
      Debit order dated 20 Sep (today is the 2nd)      scheduled
+     Fund order / Fund order back (Investing, 1 and 2 Sep)  returned debit order
 
    and the claim the note makes is held to its word: for every category in the
    period table, the rows with no flag (or only "split part") add up to that
@@ -53,6 +54,8 @@ const files = {
   ...SEED,
   [`${B}/Transactions/Cheque/2026-09.md`]: SEED[`${B}/Transactions/Cheque/2026-09.md`]
     + '| 2026-09-02 | Gift | Groceries | -300.00 | yes |  |  |\n'
+    + '| 2026-09-01 | Fund order | Investing | -640.00 |  |  |  |\n'
+    + '| 2026-09-02 | Fund order back | Investing | 640.00 |  |  |  |\n'
     + '| 2026-09-20 | Debit order | Groceries | -777.00 |  |  |  |\n',
   [`${B}/Accounts/Joint.md`]: '---\ntype: checking\ntx_label: "Joint"\nbudget: false\nbalance: 500.00\nbalance_updated: 2026-09-01\n---\n',
   [`${B}/Transactions/Joint/2026-09.md`]: HEAD + '| 2026-09-02 | Joint shop | Groceries | -123.00 |  |  |  |\n',
@@ -64,6 +67,7 @@ const WANT = {
   Pram: 'paid from a fund',
   'Joint shop': 'non-budget account', 'Dollar shop': 'other currency',
   Gift: 'excluded', 'Debit order': 'scheduled',
+  'Fund order': 'returned debit order', 'Fund order back': 'returned debit order',
 };
 const ANSWER = { mode: 'months', range: '1', includeCurrent: true, content: 'full', categories: null, includeTx: true, formats: ['xlsx', 'pdf'], folder: 'Exports' };
 const val = c => (c && typeof c === 'object' ? c.v : c);

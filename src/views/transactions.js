@@ -23,6 +23,7 @@ const { unreadableAmount, unsavedCount } = require('../tx-ledger');
    is gated on, or Obsidian's .is-phone body class for a phone on its side. */
 const { phoneLayout } = require('../chart');
 const createTxPhone = require('./tx-phone');
+const { askReturnedDebit, returnedChip, returnedChips } = require('./returned-ask');
 /* Namespace import: this file binds `t` as a local (`const t = $('#txTable')`). */
 const i18n = require('../i18n');
 
@@ -373,11 +374,11 @@ module.exports = function registerTransactions(ctx) {
   }
   /* Where the rows are, for the focus restore after a rebuild (dom.js refocus).
      The ledger's rows are one button each (`row:i`); the table's Split, Copy,
-     Delete and Excluded controls (`split:i`, `copy:i`, `del:i`, `excl:i`) have no
-     row of their own to land on there, and the row at the same position is the
+     Delete and Excluded controls (`split:i`, `copy:i`, `del:i`, `excl:i`) and the
+     returned debit order question (`ret:i`) have no row of their own to land on there, and the row at the same position is the
      answer they were all after. */
   const listRoot = () => (ledgerOn ? $('#txLedger') : $('#txTable'));
-  const focusKey = k => (ledgerOn && typeof k === 'string' ? k.replace(/^(?:split|copy|del|excl):/, 'row:') : k);
+  const focusKey = k => (ledgerOn && typeof k === 'string' ? k.replace(/^(?:split|copy|del|excl|ret):/, 'row:') : k);
   const refocusList = keys => refocus(listRoot(), [].concat(keys).map(focusKey));
 
   /* Is an import, or its Undo, writing this month's file right now? Late bound:
@@ -478,17 +479,21 @@ module.exports = function registerTransactions(ctx) {
        in another currency (the donut adds home-currency rand only), and money
        paid OUT of an earmarked fund - the hero shows that as funded from
        savings, not as spending (2026-09-29 audit: a pram paid from the
-       emergency fund put R1 500 into a R2 400 Groceries list). */
+       emergency fund put R1 500 into a R2 400 Groceries list). And a savings
+       debit order that came straight back, with its return: when the two fall
+       either side of payday, the one in view would throw the list out by the
+       whole contribution. The set is the ledger's own (ledgerEnv). */
     const scoped = inBudgetFor !== null;
     const labelsOf = fn => (scoped && typeof ctx[fn] === 'function' ? ctx[fn]() : null);
     const outside = labelsOf('nonBudgetLabels');
     const foreign = labelsOf('foreignLabels');
     const earmarked = labelsOf('earmarkedLabels');
+    const returned = scoped && typeof ctx.ledgerEnv === 'function' ? ctx.ledgerEnv().returnedRows : null;
     /* "Missing categories": a name on the row that no category file answers to
        (the Dashboard tile of the same name, ledger.js's `known`). */
     const known = cat === MISSING ? new Set((S.categories || []).map(c => c.name)) : null;
     const today = inBudgetFor !== null ? todayIso() : null;
-    let hiddenOutside = 0, hiddenFuture = 0, hiddenForeign = 0, hiddenFund = 0;
+    let hiddenOutside = 0, hiddenFuture = 0, hiddenForeign = 0, hiddenFund = 0, hiddenReturned = 0;
     const rows = list.filter(t => {
       if (acc && t.label !== acc) return false;
       if (cat) {
@@ -506,6 +511,7 @@ module.exports = function registerTransactions(ctx) {
       if (outside && outside.has(t.label)) { hiddenOutside++; return false; }
       if (foreign && foreign.has(t.label)) { hiddenForeign++; return false; }
       if (earmarked && earmarked.has(t.label) && Number(t.amount) < 0) { hiddenFund++; return false; }
+      if (returned && returned.has(t._row)) { hiddenReturned++; return false; }
       /* After the account test, so a row is counted under ONE reason: the note
          adds its two sentences up to the rows that went missing, never more. */
       if (today !== null && t.date > today) { hiddenFuture++; return false; }
@@ -547,7 +553,7 @@ module.exports = function registerTransactions(ctx) {
        screen: a file or a confirmation that omitted this would list a filter
        narrower than the one that was applied. */
     if (scoped) {
-      filters.push('the rows the Dashboard counts: inside the budget, home currency, not paid from a savings fund');
+      filters.push('the rows the Dashboard counts: inside the budget, home currency, not paid from a savings fund, not a returned debit order');
       names.push('Dashboard rows'); labels.push(i18n.t('tx.filter.dashboard'));
     }
     if (today !== null) { filters.push('dated up to today only'); labels.push(i18n.t('tx.filter.today')); }
@@ -557,6 +563,7 @@ module.exports = function registerTransactions(ctx) {
       hiddenFuture,
       hiddenForeign,
       hiddenFund,
+      hiddenReturned,
       token: `${acc}|${cat}|${q}|${whole}|${S.period}|${inBudgetFor !== null ? 'in' : 'all'}${sub ? `|${sub}` : ''}`,
       range: whole ? i18n.t('tx.wholeHistory') : `${periodMonthName(S.period)} ${periodTitle(S.period)}`,
       /* The same range for a FILE NAME: literal English like `names` above.
@@ -730,11 +737,11 @@ module.exports = function registerTransactions(ctx) {
      sentence rather than one composed from both, so the count in each stays
      under its own plural rule in every language. One button gives them all
      back: they are one scope, and it is dropped as one. */
-  function renderScopeNote({ outside = 0, foreign = 0, fund = 0, future = 0 } = {}) {
+  function renderScopeNote({ outside = 0, foreign = 0, fund = 0, returned = 0, future = 0 } = {}) {
     const note = $('#txScopeNote');
     if (!note || typeof note.empty !== 'function') return;
     note.empty();
-    const any = outside + foreign + fund + future;
+    const any = outside + foreign + fund + returned + future;
     note.classList.toggle('hidden', !any);
     /* One sentence per reason, as before — the same strings are printed in the
        note and spoken through #txScopeSay (see `say`). */
@@ -742,6 +749,7 @@ module.exports = function registerTransactions(ctx) {
     if (outside) lines.push(i18n.t('tx.outside.hidden', { count: outside }));
     if (foreign) lines.push(i18n.t('tx.foreign.hidden', { count: foreign }));
     if (fund) lines.push(i18n.t('tx.fund.hidden', { count: fund }));
+    if (returned) lines.push(i18n.t('tx.returned.hidden', { count: returned }));
     if (future) lines.push(i18n.t('tx.future.hidden', { count: future }));
     say('#txScopeSay', lines.join(' '));
     if (!any) return;
@@ -905,8 +913,8 @@ module.exports = function registerTransactions(ctx) {
     const inUse = inUseByCategory(allRows());
     const usesSubs = bookUsesSubcategories(S.categories, allRows());
     syncSubcategoryFilter(usesSubs, inUse);
-    const { rows: filtered, token: renderToken, hiddenOutside, hiddenFuture, hiddenForeign, hiddenFund } = filteredRows();
-    renderScopeNote({ outside: hiddenOutside, foreign: hiddenForeign, fund: hiddenFund, future: hiddenFuture });
+    const { rows: filtered, token: renderToken, hiddenOutside, hiddenFuture, hiddenForeign, hiddenFund, hiddenReturned } = filteredRows();
+    renderScopeNote({ outside: hiddenOutside, foreign: hiddenForeign, fund: hiddenFund, returned: hiddenReturned, future: hiddenFuture });
     require('./misfiled-note').renderMisfiledNote(ctx, $('#txScopeNote'), $('#txWholeHistory').checked ? null : S.period);
     let list = filtered;
     /* Window the table. The old shape sliced to 800 and built every one: ~13,600
@@ -934,7 +942,7 @@ module.exports = function registerTransactions(ctx) {
     const listedBy = new Map((S.categories || []).map(c => [c.name, c.subcategories || []]));
     const catDots = new Map();
     for (const c of S.categories || []) if (c && c.name && DOT_HEX.test(String(c.color || ''))) catDots.set(c.name, c.color);
-    const env = { usesSubs, inUse, listedBy, catDots };
+    const env = { usesSubs, inUse, listedBy, catDots, suspects: suspects() };
     const t = $('#txTable'); t.empty();
     const phone = syncPhone();
     const ledger = $('#txLedger');
@@ -979,9 +987,10 @@ module.exports = function registerTransactions(ctx) {
        below are built from it (dom.js refocus). Position, not identity, on
        purpose: after a delete the row that takes index i is the one the
        reader should be on next, and a transaction has no id to key by anyway. */
+    const asks = returnedChips(suspects, (_, i) => returnedButton(list[i], i));
     for (const [i, item] of list.entries()) {
       const r = item._row;
-      const mark = () => touch(item);
+      const mark = () => { touch(item); asks.sync(); };
       /* The row itself is keyed, as the landing for "Show more". Not the
          category control, the first thing in it a reader could Tab to:
          deferredCatSelect swaps to a real <select> and opens its picker the
@@ -991,7 +1000,7 @@ module.exports = function registerTransactions(ctx) {
       let catTd = null;
       body.append(el('tr', { 'data-focus-key': `row:${i}` },
         el('td', { class: 'text-muted' }, r.date),
-        el('td', {}, r.desc),
+        asks.add(r, i, el('td', {}, r.desc)),
         el('td', { class: 'text-muted' }, item.label),
         // deferredCatSelect: a button until first use. See categories.js — at a
         // full page of rows this is the difference between 0 and 100 native
@@ -1012,6 +1021,7 @@ module.exports = function registerTransactions(ctx) {
         el('td', {}, ...[splitButton(item, i), copyButton(item, i), deleteButton(item, i)].filter(Boolean))));
       cat.drawSub(catTd);
     }
+    asks.sync();
     if (!list.length) body.append(el('tr', {}, el('td', { colspan: '8', class: 'text-muted' }, i18n.t('tx.none'))));
     if (total > list.length) {
       body.append(el('tr', {}, el('td', { colspan: '8', style: 'padding:0' }, showMoreButton(list.length, total))));
@@ -1079,6 +1089,36 @@ module.exports = function registerTransactions(ctx) {
        a copy nobody saw must not fill the next ordinary Add. */
     if (addDraft === draft) addDraft = null;
     refocusList([$('#txAdd')]);
+  }
+
+  /* ----------------------- "Returned debit order?" --------------------------
+     A savings debit order the bank returned, where the return is filed under
+     something else: a rule read "returned" as a fee, or nobody has filed it.
+     The figures leave the pair out only once both rows are under one category
+     (ledger.js returnedPairs), and only the reader knows that this money is
+     that debit coming back. So the row asks, and a yes changes this one row's
+     category: not Excluded, no rule taught or corrected (the next row a rule
+     files this way may be a real fee), and nothing on disk until Save.
+
+     Late bound and guarded: period.js registers separately. */
+  const suspects = () => (typeof ctx.suspectedReturnRows === 'function' ? ctx.suspectedReturnRows() : new Map());
+  function returnedButton(item, i, opts = {}) {
+    return returnedChip(item._row, i, () => { if (opts.before) opts.before(); fileReturned(item, i); }, opts.cls);
+  }
+  async function fileReturned(item, i) {
+    const r = item._row;
+    const op = opWriterOf(ctx);
+    // Read again: an edit since the page was drawn may have settled it.
+    const debit = suspects().get(r);
+    if (debit) {
+      const go = await askReturnedDebit(ctx, { back: r, debit, amount: rowMoney(r.amount, item) });
+      if (!go || afterDialog(op)) return;
+      setRowCategory(r, debit.cat);
+      touch(item);
+      toast(i18n.t('tx.returned.done', { cat: debit.cat }));
+    }
+    renderTransactions();
+    refocusList([`ret:${i}`, `row:${i}`]);
   }
 
   /* ------------------------------- splitting -------------------------------
@@ -2505,7 +2545,7 @@ module.exports = function registerTransactions(ctx) {
   /* The phone layout (views/tx-phone.js). Built here, after every function it
      is handed is defined; it is used only at render time. */
   const phoneUi = createTxPhone(ctx, {
-    amountParts, splitChipInfo, categoryControl, noteInput, excludedCell, splitButton, copyButton, deleteButton,
+    amountParts, splitChipInfo, categoryControl, noteInput, excludedCell, splitButton, copyButton, deleteButton, returnedButton,
     touch, unreadableWhy, rowFlow, lazyCatSelect, syncPhone,
     rerender: () => renderTransactions(),
     isEdited: r => editedRows.has(r),

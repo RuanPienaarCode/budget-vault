@@ -517,6 +517,10 @@ module.exports = {
     one: '{count} ligne payée depuis un fonds d\'épargne est masquée',
     other: '{count} lignes payées depuis un fonds d\'épargne sont masquées',
   },
+  'tx.returned.hidden': {
+    one: '{count} ligne de prélèvement rejeté est masquée',
+    other: '{count} lignes de prélèvements rejetés sont masquées',
+  },
   'tx.count.window': {
     one: '{shown} sur {total} ligne',
     other: '{shown} sur {total} lignes',
@@ -826,7 +830,7 @@ module.exports = {
   'bx.doc.noteForeign': 'Les comptes en {list} ne sont inclus dans aucun chiffre ici — il n\'y a pas de taux de change dans ce fichier pour les combiner.',
   'bx.doc.noteInProgress': '{period} est encore en cours, donc ses chiffres ne couvrent qu\'une partie d\'une période et font baisser la moyenne.',
   'bx.doc.noteWide': 'Les colonnes mois par mois ne tiennent pas sur une page pour autant de périodes — les exports Excel et CSV incluent chaque mois.',
-  'bx.doc.noteTx': 'Les lignes qui ne font pas partie des chiffres du budget ci-dessus sont tout de même listées, et chacune indique son motif dans la colonne Repère — exclue, virement, compte hors budget, autre devise, payée depuis un fonds, planifiée (datée après aujourd\'hui) ou parent réparti.',
+  'bx.doc.noteTx': 'Les lignes qui ne font pas partie des chiffres du budget ci-dessus sont tout de même listées, et chacune indique son motif dans la colonne Repère — exclue, virement, compte hors budget, autre devise, payée depuis un fonds, prélèvement rejeté, planifiée (datée après aujourd\'hui) ou parent réparti.',
   'bx.doc.amountsIn': 'Montants en {currency}.',
   'bx.doc.noteNoBudget': 'Aucun budget n\'a été défini pour cette période : seuls les montants réels figurent ici.',
   'bx.doc.exactHeading': 'Réel par catégorie · {from} au {to}',
@@ -1989,6 +1993,7 @@ module.exports = {
   'bx.doc.flagOutside': 'compte hors budget',
   'bx.doc.flagForeign': 'autre devise',
   'bx.doc.flagFund': 'payée depuis un fonds',
+  'bx.doc.flagReturned': 'prélèvement rejeté',
   'bx.doc.flagScheduled': 'planifiée',
   'bx.doc.inProgress': '(en cours)',
   'bx.problem.managedFolder': 'Ceci se trouve dans {folder}, un dossier que cette application gère et dont elle relit les données — les exportations en sont tenues à l\'écart. Choisissez un autre dossier.',
@@ -2034,7 +2039,7 @@ module.exports = {
   'tx.filter.account': 'compte : {name}',
   'tx.filter.category': 'catégorie : {name}',
   'tx.filter.search': 'recherche : « {text} »',
-  'tx.filter.dashboard': 'les lignes comptées par le Tableau de bord : dans le budget, devise locale, non payées depuis un fonds d\'épargne',
+  'tx.filter.dashboard': 'les lignes comptées par le Tableau de bord : dans le budget, devise locale, non payées depuis un fonds d\'épargne, hors prélèvements rejetés',
   'tx.filter.today': 'datées jusqu\'à aujourd\'hui seulement',
   'tx.bulk.failedNone': 'Arrêté avant qu\'un fichier ne soit modifié ({error}) — rien n\'a été supprimé',
   'tx.bulk.doneOneFile': '{count} lignes supprimées d\'1 fichier · une copie est dans {path}',
@@ -2222,6 +2227,19 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filtres (actifs)',
   'tx.ledger.done': 'Terminé',
   'tx.ledger.exclTag': 'Exclue',
+  'tx.ledger.returnedTag': 'Rejeté ?',
+  /* A savings debit order the bank returned, filed elsewhere: asked about on
+     Transactions and in the import review (views/returned-ask.js), never
+     decided. `old` is the category the row is under now.
+     Machine-assisted translation, not native-reviewed. */
+  'tx.returned.chip': 'Prélèvement rejeté ?',
+  'tx.returned.aria': 'Prélèvement rejeté ? {desc}, {date}',
+  'tx.returned.title': 'Est-ce un prélèvement rejeté ?',
+  'tx.returned.msg': '{amount} sont arrivés le {date}, et le même montant est parti de ce compte vers {cat} le {outDate}. Si la banque a rejeté ce prélèvement, classez aussi cette ligne dans {cat}. Les deux lignes s’annulent alors : aucune ne compte comme dépense, comme remboursement ou comme argent mis de côté. Elle est maintenant dans {old}. S’il s’agit d’un autre argent, laissez-la telle quelle.',
+  'tx.returned.confirm': 'Classer dans {cat}',
+  'tx.returned.keep': 'Laisser tel quel',
+  'tx.returned.done': 'Classée dans {cat}. Enregistrez les modifications pour la conserver.',
+  'imp.returned.done': 'Classée dans {cat}. Ce sera enregistré à l’import des lignes.',
   'tx.ledger.splitTag': 'Répartie',
   'tx.ledger.hasNote': 'A une note',
   'tx.ledger.net': 'Net {amount}',

@@ -438,7 +438,7 @@ function transactionsMarkdown(rows, meta, money, symbolFor) {
     /* Said plainly rather than left for the reader to work out from a column
        of blanks: a total that ignores some listed rows has to explain itself. */
     ...(rows.length !== kept.length
-      ? [`Totals cover ${kept.length} of ${rows.length} rows — excluded, transfer and non-budget rows are listed but not counted.`, '']
+      ? [`Totals cover ${kept.length} of ${rows.length} rows — excluded, transfer, non-budget and returned debit order rows are listed but not counted.`, '']
       : []),
     ...(foreignSymbols.length
       /* The same symbols as the Currency cell, so the same escape: this line

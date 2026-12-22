@@ -508,6 +508,9 @@ module.exports = {
   'tx.fund.hidden': {
     other: '{count} baris yang dibayar dari dana tabungan disembunyikan',
   },
+  'tx.returned.hidden': {
+    other: '{count} baris autodebet yang dikembalikan disembunyikan',
+  },
   'tx.count.window': {
     other: '{shown} dari {total} baris',
   },
@@ -788,7 +791,7 @@ module.exports = {
   'bx.doc.noteForeign': 'Rekening dalam {list} tidak disertakan dalam angka apa pun di sini — tidak ada kurs di file ini untuk menggabungkannya.',
   'bx.doc.noteInProgress': '{period} masih berjalan, jadi angkanya hanya untuk sebagian periode dan menurunkan rata-rata.',
   'bx.doc.noteWide': 'Kolom bulan demi bulan tidak muat dalam satu halaman untuk periode sebanyak ini — ekspor Excel dan CSV memuat setiap bulan.',
-  'bx.doc.noteTx': 'Baris yang bukan bagian dari angka anggaran di atas tetap dicantumkan, dan masing-masing mencatat alasannya di kolom Penanda — di luar anggaran, transfer, akun di luar anggaran, mata uang lain, dibayar dari dana, terjadwal (bertanggal setelah hari ini), atau asal pecahan.',
+  'bx.doc.noteTx': 'Baris yang bukan bagian dari angka anggaran di atas tetap dicantumkan, dan masing-masing mencatat alasannya di kolom Penanda — di luar anggaran, transfer, akun di luar anggaran, mata uang lain, dibayar dari dana, autodebet dikembalikan, terjadwal (bertanggal setelah hari ini), atau asal pecahan.',
   'bx.doc.amountsIn': 'Jumlah dalam {currency}.',
   'bx.doc.noteNoBudget': 'Tidak ada anggaran yang ditetapkan untuk periode ini, jadi hanya angka aktual yang ditampilkan.',
   'bx.doc.exactHeading': 'Realisasi per kategori · {from} sampai {to}',
@@ -1909,6 +1912,7 @@ module.exports = {
   'bx.doc.flagOutside': 'akun di luar anggaran',
   'bx.doc.flagForeign': 'mata uang lain',
   'bx.doc.flagFund': 'dibayar dari dana',
+  'bx.doc.flagReturned': 'autodebet dikembalikan',
   'bx.doc.flagScheduled': 'terjadwal',
   'bx.doc.inProgress': '(berjalan)',
   'bx.problem.managedFolder': 'Ini ada di dalam {folder}, folder yang dikelola aplikasi ini dan dibaca kembali datanya — ekspor dijauhkan dari folder itu. Pilih folder lain.',
@@ -1947,7 +1951,7 @@ module.exports = {
   'tx.filter.account': 'rekening: {name}',
   'tx.filter.category': 'kategori: {name}',
   'tx.filter.search': 'pencarian: "{text}"',
-  'tx.filter.dashboard': 'baris yang dihitung Dasbor: di dalam anggaran, mata uang utama, tidak dibayar dari dana tabungan',
+  'tx.filter.dashboard': 'baris yang dihitung Dasbor: di dalam anggaran, mata uang utama, tidak dibayar dari dana tabungan, bukan autodebet yang dikembalikan',
   'tx.filter.today': 'hanya yang bertanggal sampai hari ini',
   'tx.bulk.failedNone': 'Berhenti sebelum ada berkas yang berubah ({error}) — tidak ada yang dihapus',
   'tx.bulk.doneOneFile': '{count} baris dihapus dari 1 berkas · salinannya ada di {path}',
@@ -2131,6 +2135,19 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filter (aktif)',
   'tx.ledger.done': 'Selesai',
   'tx.ledger.exclTag': 'Luar',
+  'tx.ledger.returnedTag': 'Dikembalikan?',
+  /* A savings debit order the bank returned, filed elsewhere: asked about on
+     Transactions and in the import review (views/returned-ask.js), never
+     decided. `old` is the category the row is under now.
+     Machine-assisted translation, not native-reviewed. */
+  'tx.returned.chip': 'Autodebet dikembalikan?',
+  'tx.returned.aria': 'Autodebet dikembalikan? {desc}, {date}',
+  'tx.returned.title': 'Apakah ini autodebet yang dikembalikan?',
+  'tx.returned.msg': '{amount} masuk pada {date}, dan jumlah yang sama keluar dari rekening ini ke {cat} pada {outDate}. Jika bank mengembalikan autodebet itu, masukkan baris ini ke {cat} juga. Kedua baris lalu saling meniadakan: tidak ada yang dihitung sebagai pengeluaran, pengembalian dana, atau uang yang disisihkan. Sekarang baris ini ada di {old}. Jika ini uang lain, biarkan saja.',
+  'tx.returned.confirm': 'Masukkan ke {cat}',
+  'tx.returned.keep': 'Biarkan saja',
+  'tx.returned.done': 'Dimasukkan ke {cat}. Simpan perubahan agar tetap tersimpan.',
+  'imp.returned.done': 'Dimasukkan ke {cat}. Ini disimpan saat Anda mengimpor baris.',
   'tx.ledger.splitTag': 'Dipecah',
   'tx.ledger.hasNote': 'Ada catatan',
   'tx.ledger.net': 'Bersih {amount}',

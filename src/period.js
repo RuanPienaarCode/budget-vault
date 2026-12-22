@@ -24,8 +24,8 @@ const { reconcile } = require('./reconcile');
    defect this whole audit keeps finding. */
 const { savedFromOutside, poolCatType } = require('./savings-math');
 const { budgetUsedShare, budgetSpent, assumedProvision } = require('./money-flow');
-const { SET_ASIDE_TYPES, isPoolAccount } = require('./vocabulary');
-const { stamp, tally, subcategoryTotals, LENSES, keeps } = require('./ledger');
+const { SET_ASIDE_TYPES, isSetAsideType, isPoolAccount } = require('./vocabulary');
+const { stamp, tally, subcategoryTotals, LENSES, keeps, returnedPairs, suspectedReturns } = require('./ledger');
 const { fileOutsideWindow, uncountedRows, summariseMisfiled } = require('./misfiled');
 const { makeRenderPass } = require('./render-pass');
 
@@ -238,7 +238,7 @@ module.exports = function registerPeriod(ctx) {
        no figure under it (the rule unreadableAmounts in figures.js follows).
        Stamped by the ledger itself, so the vetoes are LENSES.BUDGET's. */
     if (!o.budgetOnly || !found.length) return found;
-    const stamped = stamp(found.map(({ file, row }) => ({ ...row, label: file.label })), ledgerEnv());
+    const stamped = stamp(found.map(({ file, row }) => ({ ...row, label: file.label, _row: row })), ledgerEnv());
     return found.filter((_, i) => keeps(LENSES.BUDGET, stamped[i]));
   }
   /* { count, files: [{ label, month, rel, count }] } — what a page prints. A
@@ -551,7 +551,7 @@ module.exports = function registerPeriod(ctx) {
   }
   /* The env the ledger stamps rows against: every household fact a veto
      reads, resolved once per call. `fixedCats` rides along for the HOUSEHOLD
-     lens's `fixed` slice. */
+     lens's `fixed` slice, `returnedRows` for the pairs a window cannot see. */
   function ledgerEnv() {
     const sets = folderSets();
     return {
@@ -559,9 +559,32 @@ module.exports = function registerPeriod(ctx) {
       foreignLabels: sets.foreign,
       earmarkedLabels: sets.earmarked,
       fixedCats: new Set(S.categories.filter(c => c.fixed).map(c => c.name)),
+      returnedRows: returnedRows(),
       catType, catKnown,
     };
   }
+  /* ADR-0007 · A contribution that came straight back is not set aside. Paired
+     over every row in the vault, so a return after payday still finds its debit.
+     Misfiled rows pair too: the bank did return the money. */
+  function returnedRows() {
+    return renderPass.memo('returnedRows', () => {
+      const cats = setAsideCats();
+      return returnedPairs(vaultRows(r => cats.has(r.cat)), catType);
+    });
+  }
+  /* The rows to ask about: Map(inflow row → the savings debit it mirrors). The
+     answer is the reader's; until then no figure reads this. */
+  function suspectedReturnRows() {
+    return renderPass.memo('suspectedReturns', () => {
+      const cats = setAsideCats();
+      return suspectedReturns(vaultRows(r => r.amount > 0 || cats.has(r.cat)), catType, returnedRows());
+    });
+  }
+  /* catType walks the category list, so it is asked once per category here and
+     not once per row of a five-year vault. */
+  const setAsideCats = () => new Set(S.categories.map(c => c.name).filter(n => isSetAsideType(catType(n))));
+  const vaultRows = want => Object.values(S.txFiles)
+    .flatMap(f => f.rows.filter(want).map(r => ({ ...r, label: f.label, _row: r })));
   /* Every row in the window, stamped once. The one entry point a period
      figure should take. */
   /* ADR-0007 · One stamped ledger per render pass. Outside a pass (the headless
@@ -760,7 +783,7 @@ module.exports = function registerPeriod(ctx) {
     budgetBucket,
     /* ADR-0006 Phase 2. The ledger and its lenses, for every consumer that
        needs a period figure the three named seams do not already hand back. */
-    ledgerEnv, ledger, tally, LENSES,
+    ledgerEnv, ledger, tally, LENSES, suspectedReturnRows,
     /* The render pass. `figuresPass(fn)` runs fn inside one; `passMemo` keeps
        a value for the length of it and for no longer; `renderPassState` is
        the instance, for the guard test's recompute-on-every-hit hook. */

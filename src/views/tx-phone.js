@@ -14,7 +14,8 @@
      - the LEDGER: rows grouped under sticky day headers (date left, the day's
        net right), each row two lines — the merchant and the amount, then the
        category's colour dot, "category · account", a tag where the row is
-       Excluded / a split parent / unreadable, and a note icon. There is no
+       Excluded / a split parent / a possible returned debit order / unreadable,
+       and a note icon. There is no
        initial chip before the merchant.
      - the ROW SHEET, opened by tapping a row: every control the table's row has.
      - the FILTER SHEET, opened by the filter button in the top bar: the account,
@@ -127,6 +128,7 @@ module.exports = function createTxPhone(ctx, kit) {
     } else if (r.excluded) {
       tags.push(el('span', { class: 'txm-tag', title: i18n.t('tx.title.excl') }, i18n.t('tx.ledger.exclTag')));
     }
+    if (env.suspects.has(r)) tags.push(el('span', { class: 'txm-tag' }, i18n.t('tx.ledger.returnedTag')));
     if (p.unreadable) tags.push(el('span', { class: 'txm-tag is-warn' }, i18n.t('tx.amount.unreadable')));
     const dot = env.catDots.get(r.cat);
     const edited = kit.isEdited(r);
@@ -234,6 +236,9 @@ module.exports = function createTxPhone(ctx, kit) {
       ...[kit.splitButton(item, i, { cls: 'txm-ab', text: i18n.t('tx.ledger.split'), before }),
         kit.copyButton(item, i, { cls: 'txm-ab', text: i18n.t('tx.ledger.copy'), before }),
         kit.deleteButton(item, i, { cls: 'txm-ab is-del', text: i18n.t('tx.ledger.delete'), before })].filter(Boolean));
+    /* The question on a possible returned debit order opens a dialog too. */
+    const asked = env.suspects.has(r)
+      ? el('div', { class: 'txm-acts3' }, kit.returnedButton(item, i, { cls: 'txm-ab', before })) : null;
     /* A split parent's chip opens a confirmation (re-exclude, or un-split). */
     if (excl && excl.tagName === 'BUTTON') excl.addEventListener('click', before);
 
@@ -241,7 +246,7 @@ module.exports = function createTxPhone(ctx, kit) {
     const handle = openBottomSheet({
       root, $, className: 'txm-edit',
       labelId, header,
-      body: [unreadableWhy, catField, subHost, note, exclField, acts].filter(Boolean),
+      body: [unreadableWhy, asked, catField, subHost, note, exclField, acts].filter(Boolean),
       done: i18n.t('tx.ledger.done'),
       returnFocus: () => (ledgerEl && typeof ledgerEl.querySelector === 'function'
         ? ledgerEl.querySelector(`[data-focus-key="row:${i}"]`) : null),

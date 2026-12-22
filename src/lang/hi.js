@@ -527,6 +527,10 @@ module.exports = {
     one: 'बचत फ़ंड से भुगतान की गई {count} पंक्ति छिपी है',
     other: 'बचत फ़ंड से भुगतान की गई {count} पंक्तियाँ छिपी हैं',
   },
+  'tx.returned.hidden': {
+    one: 'लौटाए गए ऑटो-डेबिट की {count} पंक्ति छिपी है',
+    other: 'लौटाए गए ऑटो-डेबिट की {count} पंक्तियाँ छिपी हैं',
+  },
   'tx.count.window': {
     one: '{total} में से {shown} पंक्ति',
     other: '{total} में से {shown} पंक्तियाँ',
@@ -828,7 +832,7 @@ module.exports = {
   'bx.doc.noteForeign': '{list} में खाते यहाँ किसी भी आँकड़े में शामिल नहीं हैं — इस फ़ाइल में उन्हें मिलाने के लिए कोई विनिमय दर नहीं है।',
   'bx.doc.noteInProgress': '{period} अभी भी चल रही है, इसलिए इसके आँकड़े अवधि के केवल एक हिस्से के हैं और औसत को नीचे खींचते हैं।',
   'bx.doc.noteWide': 'इतनी अवधियों के लिए महीने-दर-महीने कॉलम एक पेज पर नहीं आते — Excel और CSV निर्यात में हर महीना शामिल है।',
-  'bx.doc.noteTx': 'जो पंक्तियाँ ऊपर के बजट आँकड़ों का हिस्सा नहीं हैं, वे फिर भी सूचीबद्ध हैं, और हर एक अपना कारण निशान कॉलम में बताती है — बजट से बाहर, ट्रांसफ़र, बजट से बाहर का खाता, दूसरी मुद्रा, फ़ंड से चुकाया गया, निर्धारित (आज के बाद की तारीख), या बँटवारा मूल।',
+  'bx.doc.noteTx': 'जो पंक्तियाँ ऊपर के बजट आँकड़ों का हिस्सा नहीं हैं, वे फिर भी सूचीबद्ध हैं, और हर एक अपना कारण निशान कॉलम में बताती है — बजट से बाहर, ट्रांसफ़र, बजट से बाहर का खाता, दूसरी मुद्रा, फ़ंड से चुकाया गया, लौटाया गया ऑटो-डेबिट, निर्धारित (आज के बाद की तारीख), या बँटवारा मूल।',
   'bx.doc.amountsIn': 'राशियाँ {currency} में।',
   'bx.doc.noteNoBudget': 'इस अवधि के लिए कोई बजट तय नहीं था, इसलिए यहाँ केवल वास्तविक आँकड़े हैं।',
   'bx.doc.exactHeading': 'श्रेणी अनुसार असल · {from} से {to} तक',
@@ -1990,6 +1994,7 @@ module.exports = {
   'bx.doc.flagOutside': 'बजट से बाहर का खाता',
   'bx.doc.flagForeign': 'दूसरी मुद्रा',
   'bx.doc.flagFund': 'फ़ंड से चुकाया गया',
+  'bx.doc.flagReturned': 'लौटाया गया ऑटो-डेबिट',
   'bx.doc.flagScheduled': 'निर्धारित',
   'bx.doc.inProgress': '(जारी)',
   'bx.problem.managedFolder': 'यह {folder} के अंदर है, जिस फ़ोल्डर को यह ऐप संभालता है और जिससे डेटा वापस पढ़ता है — एक्सपोर्ट को उससे बाहर रखा जाता है। कोई दूसरा फ़ोल्डर चुनें।',
@@ -2035,7 +2040,7 @@ module.exports = {
   'tx.filter.account': 'खाता: {name}',
   'tx.filter.category': 'श्रेणी: {name}',
   'tx.filter.search': 'खोज: "{text}"',
-  'tx.filter.dashboard': 'डैशबोर्ड जिन पंक्तियों को गिनता है: बजट के भीतर, घरेलू मुद्रा, बचत कोष से न चुकाई गई',
+  'tx.filter.dashboard': 'डैशबोर्ड जिन पंक्तियों को गिनता है: बजट के भीतर, घरेलू मुद्रा, बचत कोष से न चुकाई गई, लौटाया गया ऑटो-डेबिट नहीं',
   'tx.filter.today': 'सिर्फ़ आज तक की तारीख़ वाली',
   'tx.bulk.failedNone': 'किसी भी फ़ाइल के बदलने से पहले रुक गए ({error}) — कुछ भी नहीं मिटाया गया',
   'tx.bulk.doneOneFile': '1 फ़ाइल से {count} पंक्तियाँ मिटाईं · एक प्रति {path} में है',
@@ -2223,6 +2228,19 @@ module.exports = {
   'tx.ledger.filtersOn': 'फ़िल्टर (चालू)',
   'tx.ledger.done': 'हो गया',
   'tx.ledger.exclTag': 'बाहर',
+  'tx.ledger.returnedTag': 'लौटा?',
+  /* A savings debit order the bank returned, filed elsewhere: asked about on
+     Transactions and in the import review (views/returned-ask.js), never
+     decided. `old` is the category the row is under now.
+     Machine-assisted translation, not native-reviewed. */
+  'tx.returned.chip': 'लौटाया गया ऑटो-डेबिट?',
+  'tx.returned.aria': 'लौटाया गया ऑटो-डेबिट? {desc}, {date}',
+  'tx.returned.title': 'क्या यह लौटाया गया ऑटो-डेबिट है?',
+  'tx.returned.msg': '{date} को {amount} आए, और इतनी ही रकम {outDate} को इसी खाते से {cat} में गई थी। अगर बैंक ने वह ऑटो-डेबिट लौटाया है, तो इस पंक्ति को भी {cat} में रखें। तब दोनों पंक्तियाँ एक-दूसरे को काट देती हैं: कोई भी ख़र्च, वापसी या अलग रखे पैसे में नहीं गिनी जाती। अभी यह {old} में है। अगर यह कोई और पैसा है, तो इसे ऐसे ही रहने दें।',
+  'tx.returned.confirm': '{cat} में रखें',
+  'tx.returned.keep': 'ऐसे ही रहने दें',
+  'tx.returned.done': '{cat} में रखा गया। बनाए रखने के लिए बदलाव सहेजें।',
+  'imp.returned.done': '{cat} में रखा गया। पंक्तियाँ आयात करने पर यह सहेजा जाएगा।',
   'tx.ledger.splitTag': 'बँटी',
   'tx.ledger.hasNote': 'नोट है',
   'tx.ledger.net': 'कुल {amount}',

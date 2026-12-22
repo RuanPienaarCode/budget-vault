@@ -526,6 +526,10 @@ module.exports = {
     one: 'umqolo ongu-{count} ohlawulwe kwingxowa-mali yolondolozo ufihliwe',
     other: 'imiqolo engu-{count} ehlawulwe kwingxowa-mali yolondolozo ifihliwe',
   },
+  'tx.returned.hidden': {
+    one: 'umqolo ongu-{count} we-debit order ebuyisiweyo ufihliwe',
+    other: 'imiqolo engu-{count} yee-debit order ezibuyisiweyo ifihliwe',
+  },
   'tx.count.window': {
     one: '{shown} kumgca ongu-{total}',
     other: '{shown} kwimigca engu-{total}',
@@ -827,7 +831,7 @@ module.exports = {
   'bx.doc.noteForeign': 'Iiakhawunti ku-{list} azibandakanywanga kwanaliphi na inani apha — akukho zinga lokutshintshiselana kule fayile lokuzidibanisa.',
   'bx.doc.noteInProgress': '{period} isaqhubeka, ngoko amanani ayo ngawenxalenye yexesha kuphela kwaye ehlisa umyinge.',
   'bx.doc.noteWide': 'Iikholam zenyanga ngenyanga azingeni kwiphepha elinye kumaxesha amaninzi kangaka — ukukhutshwa kwe-Excel ne-CSV kuthwala inyanga nganye.',
-  'bx.doc.noteTx': 'Imigca engeyonxalenye yamanani ebhajethi angentla isadweliswa, kwaye nganye iqulethe isizathu sayo kwikholam yoPhawu — ekhutshiweyo, utshintshiselwano, iakhawunti engekho kwibhajethi, enye imali, ihlawulwe kwisikhwama, icwangciselwe (enomhla emva kwanamhlanje), okanye intloko eyahlulweyo.',
+  'bx.doc.noteTx': 'Imigca engeyonxalenye yamanani ebhajethi angentla isadweliswa, kwaye nganye iqulethe isizathu sayo kwikholam yoPhawu — ekhutshiweyo, utshintshiselwano, iakhawunti engekho kwibhajethi, enye imali, ihlawulwe kwisikhwama, i-debit order ebuyisiweyo, icwangciselwe (enomhla emva kwanamhlanje), okanye intloko eyahlulweyo.',
   'bx.doc.amountsIn': 'Izixa zikwi-{currency}.',
   'bx.doc.noteNoBudget': 'Akukho bhajethi ibibekelwe eli xesha, ngoko ke ngamanani okwenene kuphela.',
   'bx.doc.exactHeading': 'Okwenzekileyo ngedidi · {from} ukuya {to}',
@@ -1998,6 +2002,7 @@ module.exports = {
   'bx.doc.flagOutside': 'iakhawunti engekho kwibhajethi',
   'bx.doc.flagForeign': 'enye imali',
   'bx.doc.flagFund': 'ihlawulwe kwisikhwama',
+  'bx.doc.flagReturned': 'i-debit order ebuyisiweyo',
   'bx.doc.flagScheduled': 'icwangciselwe',
   'bx.doc.inProgress': '(iyaqhubeka)',
   'bx.problem.managedFolder': 'Oku kungaphakathi kwe-{folder}, ifolda elawulwa yile app kwaye ifunda kuyo idatha kwakhona — ii-export zigcinwa ngaphandle kwayo. Khetha enye ifolda.',
@@ -2043,7 +2048,7 @@ module.exports = {
   'tx.filter.account': 'iakhawunti: {name}',
   'tx.filter.category': 'udidi: {name}',
   'tx.filter.search': 'ukukhangela: "{text}"',
-  'tx.filter.dashboard': 'imigca ebalwa yiDeshbhodi: ngaphakathi kwebhajethi, imali yasekhaya, ingahlawulwanga kwisikhwama sokonga',
+  'tx.filter.dashboard': 'imigca ebalwa yiDeshbhodi: ngaphakathi kwebhajethi, imali yasekhaya, ingahlawulwanga kwisikhwama sokonga, ingeyiyo i-debit order ebuyisiweyo',
   'tx.filter.today': 'zinomhla ukuya kutsho namhlanje kuphela',
   'tx.bulk.failedNone': 'Kumiswe phambi kokuba nayiphi na ifayile itshintshwe ({error}) — akukho kucinywe nto',
   'tx.bulk.doneOneFile': 'Kucinywe imigca engu-{count} kwifayile enye · ikopi ikwi-{path}',
@@ -2231,6 +2236,19 @@ module.exports = {
   'tx.ledger.filtersOn': 'Izihluzi (zivuliwe)',
   'tx.ledger.done': 'Kugqityiwe',
   'tx.ledger.exclTag': 'Ekhut.',
+  'tx.ledger.returnedTag': 'Ibuyisiwe?',
+  /* A savings debit order the bank returned, filed elsewhere: asked about on
+     Transactions and in the import review (views/returned-ask.js), never
+     decided. `old` is the category the row is under now.
+     Machine-assisted translation, not native-reviewed. */
+  'tx.returned.chip': 'I-debit order ebuyisiweyo?',
+  'tx.returned.aria': 'I-debit order ebuyisiweyo? {desc}, {date}',
+  'tx.returned.title': 'Ingaba le yi-debit order ebuyisiweyo?',
+  'tx.returned.msg': 'I-{amount} ingene ngo-{date}, kwaye isixa esifanayo siphume kule akhawunti saya ku-{cat} ngo-{outDate}. Ukuba ibhanki iyibuyisile loo debit order, faka nalo mqolo phantsi kwe-{cat}. Ngoko le miqolo mibini iyacimana: akukho nomnye obalwa njengenkcitho, njengembuyekezo okanye njengemali ebekelwe bucala. Ngoku uphantsi kwe-{old}. Ukuba yenye imali, wuyeke unjalo.',
+  'tx.returned.confirm': 'Faka phantsi kwe-{cat}',
+  'tx.returned.keep': 'Wuyeke unjalo',
+  'tx.returned.done': 'Ufakwe phantsi kwe-{cat}. Gcina utshintsho ukuze uhlale.',
+  'imp.returned.done': 'Ufakwe phantsi kwe-{cat}. Uyagcinwa xa ungenisa imiqolo.',
   'tx.ledger.splitTag': 'Yahlulwe',
   'tx.ledger.hasNote': 'Inenqaku',
   'tx.ledger.net': 'Net {amount}',

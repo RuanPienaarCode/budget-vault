@@ -511,6 +511,10 @@ module.exports = {
     one: '{count} ry uit \'n spaarfonds betaal is versteek',
     other: '{count} rye uit \'n spaarfonds betaal is versteek',
   },
+  'tx.returned.hidden': {
+    one: '{count} ry van \'n teruggestuurde debietorder is versteek',
+    other: '{count} rye van teruggestuurde debietorders is versteek',
+  },
   'tx.count.window': {
     one: '{shown} van {total} ry',
     other: '{shown} van {total} rye',
@@ -812,7 +816,7 @@ module.exports = {
   'bx.doc.noteForeign': 'Rekeninge in {list} is nie in enige syfer hier ingesluit nie — daar is geen wisselkoers in hierdie lêer om hulle mee te kombineer nie.',
   'bx.doc.noteInProgress': '{period} is nog aan die gang, so sy syfers is vir slegs \'n deel van \'n tydperk en trek die gemiddelde af.',
   'bx.doc.noteWide': 'Die maand-tot-maand kolomme pas nie op \'n bladsy vir so baie tydperke nie — die Excel- en CSV-uitvoere dra elke maand.',
-  'bx.doc.noteTx': 'Rye wat nie deel van die begrotingsyfers hierbo is nie, word steeds gelys, en elkeen dra sy rede in die Vlag-kolom — uitgesluit, \'n oorplasing, \'n nie-begrotingrekening, ander geldeenheid, uit \'n fonds betaal, geskeduleer (ná vandag gedateer), of \'n verdeeloorsprong.',
+  'bx.doc.noteTx': 'Rye wat nie deel van die begrotingsyfers hierbo is nie, word steeds gelys, en elkeen dra sy rede in die Vlag-kolom — uitgesluit, \'n oorplasing, \'n nie-begrotingrekening, ander geldeenheid, uit \'n fonds betaal, \'n teruggestuurde debietorder, geskeduleer (ná vandag gedateer), of \'n verdeeloorsprong.',
   'bx.doc.amountsIn': 'Bedrae in {currency}.',
   'bx.doc.noteNoBudget': 'Geen begroting is vir hierdie tydperk opgestel nie, dus is dit slegs werklike syfers.',
   'bx.doc.exactHeading': 'Werklik per kategorie · {from} tot {to}',
@@ -1975,6 +1979,7 @@ module.exports = {
   'bx.doc.flagOutside': 'nie-begrotingrekening',
   'bx.doc.flagForeign': 'ander geldeenheid',
   'bx.doc.flagFund': 'uit \'n fonds betaal',
+  'bx.doc.flagReturned': 'teruggestuurde debietorder',
   'bx.doc.flagScheduled': 'geskeduleer',
   'bx.doc.inProgress': '(aan die gang)',
   'bx.problem.managedFolder': 'Dit is binne {folder}, \'n vouer wat hierdie app bestuur en data uit terugles — uitvoere word daaruit weggehou. Kies \'n ander vouer.',
@@ -2020,7 +2025,7 @@ module.exports = {
   'tx.filter.account': 'rekening: {name}',
   'tx.filter.category': 'kategorie: {name}',
   'tx.filter.search': 'soek: "{text}"',
-  'tx.filter.dashboard': 'die rye wat die Paneelbord tel: binne die begroting, tuisvaluta, nie uit \'n spaarfonds betaal nie',
+  'tx.filter.dashboard': 'die rye wat die Paneelbord tel: binne die begroting, tuisvaluta, nie uit \'n spaarfonds betaal nie, nie \'n teruggestuurde debietorder nie',
   'tx.filter.today': 'net gedateer tot vandag',
   'tx.bulk.failedNone': 'Gestop voordat enige lêer verander is ({error}) — niks is geskrap nie',
   'tx.bulk.doneOneFile': '{count} rye uit 1 lêer geskrap · \'n kopie is in {path}',
@@ -2208,6 +2213,19 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filters (aan)',
   'tx.ledger.done': 'Klaar',
   'tx.ledger.exclTag': 'Uitgesl.',
+  'tx.ledger.returnedTag': 'Teruggestuur?',
+  /* A savings debit order the bank returned, filed elsewhere: asked about on
+     Transactions and in the import review (views/returned-ask.js), never
+     decided. `old` is the category the row is under now.
+     Machine-assisted translation, not native-reviewed. */
+  'tx.returned.chip': 'Teruggestuurde debietorder?',
+  'tx.returned.aria': 'Teruggestuurde debietorder? {desc}, {date}',
+  'tx.returned.title': 'Is dit \'n teruggestuurde debietorder?',
+  'tx.returned.msg': '{amount} het op {date} ingekom, en dieselfde bedrag het op {outDate} uit hierdie rekening na {cat} gegaan. As die bank daardie debietorder teruggestuur het, plaas hierdie ry ook onder {cat}. Die twee rye kanselleer mekaar dan uit: nie een tel as besteding, as terugbetaling of as geld wat eenkant gesit is nie. Dit is nou onder {old}. As dit ander geld is, los dit soos dit is.',
+  'tx.returned.confirm': 'Plaas onder {cat}',
+  'tx.returned.keep': 'Los dit soos dit is',
+  'tx.returned.done': 'Onder {cat} geplaas. Stoor die veranderinge om dit te behou.',
+  'imp.returned.done': 'Onder {cat} geplaas. Dit word gestoor wanneer jy die rye invoer.',
   'tx.ledger.splitTag': 'Verdeel',
   'tx.ledger.hasNote': 'Het \'n nota',
   'tx.ledger.net': 'Netto {amount}',
