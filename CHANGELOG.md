@@ -3,6 +3,43 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.70.0 — 2026-12-22
+
+More fixes from the December 2026 audit: a monthly income that could read a
+third too high, and several figures that did not say what they left out.
+
+### Fixed
+
+- **Salaries paid on the last day of the month.** When the three months used
+  for monthly income ended on the last day of a shorter month, four salaries
+  were counted instead of three, so 10 000 a month read as 13 333. Three are
+  now counted.
+- **"Averaged over your last completed period"** never said which period. The
+  Dashboard's health card, the Score and the Report now name the period, or
+  give the dates when there are several.
+- **"Already spent" amounts** now name the budget lines they come from, and the
+  Dashboard's spending chart says how much of that it does not show.
+- **Refunds on the Score.** The spending figure there is before refunds, and
+  the page now says so, as the Dashboard, Budget page and Report already did.
+- **Transactions on a phone.** A row that is left out of the day's net now says
+  "Not in budget".
+- **Keyboard focus** can be seen on the status pills and on the "still to go
+  out" row.
+- **The "Loaded" message** no longer appears every time the vault opens, only
+  after a reload you asked for.
+- **Chart dates.** In a 31-day period the last two date labels printed over
+  each other. The second-last one is now left out.
+
+### Good to know
+
+- One month-end case is still open. When the three months end on 28, 29 or
+  30 May, 30 July or 30 December, only two salaries paid on the last day of the
+  month are counted instead of three, so monthly income reads too low.
+- The new messages are in all twelve languages. The non-English wording has not
+  yet been checked by a first-language speaker.
+- The focus ring and the chart labels were checked by automated tests, not yet
+  by eye in Obsidian or on a phone.
+
 ## 1.69.0 — 2026-12-22
 
 A savings or investment debit order that the bank sends straight back no
