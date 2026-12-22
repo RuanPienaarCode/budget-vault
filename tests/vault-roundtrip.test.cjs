@@ -511,5 +511,30 @@ const FILES = {
     eq(sR2.receipts[0].items.map(i => i.category), ['Milk', 'Dairy & eggs'], 'receipts: a re-file survives a second real load, other rows untouched');
   }
 
+  /* ---- an HTML tag in an imported description (1.67.0 audit, O2) ----
+     Through the real loader and serializer both ways: a month file already
+     holding a raw tag loads as it always has, the save writes it inert, and
+     the file that save produced loads as the same row. */
+  {
+    const p = `${B}/Transactions/FNB Cheque/2026-07.md`;
+    const desc = 'EFT <img src="https://attacker.example/p.png"> A|B';
+    const raw = `---\naccount: "FNB Cheque"\nmonth: 2026-07\n---\n\n| Date | Description | Category | Amount | Excluded | Note |\n|---|---|---|---:|---|---|\n| 2026-07-01 | ${desc.replace('|', '\\|')} | Groceries | -10.00 |  | one<br>two |\n`;
+    const load = async text => {
+      const ctx = makeCtx({ ...FILES, [p]: text });
+      const s = await loadInto(ctx);
+      require('../src/categories')(ctx);
+      require('../src/views/transactions')(ctx);
+      const f = s.txFiles[Object.keys(s.txFiles).find(k => k.startsWith('FNB Cheque/2026-07'))];
+      return { row: f.rows[0], saved: ctx.serializeTxFile(f) };
+    };
+    const first = await load(raw);
+    eq([first.row.desc, first.row.note], [desc, 'one\ntwo'], 'html tag: a raw tag on disk loads as the text it is');
+    ok(first.saved.includes('EFT &#60;img src=') && !/<(?!br>)[a-z]/i.test(first.saved), 'html tag: the save writes no live tag');
+    ok(first.saved.includes('one<br>two'), 'html tag: the plugin\'s own <br> is still a line break');
+    const second = await load(first.saved);
+    eq([second.row.desc, second.row.note], [desc, 'one\ntwo'], 'html tag: and the saved file loads as the same row');
+    eq(second.saved, first.saved, 'html tag: a second save changes nothing');
+  }
+
   console.log(`PASS — full vault round-trip through the REAL loader + serializers (${checks} assertions).`);
 })().catch(e => { console.error(e); process.exit(1); });

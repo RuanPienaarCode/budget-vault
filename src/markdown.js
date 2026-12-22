@@ -63,6 +63,23 @@
    the old escMd wrote for a typed `!\[`, now reads as the `![` it is
    rendered as.
 
+   An HTML tag is the fourth (1.67.0 audit, O2). A Description of
+   `EFT <img src="https://attacker.example/p.png">` reached the month file as a
+   live tag, and an <iframe> the same way. A `<` that starts a tag (the next
+   character is a letter, `/`, `!` or `?`) is written `&#60;`, which renders as
+   `<` and is never markup. The app's own `<br>` stays live, and so does any
+   `<br>` already in the text, which has always read back as a line break. A
+   `<` after an odd run of backslashes is text already and keeps its bytes. A
+   typed `&#60;` before a tag name is written `&#38;#60;`, one `#38;` added per
+   level, so the pair stays exact for every string.
+
+   An entity rather than the backslash the bracket takes, for two reasons. A
+   backslash would change how an existing cell holding `\<name` reads, a shape
+   a Windows path can have; the only shape this changes is the characters
+   `&#60;` right before a tag name, which Obsidian was already showing as `<`.
+   And escMdText writes `\<`, which escMd must leave alone. A file already on
+   disk with a raw tag loads as the same value, and heals on its next save.
+
    escMd is no longer a fixed point of escMdText for text holding `![` or
    `[[`: escMdText writes those as `\!\[`, and escMd then reads the `\[` as a
    typed backslash and protects it. Nothing composes them (the exports run
@@ -86,6 +103,17 @@ function liveBracket(str, at) {
   while (a < str.length && str[a] === '\\') a++;
   return (b > 0 && (str[b - 1] === '!' || str[b - 1] === '[')) || str[a] === '[';
 }
+/* Would a `<` just before str[at] start a tag? The plugin's own <br> is not
+   one to stop. Asked of what follows, which neither half of the pair changes. */
+const startsTag = (str, at) => /[A-Za-z/!?]/.test(str.charAt(at)) && !str.startsWith('br>', at);
+/* `&#60;`, or that with its `&` itself escaped any number of times. Sticky, so
+   it is asked at one place and never searches ahead. */
+const LT_ENTITY = /&((?:#38;)*)#60;/y;
+function ltEntityAt(str, at) {
+  LT_ENTITY.lastIndex = at;
+  const m = LT_ENTITY.exec(str);
+  return m && startsTag(str, at + m[0].length) ? m : null;
+}
 function escMd(s) {
   const str = (s ?? '').toString();
   let out = '';
@@ -97,8 +125,11 @@ function escMd(s) {
       const run = str.slice(i, j);
       out += str[j] === '|' || (str[j] === '[' && liveBracket(str, j)) ? run + run : run;
       i = j - 1;
+      if (str[j] === '<' && run.length % 2) { out += '<'; i = j; }   // text already
       continue;
     }
+    if (ch === '<' && startsTag(str, i + 1)) { out += '&#60;'; continue; }
+    if (ch === '&' && ltEntityAt(str, i)) { out += '&#38;'; continue; }
     if (ch === '|') { out += '\\|'; continue; }
     if (ch === '[' && liveBracket(str, i)) { out += '\\['; continue; }
     if (ch === '\r') { if (str[i + 1] === '\n') i++; out += '<br>'; continue; }
@@ -113,6 +144,8 @@ function unescMd(s) {
   for (let i = 0; i < str.length; i++) {
     const ch = str[i];
     if (ch === '<' && str.startsWith('<br>', i)) { out += '\n'; i += 3; continue; }
+    const lt = ch === '&' ? ltEntityAt(str, i) : null;
+    if (lt) { out += lt[1] ? '&' + lt[1].slice(4) + '#60;' : '<'; i += lt[0].length - 1; continue; }
     if (ch === '\\') {
       let j = i;
       while (str[j] === '\\') j++;
@@ -135,8 +168,8 @@ function unescMd(s) {
 }
 
 /* Text for a GENERATED note — the Report today, the Transactions export next —
-   shown, never obeyed. escMd above guards the TABLE and the two openers that
-   fetch or transclude (`![`, `[[`): it escapes `|`, newlines and those, and
+   shown, never obeyed. escMd above guards the TABLE, the two openers that
+   fetch or transclude (`![`, `[[`) and HTML tags: it escapes `|`, newlines and those, and
    leaves every other piece of markdown live, which is what the vault's own
    month files can afford (unescMd must turn each one back into exactly what
    the household typed, so every extra escape is one more thing to invert) and
@@ -173,8 +206,8 @@ function unescMd(s) {
    One-way on purpose. A generated note is never parsed back in (see
    src/report.js's REPORT_DIR header), so there is no unescape to keep in
    step. The month files were a separate decision because theirs is read
-   back; escMd above now writes a live `![` and `[[` inert there too, as an
-   exact pair.
+   back; escMd above now writes a live `![`, `[[` and `<tag` inert there too,
+   as an exact pair.
    Currency symbols and formatted money are not passed through here — they
    are the household's own configuration printed as part of a figure, and
    `$ 1 000` cannot open Obsidian's inline math (a `$` followed by a space
