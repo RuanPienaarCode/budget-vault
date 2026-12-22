@@ -76,7 +76,7 @@ async function surfaces(carry) {
   /* ---- R 1,40: said by all three, as the same whole-rand figure ---- */
   {
     const r = await surfaces('1.40');
-    ok(/^includes .*R.*1.* already spent$/.test(r.dashboard), `Dashboard says it (${r.dashboard})`);
+    ok(/^includes .*R.*1.* already spent \(Carry\)$/.test(r.dashboard), `Dashboard says it (${r.dashboard})`);
     const amount = s => s.replace(/[^\d,.]/g, '');
     eq(amount(r.budget), '1', `the Budget strip prints the whole rand (${r.budget})`);
     eq(amount(r.report), '1', `the Report prints the whole rand (${r.report})`);

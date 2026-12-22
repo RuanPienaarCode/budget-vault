@@ -36,6 +36,7 @@
 const {
   exportPeriods, periodsEndingIn, datePresets, buildModel, modelToCsv, modelToSheets, modelToDoc, budgetExportPaths,
 } = require('../budget-export');
+const { assumedNames } = require('../figures');
 const { askBudgetExport, showBudgetExportDone } = require('../budget-export-modal');
 const { buildXlsx } = require('../xlsx');
 const { PAGE, docEncodable, helveticaMeasure, layoutDocument, renderVectorPdf, renderImagePdf } = require('../pdf');
@@ -194,10 +195,10 @@ module.exports = function registerBudgetExport(ctx) {
                           by far more.
                           Inline: it qualifies the figure on that line
      Amounts to the cent, like every other figure in the file. */
-  function caveatsFor(assumedAmount, funds, refunds) {
+  function caveatsFor(assumedAmount, assumedFrom, funds, refunds) {
     const out = [];
     if (assumedAmount >= 1) {
-      out.push({ key: 'assumed', inline: true, text: i18n.t('dash.hero.assumedIncluded', { amount: money(assumedAmount) }) });
+      out.push({ key: 'assumed', inline: true, text: i18n.t('dash.hero.assumedIncluded', { amount: money(assumedAmount) }) + assumedNames(assumedFrom) });
     }
     if ((Number(refunds) || 0) >= 1) {
       out.push({ key: 'refunds', inline: true, text: i18n.t('dash.hero.nettedOff', { amount: money(refunds) }) });
@@ -239,7 +240,7 @@ module.exports = function registerBudgetExport(ctx) {
            summary's `spend` is the gross outflow, set-aside money included
            (L4A-01); the model never re-derives either. */
         spent: used.spent,
-        caveats: caveatsFor(used.assumed, summary.fundedFromSavings, summary.refunds),
+        caveats: caveatsFor(used.assumed, used.assumedFrom, summary.fundedFromSavings, summary.refunds),
         /* In date mode the transactions are the exact-date ones, gathered once
            below — not each period's list, which would run past both ends. */
         txs: withRows && answer.includeTx && !isDates(answer) ? txInPeriod(p) : [],
@@ -250,7 +251,7 @@ module.exports = function registerBudgetExport(ctx) {
       const { rows, through, summary } = categoryActualsInRange(answer.from, answer.to);
       /* A window has no budget handed to it, so nothing is assume-spent in it:
          only the funds sentence applies. */
-      exact = { from: answer.from, to: answer.to, through, rows, summary, caveats: caveatsFor(0, summary && summary.fundedFromSavings, summary && summary.refunds),
+      exact = { from: answer.from, to: answer.to, through, rows, summary, caveats: caveatsFor(0, null, summary && summary.fundedFromSavings, summary && summary.refunds),
         txs: withRows && answer.includeTx ? txInRange(answer.from, through) : [] };
     }
     return buildModel({

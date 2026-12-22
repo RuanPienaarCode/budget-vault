@@ -1445,6 +1445,7 @@ module.exports = {
      refunds and credits that shrank a slice instead of drawing one. */
   'dash.split.nettedNote': ' · {amount} in refunds netted off',
   'dash.split.setAsideNote': ' · {amount} set aside',
+  'dash.split.assumedNote': ' · {amount} counted as already spent, not shown',
   'dash.split.onlyUncat': '{amount} went out this period, but none of it is categorised yet — set categories in Transactions and the split appears here.',
   'dash.split.empty': 'Nothing categorised as spending in this period yet.',
   'dash.split.aria': 'Spending split for {month}: ',
@@ -2518,6 +2519,7 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filters (on)',
   'tx.ledger.done': 'Done',
   'tx.ledger.exclTag': 'Excl.',
+  'tx.ledger.outTag': 'Not in budget',
   'tx.ledger.returnedTag': 'Returned?',
   /* A savings debit order the bank returned, filed elsewhere: asked about on
      Transactions and in the import review (views/returned-ask.js), never

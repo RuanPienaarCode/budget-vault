@@ -1291,6 +1291,7 @@ module.exports = {
   'dash.split.uncatNote': ' · {amount} ongekategoriseer, nie gewys nie',
   'dash.split.nettedNote': ' · {amount} aan terugbetalings verreken',
   'dash.split.setAsideNote': ' · {amount} opsy gesit',
+  'dash.split.assumedNote': ' · {amount} as reeds bestee getel, nie gewys nie',
   'dash.split.onlyUncat': '{amount} het hierdie tydperk uitgegaan, maar niks daarvan is nog gekategoriseer nie — stel kategorieë in Transaksies, dan verskyn die verdeling hier.',
   'dash.split.empty': 'Nog niks in hierdie tydperk as besteding gekategoriseer nie.',
   'dash.split.aria': 'Bestedingsverdeling vir {month}: ',
@@ -2213,6 +2214,7 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filters (aan)',
   'tx.ledger.done': 'Klaar',
   'tx.ledger.exclTag': 'Uitgesl.',
+  'tx.ledger.outTag': 'Nie in begroting nie',
   'tx.ledger.returnedTag': 'Teruggestuur?',
   /* A savings debit order the bank returned, filed elsewhere: asked about on
      Transactions and in the import review (views/returned-ask.js), never

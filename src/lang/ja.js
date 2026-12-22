@@ -1229,6 +1229,7 @@ module.exports = {
   'dash.split.uncatNote': ' · カテゴリなし {amount} は未表示',
   'dash.split.nettedNote': ' · 返金 {amount} を相殺',
   'dash.split.setAsideNote': ' · {amount} を取り置き',
+  'dash.split.assumedNote': ' · 支出済みとして数えた {amount} は未表示',
   'dash.split.onlyUncat': 'この期間に {amount} が出ていますが、まだどれもカテゴリ分けされていません — 取引ページでカテゴリを設定すると、ここに内訳が表示されます。',
   'dash.split.empty': 'この期間にはまだ支出としてカテゴリ分けされたものがありません。',
   'dash.split.aria': '{month} の支出内訳: ',
@@ -2114,6 +2115,7 @@ module.exports = {
   'tx.ledger.filtersOn': 'フィルター（オン）',
   'tx.ledger.done': '完了',
   'tx.ledger.exclTag': '除外',
+  'tx.ledger.outTag': '予算対象外',
   'tx.ledger.returnedTag': '返却？',
   /* A savings debit order the bank returned, filed elsewhere: asked about on
      Transactions and in the import review (views/returned-ask.js), never

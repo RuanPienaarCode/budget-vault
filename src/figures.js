@@ -152,6 +152,22 @@ function assumedNoteAmount(assumed, money) {
   return a >= ASSUMED_NOTE_MIN ? money(a, 0) : '';
 }
 
+/* Where that provision comes from, to stand behind the sentence: " (Previous
+   Month Overspending)". "Includes R 1 900 already spent" read like ordinary
+   transactions, and nothing said it was a budget line counted as spent (D3,
+   December 2026 audit). `parts` is budgetUsed(p).assumedFrom, over one period or
+   several; two names at most, the largest first, and "+2" for the rest, since the
+   sentence sits under a hero figure on a phone. '' when nothing is named. */
+const ASSUMED_NAMES = 2;
+function assumedNames(parts) {
+  const by = new Map();
+  for (const p of parts || []) if (p && p.category) by.set(p.category, (by.get(p.category) || 0) + (Number(p.amount) || 0));
+  const names = [...by].filter(([, v]) => v >= ASSUMED_NOTE_MIN).sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  if (!names.length) return '';
+  const rest = names.length - ASSUMED_NAMES;
+  return ` (${names.slice(0, ASSUMED_NAMES).join(', ')}${rest > 0 ? ` +${rest}` : ''})`;
+}
+
 /* The tone of "{pct}% of spending budget used", ONE rule for the Dashboard
    hero and the Budget strip (2026-10-20 audit, MT-14). The Dashboard painted
    it amber always — 49% used with a day of the period left read as a warning,
@@ -543,3 +559,4 @@ module.exports.printedRemainder = printedRemainder;
 module.exports.printedParts = printedParts;
 module.exports.usedToneClass = usedToneClass;
 module.exports.assumedNoteAmount = assumedNoteAmount;
+module.exports.assumedNames = assumedNames;

@@ -73,7 +73,7 @@ const strip = ($, ctx) => { ctx.renderBudgets(); return $('#budTotalsTop').textC
   /* ---- the audited example, both states ---- */
   for (const type of ['savings', 'investment']) {
     const before = await mount(files({ fundType: type, fundPaid: false }));
-    eq(used(before.ctx), { spent: 3000, budgeted: 4000, assumed: 0, setAside: 0, used: 0.75 },
+    eq(used(before.ctx), { spent: 3000, budgeted: 4000, assumed: 0, assumedFrom: [], setAside: 0, used: 0.75 },
       `${type}, transfer not made: Total spent 3000, 75% — the provision is not in the numerator`);
     const text = strip(before.$, before.ctx);
     ok(!/already spent/.test(text), `${type}, not made: the strip does not claim anything is "already spent" — got: ${text}`);
@@ -88,13 +88,13 @@ const strip = ($, ctx) => { ctx.renderBudgets(); return $('#budTotalsTop').textC
   /* ---- unchanged: a SPENDING category's provision still counts ---- */
   {
     const m = await mount(files({ groceriesAssumed: true, groceriesSpent: 0 }));
-    eq(used(m.ctx), { spent: 4000, budgeted: 4000, assumed: 4000, setAside: 0, used: 1 },
+    eq(used(m.ctx), { spent: 4000, budgeted: 4000, assumed: 4000, assumedFrom: [{ category: 'Groceries', amount: 4000 }], setAside: 0, used: 1 },
       'assume-spent spending category, no payment yet: its whole provision is still added');
     ok(/already spent/.test(strip(m.$, m.ctx)), 'and the strip still says so');
   }
   {
     const m = await mount(files({ groceriesAssumed: true, groceriesSpent: 3000 }));
-    eq(used(m.ctx), { spent: 4000, budgeted: 4000, assumed: 1000, setAside: 0, used: 1 },
+    eq(used(m.ctx), { spent: 4000, budgeted: 4000, assumed: 1000, assumedFrom: [{ category: 'Groceries', amount: 1000 }], setAside: 0, used: 1 },
       'assume-spent spending category part-paid: only the shortfall is provisioned');
   }
   {

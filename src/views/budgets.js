@@ -20,7 +20,7 @@ const { askBudgetReslice, askSubcategories, confirmModal } = require('../modal')
 const { inferIntervalFromKeys, resliceBudget } = require('../reslice');
 const { ISO_DATE, isoDayNumber } = require('../dates');
 const { sharePercentLabel } = require('../share-percents');
-const { amountUnreadable, printedRemainder, usedToneClass, assumedNoteAmount } = require('../figures');
+const { amountUnreadable, printedRemainder, usedToneClass, assumedNoteAmount, assumedNames } = require('../figures');
 const { moneyLeft, printedMoneyLeft, allocationState } = require('../money-left');
 /* Namespace import — this file binds `t` as a local (`const t = $('#budTable')`),
    so a bare `t` from i18n would be shadowed inside renderBudgets(). */
@@ -627,7 +627,7 @@ module.exports = function registerBudgets(ctx) {
        was named from a cent and rounded up to "R 1" for R 0,52. */
     const assumedAmount = assumedNoteAmount(assumed, money);
     const spentNote = assumedAmount
-      ? i18n.t('bud.total.spentNoteAssumed', { pct: usedPct ?? 0, amount: assumedAmount })
+      ? i18n.t('bud.total.spentNoteAssumed', { pct: usedPct ?? 0, amount: assumedAmount }) + assumedNames(used.assumedFrom)
       : (usedPct !== null ? i18n.t('bud.total.spentNote', { pct: usedPct }) : '');
 
     /* The note is assembled as NAMED fragments rather than one string. The

@@ -23,7 +23,7 @@ const { reconcile } = require('./reconcile');
    reused rather than re-spelled: a second answer to the same question is the
    defect this whole audit keeps finding. */
 const { savedFromOutside, poolCatType } = require('./savings-math');
-const { budgetUsedShare, budgetSpent, assumedProvision } = require('./money-flow');
+const { budgetUsedShare, budgetSpent, assumedProvision, assumedParts } = require('./money-flow');
 const { SET_ASIDE_TYPES, isSetAsideType, isPoolAccount } = require('./vocabulary');
 const { stamp, tally, subcategoryTotals, LENSES, keeps, returnedPairs, suspectedReturns } = require('./ledger');
 const { fileOutsideWindow, uncountedRows, summariseMisfiled } = require('./misfiled');
@@ -187,6 +187,10 @@ module.exports = function registerPeriod(ctx) {
 
   function periodTitle(p) {
     const { start, end } = periodRange(p);
+    return rangeTitle(start, end);
+  }
+  /* The same words for a window of several periods: "Feb 22 – Jul 21, 2026". */
+  function rangeTitle(start, end) {
     const f = dayLabel;
     const sy = start.slice(0, 4), ey = end.slice(0, 4);
     if (sy === ey) return `${f(start)} – ${f(end)}, ${ey}`;
@@ -617,25 +621,30 @@ module.exports = function registerPeriod(ctx) {
   const MONTH_DAYS = 365.25 / 12;
   /* ADR-0007 · Income window is three calendar months, not a period count. No
      span of days holds a fixed number of monthly paydays (R26 758 for a R40 000
-     household); three calendar months holds three every time. */
+     household); three calendar months holds three, but for the one case no window
+     can hold, named in the register. */
   const INCOME_MONTHS = 3;
   /* n calendar months before an ISO date, clamping a day the target month does
-     not have: 31 March back one month is 28 February, not 3 March. */
+     not have: 31 March back one month is 28 February, not 3 March.
+
+     A month's LAST day goes back to a month's last day (S8, December 2026
+     audit): 30 June back three is 31 March, not the 30th. The window opens the
+     day after, so the 30th let 31 March's salary in beside April's, May's and
+     June's: four salaries over three months, 13 333 a month for a household on
+     10 000. tests/income-window-month-end.test.cjs. */
   function isoMinusMonths(isoDate, n) {
     const [y, m, d] = isoDate.split('-').map(Number);
-    const t = new Date(Date.UTC(y, m - 1, d));
-    t.setUTCMonth(t.getUTCMonth() - n);
-    if (t.getUTCDate() !== d) t.setUTCDate(0);
-    return t.toISOString().slice(0, 10);
+    const lastOf = back => new Date(Date.UTC(y, m - back, 0)).getUTCDate();
+    const day = d === lastOf(0) ? lastOf(n) : Math.min(d, lastOf(n));
+    return new Date(Date.UTC(y, m - 1 - n, day)).toISOString().slice(0, 10);
   }
   const nextDayIso = d => isoFromDayNum(dayNum(d) + 1);
   /* ADR-0007 · A monthly instalment is measured against a month. The month
      ending on `asOf`, for a page setting a monthly amount beside an interval
-     cycle. A month's last day takes that whole month: counted back from 30 April
-     it would open on 31 March and take that month-end's payment too. */
+     cycle. A month's last day takes that whole month, by isoMinusMonths' own
+     rule: 30 April goes back to 31 March, so the window opens on 1 April. */
   function monthWindowTo(asOf) {
-    const monthEnd = nextDayIso(asOf).slice(8) === '01';
-    return { start: monthEnd ? `${asOf.slice(0, 8)}01` : nextDayIso(isoMinusMonths(asOf, 1)), end: asOf };
+    return { start: nextDayIso(isoMinusMonths(asOf, 1)), end: asOf };
   }
   /* ADR-0007 · Monthly income ends at the last complete period. A running
      period is partial, reads low, and a low income is a high ratio shown in red. */
@@ -713,9 +722,10 @@ module.exports = function registerPeriod(ctx) {
        the base nor the provision), measured against this period's real spend
        per category. */
     const assumedRows = budget.filter(b => budgetBucket(budgetRowType(b)) === 'spend' && catAssumeSpent(b.category));
-    const assumed = assumedProvision(assumedRows, b => -(sum.byCat[b.category] || 0));
+    const assumedFrom = assumedParts(assumedRows, b => -(sum.byCat[b.category] || 0));
+    const assumed = assumedFrom.reduce((t, a) => t + a.amount, 0);
     const operands = { spend: sum.spend, setAside: sum.setAside, assumed };
-    return { spent: budgetSpent(operands), budgeted, assumed, setAside: sum.setAside || 0,
+    return { spent: budgetSpent(operands), budgeted, assumed, assumedFrom, setAside: sum.setAside || 0,
       used: budgetUsedShare({ ...operands, budgeted }) };
   }
 
@@ -746,7 +756,7 @@ module.exports = function registerPeriod(ctx) {
   }
 
   ctx.provide({
-    periodRange, currentPeriod, shiftPeriod, periodTitle, periodMonthName, periodShortLabel, dayLabel,
+    periodRange, currentPeriod, shiftPeriod, periodTitle, rangeTitle, periodMonthName, periodShortLabel, dayLabel,
     budgetSpentByDay,
     /* Audit of 20 Oct 2026: the one way to name a date inside a sentence —
        dayLabel plus the year when it is not this year's. */

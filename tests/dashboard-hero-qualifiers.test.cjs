@@ -93,7 +93,9 @@ function oracle(F, money, i18n, facts) {
   const nettedRefunds = F.gap.netted;
   const spentNoteParts = [
     used.setAside >= 1 ? i18n.t('dash.stat.setAside', { amount: money(used.setAside, 0) }) : '',
-    used.assumed >= 1 ? i18n.t('dash.hero.assumedIncluded', { amount: money(used.assumed, 0) }) : '',
+    used.assumed >= 1 ? i18n.t('dash.hero.assumedIncluded', { amount: money(used.assumed, 0) })
+      /* and the budget line it comes from (D3, December 2026 audit) */
+      + ` (${used.assumedFrom.map(a => a.category).join(', ')})` : '',
     nettedRefunds >= 1 ? i18n.t('dash.hero.nettedOff', { amount: money(nettedRefunds, 0) }) : '',
   ].filter(Boolean);
   const fromFunds = sum.fundedFromSavings || { spend: 0, count: 0 };

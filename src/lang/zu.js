@@ -1318,6 +1318,7 @@ module.exports = {
   'dash.split.uncatNote': ' · {amount} engakabelwa sigaba, ayikhonjiswanga',
   'dash.split.nettedNote': ' · {amount} kwimbuyiselo ekhishiwe',
   'dash.split.setAsideNote': ' · i-{amount} ibekelwe eceleni',
+  'dash.split.assumedNote': ' · {amount} ibalwe njengesivele ichithiwe, ayikhonjiswanga',
   'dash.split.onlyUncat': '{amount} iphumile kulesi sikhathi, kodwa akukho namunye kuyo osuwabelwe isigaba — misa izigaba kwiMisebenzi yemali bese ukuhlukaniswa kuvela lapha.',
   'dash.split.empty': 'Akukho lutho olwabelwe njengokuchitha kulesi sikhathi okwamanje.',
   'dash.split.aria': 'Ukuhlukaniswa kokuchitha kuka-{month}: ',
@@ -2241,6 +2242,7 @@ module.exports = {
   'tx.ledger.filtersOn': 'Izihlungi (zivuliwe)',
   'tx.ledger.done': 'Kuqedile',
   'tx.ledger.exclTag': 'Ikhish.',
+  'tx.ledger.outTag': 'Ayikho esabelweni-mali',
   'tx.ledger.returnedTag': 'Ibuyisiwe?',
   /* A savings debit order the bank returned, filed elsewhere: asked about on
      Transactions and in the import review (views/returned-ask.js), never

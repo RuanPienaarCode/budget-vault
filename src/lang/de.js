@@ -1292,6 +1292,7 @@ module.exports = {
   'dash.split.uncatNote': ' · {amount} ohne Kategorie, nicht gezeigt',
   'dash.split.nettedNote': ' · {amount} an Erstattungen verrechnet',
   'dash.split.setAsideNote': ' · {amount} zurückgelegt',
+  'dash.split.assumedNote': ' · {amount} als bereits ausgegeben gezählt, nicht gezeigt',
   'dash.split.onlyUncat': '{amount} sind in diesem Zeitraum abgeflossen, davon ist aber noch nichts kategorisiert — setze Kategorien unter Transaktionen, dann erscheint die Aufteilung hier.',
   'dash.split.empty': 'In diesem Zeitraum ist noch nichts als Ausgabe kategorisiert.',
   'dash.split.aria': 'Ausgabenaufteilung für {month}: ',
@@ -2214,6 +2215,7 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filter (aktiv)',
   'tx.ledger.done': 'Fertig',
   'tx.ledger.exclTag': 'Ausg.',
+  'tx.ledger.outTag': 'Nicht im Budget',
   'tx.ledger.returnedTag': 'Rücklastschrift?',
   /* A savings debit order the bank returned, filed elsewhere: asked about on
      Transactions and in the import review (views/returned-ask.js), never

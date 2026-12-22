@@ -58,7 +58,7 @@ async function run(files) {
     const caveat = kids(M.nodes.get('#dashStale'), n => n.classList && n.classList.contains('kpi-caveat-txt'))[0];
     return {
       M, ...out, i18n: require('./helpers/dom-stub.cjs').readingI18n(require('../src/i18n')),   // reading form, as `md` is read
-      dashStale: raw(caveat), healthSub: raw(M.nodes.get('#healthSub')),
+      dashStale: raw(caveat), healthSub: M.nodes.get('#healthSub').children.map(raw),
       book: M.ctx.bookFigures(), snap: M.ctx.healthSnapshot(),
     };
   } finally { unpin(); }
@@ -108,8 +108,10 @@ async function run(files) {
     'and the Markdown\'s amount and direction are the JSON\'s');
 
   /* ---- 4. the averaging window ------------------------------------------- */
-  ok(r.healthSub.length > 0, 'CONTROL: the Dashboard health card states its window');
-  ok(health.includes(r.healthSub), `the Health section carries it — expected "${r.healthSub}"`);
+  /* The card says it in lines of its own (D1, December 2026 audit): the window
+     it averaged, then the period it left out. The Report carries each. */
+  eq(r.healthSub.length, 2, 'CONTROL: the Dashboard health card states its window, and the period it left out');
+  for (const said of r.healthSub) ok(said && health.includes(said), `the Health section carries it — expected "${said}"`);
   eq(r.json.health_score.counted_periods, r.snap.metrics.countedPeriods, 'JSON health_score.counted_periods is the window the score averaged over');
   ok(r.snap.metrics.countedPeriods > 0, 'fixture: at least one completed period was averaged');
   ok(health.includes(i18n.t('dash.health.sub', { count: r.json.health_score.counted_periods })),

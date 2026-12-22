@@ -70,7 +70,7 @@ const { safeName, txHeaderLines, transactionRow } = require('./exporter');
    multi-period merge below rather than summed per period. */
 const { budgetRowStatus, budgetSpent, budgetUsedShare, categoryGap: gapOf } = require('./money-flow');
 const { growthRate } = require('./savings-math');
-const { assumedNoteAmount } = require('./figures');
+const { assumedNoteAmount, assumedNames } = require('./figures');
 const { sharePercents, sharePercentLabel } = require('./share-percents');
 /* splitRole only, for the JSON transaction rows — same reason exporter.js
    reads it instead of a raw r.split test: see src/tx-role.js's own header
@@ -777,7 +777,7 @@ function prepareReportData(data) {
                                         // is the WHOLE plan (spend + set-aside envelopes);
                                         // budgetIncome over the compared periods only
                                         // (M1-04 — see incomePeriods)
-     budgetUsed: { spend, setAside, assumed, budgeted, moved, setAsidePlanned },  // F10 —
+     budgetUsed: { spend, setAside, assumed, assumedFrom, budgeted, moved, setAsidePlanned },  // F10 —
                                         // ADR-0005's OPERANDS, summed per period off
                                         // ctx.budgetUsed(p) and ctx.movedToFunds(p), plus
                                         // planFigures(p).setAside summed (`setAsidePlanned`,
@@ -831,7 +831,7 @@ function prepareReportData(data) {
                                         // bookFigures().drift, plus foreignSymbols
      health: null | { score, band, months, target, savingsRatePct, interestSharePct,
                       countedPeriods },  // countedPeriods: the completed periods the
-                                        // score averaged over (REPORT-1)
+                                        // score averaged over (REPORT-1); averagedOver names them (D1)
      transactions: null | rows[],      // detail mode only, exporter.js row shape
    }
 
@@ -956,7 +956,7 @@ function financialReportMarkdown(data, money, fmt) {
        (figures.js assumedNoteAmount, NUM-7) — it was named from a cent, to the
        cent. */
     const assumedAmount = assumedNoteAmount(bu.assumed, money);
-    if (assumedAmount) parts.push(i18n.t('bud.total.spentNoteAssumed', { pct: usedPct ?? 0, amount: assumedAmount }));
+    if (assumedAmount) parts.push(i18n.t('bud.total.spentNoteAssumed', { pct: usedPct ?? 0, amount: assumedAmount }) + assumedNames(bu.assumedFrom));
     else if (usedPct !== null) parts.push(i18n.t('bud.total.spentNote', { pct: usedPct }));
     /* The set-aside PAID this selection, held out of the numerator above —
        the fragment the Dashboard hero prints beside this same sub-line
@@ -1233,7 +1233,7 @@ function financialReportMarkdown(data, money, fmt) {
        the count never reached this object (a hand-built fixture). */
     if (health.countedPeriods !== null && health.countedPeriods !== undefined) {
       out.push('', [health.countedPeriods
-        ? i18n.t('dash.health.sub', { count: health.countedPeriods })
+        ? (health.averagedOver || i18n.t('dash.health.sub', { count: health.countedPeriods }))
         : i18n.t('dash.health.subNone'), health.leftOut].filter(Boolean).join(' · '));
     }
     const rows = [[i18n.t('report.health.score'), health.score !== null ? String(health.score) : '—']];
