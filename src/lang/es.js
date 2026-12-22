@@ -115,6 +115,9 @@ module.exports = {
   'settings.anchor.name': 'Último día de pago',
   'settings.anchor.desc': '¿Cuándo te pagaron por última vez? Sirve cualquier día de pago reciente — solo importa el día en que cae dentro del ciclo, así que uno anterior o posterior da el mismo resultado. Se ignora cuando la duración del periodo es mensual.',
   'settings.anchor.invalid': 'Usa una fecha real con el formato AAAA-MM-DD, p. ej. 2026-08-07.',
+  'settings.payday.name': 'Día del mes en que cobras',
+  'settings.payday.desc': 'El día del mes en que te pagan el sueldo, 1–31. Un día que el mes no tiene significa su último día, y si cae en fin de semana se espera el día laborable anterior. Solo se usa cuando un periodo es un número de días, para que el ingreso mensual de la página de deudas cuente un sueldo por mes. No mueve ningún periodo. Déjalo vacío si no te pagan una vez al mes.',
+  'settings.payday.invalid': 'Elige un día entre 1 y 31, o déjalo vacío.',
 
   'settings.country.name': 'País',
   'settings.country.desc': 'Determina el formato de los importes, el orden de las fechas en los extractos bancarios y la lista de comprobación de la vista Impuestos (adaptada a la agencia tributaria de tu país). Los años fiscales existentes conservan sus datos — solo cambian las etiquetas y los valores iniciales de los años nuevos. Independiente del idioma de la interfaz de abajo.',

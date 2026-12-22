@@ -122,6 +122,9 @@ module.exports = {
   'settings.anchor.name': 'Last payday',
   'settings.anchor.desc': 'When were you last paid? Any recent payday works — only the day it falls on within the cycle matters, so an earlier or later one gives the same result. Ignored when the period length is monthly.',
   'settings.anchor.invalid': 'Use a real date as YYYY-MM-DD, e.g. 2026-08-07.',
+  'settings.payday.name': 'Salary day of the month',
+  'settings.payday.desc': 'The day of the month your salary is paid, 1–31. A day the month does not have means its last day, and a payday on a weekend is expected the working day before. Used only when a period is a number of days, so the monthly income on the Debt page counts one salary per month. It moves no period. Leave empty if you are not paid once a month.',
+  'settings.payday.invalid': 'Pick a day between 1 and 31, or leave it empty.',
 
   'settings.country.name': 'Country',
   'settings.country.desc': 'Drives amount formatting, bank-statement date order and the Tax view\'s checklist (tailored to your country\'s tax authority). Existing tax years keep their data — only labels and new-year seeds change. Independent of the interface language below.',

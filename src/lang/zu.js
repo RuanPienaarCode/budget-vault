@@ -127,6 +127,9 @@ module.exports = {
   'settings.anchor.name': 'Usuku lomholo lokugcina',
   'settings.anchor.desc': 'Ugcine nini ukukhokhelwa? Noma yiluphi usuku lomholo lwakamuva luyasebenza — okubalulekile usuku oluwela kulo emjikelezweni, ngakho olwangaphambili noma olwakamuva lunikeza umphumela ofanayo. Alunakwa uma ubude besikhathi buyinyanga.',
   'settings.anchor.invalid': 'Sebenzisa usuku lwangempela ngendlela ethi YYYY-MM-DD, isb. 2026-08-07.',
+  'settings.payday.name': 'Usuku lomholo enyangeni',
+  'settings.payday.desc': 'Usuku lwenyanga okhokhelwa ngalo umholo wakho, 1–31. Usuku inyanga engenalo lusho usuku lwayo lokugcina, futhi umholo owela ngempelasonto ulindeleke ngosuku lomsebenzi olungaphambili. Lusetshenziswa kuphela uma isikhathi siyinani lezinsuku, ukuze imali engenayo yenyanga ekhasini lezikweletu ibale umholo owodwa ngenyanga. Aluhambisi noma yisiphi isikhathi. Shiya kungenalutho uma ungakhokhelwa kanye ngenyanga.',
+  'settings.payday.invalid': 'Khetha usuku phakathi kuka-1 no-31, noma ushiye kungenalutho.',
 
   'settings.country.name': 'Izwe',
   'settings.country.desc': 'Lilawula indlela imali ebonakaliswa ngayo, ukulandelana kwezinsuku esitatimendeni sebhange nohlu lokuhlola lwe-Intela (olwenzelwe iziphathimandla zentela zezwe lakho). Iminyaka yentela ekhona igcina idatha yayo — kushintsha amalebula nembewu yonyaka omusha kuphela. Alincikile olimini lwesixhumanisi olungezansi.',

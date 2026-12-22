@@ -3,6 +3,7 @@
 
 const { TFile } = require('obsidian');
 const { TYPE_ORDER, overspendLag, emergencyTarget, inputMode } = require('./constants');
+const { paydayOrZero } = require('./pay-window');
 const { milesRate } = require('./miles');
 const { periodDaysOrZero } = require('./dates');
 const { parseNum, normalizeAmount } = require('./amount');
@@ -421,6 +422,10 @@ module.exports = function registerLoad(ctx) {
          written before these keys existed says. */
       T.settings.groups = parseGroups(fm.groups);
       T.settings.nonessential_groups = parseNonEssential(fm.nonessential_groups, T.settings.groups);
+      /* The day of the month the household is paid, 0 when it has not said.
+         Read only by monthlyIncome's window (src/pay-window.js); it moves no
+         period, which is month_start_day's and period_anchor's job. */
+      T.settings.payday = paydayOrZero(fm.payday);
       /* ADR-0007 · overspend_lag is clamped to 1–12. A credit card settles a month in arrears;
          0 would read a deficit that is still growing. */
       T.settings.overspend_lag = overspendLag(fm.overspend_lag);

@@ -211,6 +211,7 @@ const FIELDS = [
   ['Emergency fund target', '7', 'emergency_target_months: 7'],
   [i18n.t('settings.milesRate.name'), '0.25', 'miles_rate: 0.25'],
   [i18n.t('settings.anchor.name'), '2026-08-21', 'period_anchor: 2026-08-21'],
+  [i18n.t('settings.payday.name'), '31', 'payday: 31'],
   [i18n.t('settings.currency.name'), '€', 'currency: "€"'],
   [i18n.t('settings.currencyCode.name'), 'eur', 'currency_code: "EUR"'],
 ];
@@ -291,6 +292,33 @@ const FIELDS = [
     await fire();
     ok(/household: "Beta & Co"/.test(w.text(BETA)), 'which writes the last value typed, into the open book');
     eq(w.text(HOME), home, 'and leaves the other alone');
+    held.clear();
+  }
+
+  /* ---- 3b. the payday field: blank clears it, unreadable text does not ----
+     A number field hands over '' for text it cannot read ("2e"), the same as
+     for an emptied field, so a slip would switch the payday off without a word.
+     The field is a text field on both halves of the tab for that reason. */
+  {
+    const w = await world();
+    const t = await tabOn(w);
+    const name = i18n.t('settings.payday.name');
+    ok(t.control(name, 'text').inputEl.type !== 'number', 'the payday is not a number field');
+    eq(t.control(name, 'text').inputEl.value, '', 'and is empty, not 0, while none is set');
+    const put = async value => {
+      NOTICES.length = 0;
+      t.type(name, value);
+      await fire();
+      return [(/^payday: (.*)$/m.exec(w.text(HOME)) || [])[1], NOTICES.length];
+    };
+    eq(await put('25'), ['25', 0], 'a day is written');
+    eq(await put('2e'), ['25', 1], 'text the field cannot read is refused out loud and the day is kept');
+    eq(await put('32'), ['25', 1], 'so is a day no month has');
+    eq(await put(''), ['0', 0], 'an emptied field means not set');
+    const row = t.tab.getSettingDefinitions().flatMap(d => d.items || [d]).find(d => d.name === name);
+    eq([row.control.type, row.control.validate('31'), row.control.validate(''), typeof row.control.validate('2e')],
+      ['text', undefined, undefined, 'string'], 'the declarative half takes and refuses the same');
+    eq(t.tab.getControlValue('payday'), '', 'and shows an unset payday as empty');
     held.clear();
   }
 

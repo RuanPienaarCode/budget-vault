@@ -27,6 +27,7 @@ const { budgetUsedShare, budgetSpent, assumedProvision, assumedParts } = require
 const { SET_ASIDE_TYPES, isSetAsideType, isPoolAccount } = require('./vocabulary');
 const { stamp, tally, subcategoryTotals, LENSES, keeps, returnedPairs, suspectedReturns } = require('./ledger');
 const { fileOutsideWindow, uncountedRows, summariseMisfiled } = require('./misfiled');
+const { openForPayday } = require('./pay-window');
 const { makeRenderPass } = require('./render-pass');
 
 /* ADR-0007 · Pay cycle is a number of days. A word would need a dialect; absent
@@ -621,8 +622,9 @@ module.exports = function registerPeriod(ctx) {
   const MONTH_DAYS = 365.25 / 12;
   /* ADR-0007 · Income window is three calendar months, not a period count. No
      span of days holds a fixed number of monthly paydays (R26 758 for a R40 000
-     household); three calendar months holds three, but for the one case no window
-     can hold, named in the register. */
+     household); three calendar months holds three, but for paydays at a
+     month's end or moved by a weekend. Those take knowing the payday, which is
+     the optional `payday` in Settings.md (src/pay-window.js). */
   const INCOME_MONTHS = 3;
   /* n calendar months before an ISO date, clamping a day the target month does
      not have: 31 March back one month is 28 February, not 3 March.
@@ -658,7 +660,8 @@ module.exports = function registerPeriod(ctx) {
     const endsAt = periodRange(running ? shiftPeriod(p, -1) : p).end;
     /* (from, endsAt] — exclusive at the far end, so a payday sitting exactly on
        the boundary is not counted by two consecutive windows. */
-    const win = n => summaryInRange(nextDayIso(isoMinusMonths(endsAt, n)), endsAt);
+    const win = n => summaryInRange(
+      openForPayday(nextDayIso(isoMinusMonths(endsAt, n)), endsAt, n, S.settings.payday), endsAt);
 
     /* Months with no data at all are trimmed off the FAR end, exactly as the
        period window used to trim leading empties: a vault whose history starts

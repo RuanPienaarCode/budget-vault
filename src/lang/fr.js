@@ -117,6 +117,9 @@ module.exports = {
   'settings.anchor.name': 'Dernier jour de paie',
   'settings.anchor.desc': 'Quand avez-vous été payé pour la dernière fois ? N\'importe quel jour de paie récent convient — seul compte le jour où il tombe dans le cycle, un plus tôt ou un plus tard donne donc le même résultat. Ignoré lorsque la durée de la période est mensuelle.',
   'settings.anchor.invalid': 'Utilisez une date réelle au format AAAA-MM-JJ, par ex. 2026-08-07.',
+  'settings.payday.name': 'Jour du mois du salaire',
+  'settings.payday.desc': 'Le jour du mois où votre salaire est versé, 1–31. Un jour que le mois n’a pas désigne son dernier jour, et un jour de paie tombant le week-end est attendu le jour ouvré précédent. Utilisé uniquement lorsqu’une période est un nombre de jours, pour que le revenu mensuel de la page des dettes compte un salaire par mois. Ne déplace aucune période. Laissez vide si vous n’êtes pas payé une fois par mois.',
+  'settings.payday.invalid': 'Choisissez un jour entre 1 et 31, ou laissez vide.',
 
   'settings.country.name': 'Pays',
   'settings.country.desc': 'Détermine le formatage des montants, l\'ordre des dates des relevés bancaires et la liste de contrôle de la vue Impôts (adaptée à l\'administration fiscale de votre pays). Les années fiscales existantes conservent leurs données — seuls les libellés et les valeurs initiales des nouvelles années changent. Indépendant de la langue de l\'interface ci-dessous.',

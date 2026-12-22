@@ -114,6 +114,9 @@ module.exports = {
   'settings.anchor.name': 'Letzter Zahltag',
   'settings.anchor.desc': 'Wann wurdest du zuletzt bezahlt? Jeder kürzliche Zahltag funktioniert — es zählt nur, auf welchen Tag im Zyklus er fällt, ein früherer oder späterer ergibt also dasselbe. Wird ignoriert, wenn die Zeitraumlänge monatlich ist.',
   'settings.anchor.invalid': 'Nutze ein echtes Datum im Format JJJJ-MM-TT, z. B. 2026-08-07.',
+  'settings.payday.name': 'Gehaltstag im Monat',
+  'settings.payday.desc': 'Der Tag des Monats, an dem dein Gehalt gezahlt wird, 1–31. Ein Tag, den der Monat nicht hat, bedeutet seinen letzten Tag, und ein Zahltag am Wochenende wird am Werktag davor erwartet. Wird nur verwendet, wenn ein Zeitraum eine Anzahl von Tagen ist, damit das Monatseinkommen auf der Schuldenseite ein Gehalt pro Monat zählt. Verschiebt keinen Zeitraum. Lass das Feld leer, wenn du nicht einmal im Monat bezahlt wirst.',
+  'settings.payday.invalid': 'Wähle einen Tag zwischen 1 und 31 oder lass das Feld leer.',
 
   'settings.country.name': 'Land',
   'settings.country.desc': 'Steuert die Betragsformatierung, die Datumsreihenfolge von Kontoauszügen und die Checkliste der Steuer-Ansicht (auf die Steuerbehörde deines Landes zugeschnitten). Bestehende Steuerjahre behalten ihre Daten — nur Beschriftungen und Startwerte für neue Jahre ändern sich. Unabhängig von der Oberflächensprache unten.',
