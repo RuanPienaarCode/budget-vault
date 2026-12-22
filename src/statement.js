@@ -401,6 +401,25 @@ function reconcileAmounts(rows, { liability = false } = {}) {
   return best;
 }
 
+/* Which sign readings a statement's balances leave standing, when there are too
+   few of them for reconcileAmounts to call it (2026-12 audit, S5).
+
+   Not a vote and not a proof: it RULES OUT. Whatever this bank's convention
+   is, the right reading fits every step, so a reading that fails one in both
+   directions is not it. `asPrinted`: the amounts already mean what this app
+   means (minus is money out). `reversed`: every one has to be negated. Both
+   true is a file that cannot tell (one balance, or neighbours of equal size,
+   which fit one way read down and the other way read up); both false is a file
+   whose balances do not add up. Same points, step rule and `liability` as
+   reconcileAmounts, so the two cannot read one file differently. */
+/** @param {Array<{amount: (number|null|undefined), balance: (number|null|undefined)}>} rows
+    @param {{liability?: boolean}} [opts] */
+function balanceReadings(rows, { liability = false } = {}) {
+  const fits = flip => ['fwd', 'rev'].some(order =>
+    balanceStepVerdicts(rows, { order, flip, liability }).every(v => v !== false));
+  return { asPrinted: fits(false), reversed: fits(true) };
+}
+
 /* Row by row, does each row's own balance step agree with its amount under a
    given reading of the file? (2026-11-25 audit, IMP-1.)
 
@@ -1126,7 +1145,7 @@ function sameAccountNumber(a, b) {
 module.exports = {
   parseStatement, decodeStatement, parseStatementDate,
   counterpartyAccount, applyCounterparties, oppositeLeg, transferLegStanding, TRANSFER_LEG_DAYS, reconcileAmounts, reconcileFeesBesideAmount,
-  balanceStepVerdicts, isBalanceCarry, drCrOf,
+  balanceStepVerdicts, balanceReadings, isBalanceCarry, drCrOf,
   detectHeaderlessColumns, detectStatementColumns, hasAmountColumn,
   statementAccountNumber, sameAccountNumber,
 };

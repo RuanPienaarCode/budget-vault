@@ -380,6 +380,10 @@ module.exports = function registerTransactions(ctx) {
   const focusKey = k => (ledgerOn && typeof k === 'string' ? k.replace(/^(?:split|copy|del|excl):/, 'row:') : k);
   const refocusList = keys => refocus(listRoot(), [].concat(keys).map(focusKey));
 
+  /* Is an import, or its Undo, writing this month's file right now? Late bound:
+     import.js registers after this view, and a test may mount this one alone. */
+  const beingImported = key => typeof ctx.importWriting === 'function' && ctx.importWriting(key);
+
   /* After any dialog that was opened over this load's rows: true (and said)
      when the state was replaced while it was open — another book opened, or
      the vault re-read — so the caller stops before touching objects nothing
@@ -688,12 +692,18 @@ module.exports = function registerTransactions(ctx) {
     const r = S.lastImport;
     bar.empty();
     bar.classList.toggle('hidden', !r);
+    /* An import that stopped after marking the other halves of its transfers and
+       before saving a row has those to undo and no rows to count. */
+    const what = !r ? '' : !r.count && r.legs && r.legs.length
+      ? i18n.t('imp.err.stoppedLegs', { transfers: i18n.t('imp.n.transfer', { count: r.legs.reduce((n, l) => n + l.rows.length, 0) }),
+        accounts: [...new Set(r.legs.map(l => l.acct))].join(', ') })
+      : i18n.t('tx.undo.what', { count: r.count, label: r.label, at: r.at });
     // What was imported, and how long the offer lasts: the two sentences the
     // bar prints, without the filename, which is a detail and not the news.
-    say('#txUndoSay', r ? `${i18n.t('tx.undo.what', { count: r.count, label: r.label, at: r.at })} ${i18n.t('tx.undo.session')}` : '');
+    say('#txUndoSay', r ? `${what} ${i18n.t('tx.undo.session')}` : '');
     if (!r) return;
     bar.append(el('div', { class: 'tx-undo-txt' },
-      i18n.t('tx.undo.what', { count: r.count, label: r.label, at: r.at }),
+      what,
       r.filename ? el('span', { class: 'tx-undo-file' }, r.filename) : '',
       el('div', { class: 'tx-undo-note' }, i18n.t('tx.undo.session'))));
     const undo = el('button', { type: 'button', class: 'tx-undo-btn' }, i18n.t('tx.undo.do'));
@@ -1720,6 +1730,9 @@ module.exports = function registerTransactions(ctx) {
        goes through `op`, which refuses unless the load in memory is still the
        one these rows came from; the toast then says how far it got. */
     if (afterDialog(op)) return;
+    if (Object.entries(S.txFiles).some(([key, f]) => plan.has(f) && beingImported(key))) {
+      return toast(i18n.t('imp.err.busy'), true);
+    }
 
     /* The backup, before anything is touched. Appended rather than through a
        writer that could overwrite: read what is there, keep it, and add
@@ -2166,6 +2179,10 @@ module.exports = function registerTransactions(ctx) {
       addDraft = r;
       return toast(i18n.t('tx.add.dirty', { file: txFileRel(label, month) }), true);
     }
+    if (beingImported(key)) {
+      addDraft = r;
+      return toast(i18n.t('imp.err.busy'), true);
+    }
     const fileModel = existing
       ? { ...existing, rows: existing.rows.concat([row]) }
       : { label, month, rows: [row], dirty: false, fmRaw: TX_FM };
@@ -2209,6 +2226,14 @@ module.exports = function registerTransactions(ctx) {
      the button must stay lit while any file is still unsaved. */
   async function saveTransactions() {
     let n = 0;
+    /* Not while an import, or its Undo, is writing one of these months
+       (import.js importWriting): memory does not have that month's new rows yet,
+       and this write would land after the import's and take them out of the
+       file. Nothing is written and nothing is lost: the edits stay unsaved
+       and the button stays lit. */
+    if (Object.entries(S.txFiles).some(([key, f]) => f.dirty && beingImported(key))) {
+      return toast(i18n.t('imp.err.busy'), true);
+    }
     /* One load for the whole save: the files are this load's objects, and a
        reload committing between two writes must not send the next one into
        the book that is open by then. */

@@ -252,8 +252,19 @@ function destinationProblem(folder, { configDir, budgetFolder, budgetFolders } =
                                   current. Cleared per path by readFile (the
                                   caller now holds the file's current bytes)
                                   and wholesale by a completed full reload.
+     held   path -> { text, seq } what this io's page is holding for a file: the
+                                  text its state was read from, or the last text
+                                  it wrote. `stale` knows only what the vault
+                                  has ANNOUNCED; a sync client's bytes can be
+                                  on disk before that, and a Save in the gap
+                                  replaced them and said "Saved" (2026-12
+                                  audit). writeFile compares this with the text
+                                  process() hands it. The text and not a hash of
+                                  it: load.js already keeps every month's text,
+                                  so this is a second reference to the same
+                                  string and costs no hashing at load.
 
-   Hashes, not content: a month of transactions is tens of kilobytes and the
+   Hashes, not content (`own`): a month of transactions is tens of kilobytes and the
    record only has to answer "is this the thing I wrote". A 53-bit hash plus
    the length makes a false "yes" astronomically unlikely, and a false "yes"
    would only ever mean one skipped refusal — the pre-fix behaviour. */
@@ -303,7 +314,7 @@ function makeIo(deps, { view = false } = {}) {
   const L = ledgerOf(plugin);
   /* This io's identity in the shared own-record, and its private records. */
   const me = { view };
-  const rec = { stale: new Map(), seq: 0, listeners: new Set() };
+  const rec = { stale: new Map(), held: new Map(), unseen: new Set(), seq: 0, listeners: new Set() };
   // An own-record entry is this io's echo if this io wrote it, or no view did.
   const mine = e => e.by === me || !(e.by && e.by.view);
 
@@ -361,6 +372,9 @@ function makeIo(deps, { view = false } = {}) {
     for (const [p, v] of rec.stale) if (v.folder && k.startsWith(p + '/')) return true;
     return false;
   }
+  /* Obsidian's read() drops a leading byte order mark and process() does not. */
+  const noBom = t => (typeof t === 'string' && t.charCodeAt(0) === 0xFEFF ? t.slice(1) : t);
+  const hold = (map, path, text) => { map.set(keyOf(path), { text: noBom(text), seq: rec.seq }); };
   const isFreshWriter = rel => FRESH_WRITERS.includes(foldSeg(rel));
   async function settled() {
     while (L.pending.size) await Promise.all(Array.from(L.pending));
@@ -641,7 +655,14 @@ function makeIo(deps, { view = false } = {}) {
      have joined one already reading: see controller.js reloadFromDisk. */
   const staleMark = () => rec.seq;
   function staleClear(mark) {
-    for (const [k, v] of Array.from(rec.stale)) if (v.seq <= mark) rec.stale.delete(k);
+    for (const [k, v] of Array.from(rec.stale)) {
+      if (v.seq > mark) continue;
+      rec.stale.delete(k);
+      /* Lifting the mark says the page has read this file since. A text noted
+         before the mark is therefore not what the page holds any more. */
+      const h = rec.held.get(k);
+      if (h && h.seq < v.seq) rec.held.delete(k);
+    }
     return rec.stale.size;
   }
   const isStaleFile = rel => staleHit(relPath(rel));
@@ -657,7 +678,7 @@ function makeIo(deps, { view = false } = {}) {
     const undo = ownRemember(path, DIR);
     try { await vault.createFolder(path); } catch (e) { undo(); /* raced into existence */ }
   }
-  const live = readersAt(basePath);
+  const live = readersAt(basePath, rec.held);
   const readFile = live.readFile;
   // Defence in depth: refuse any write that resolves outside the budget
   // folder. normalizePath does NOT strip "../", so a label like
@@ -847,7 +868,17 @@ function makeIo(deps, { view = false } = {}) {
      file being GONE: a writer addressing a path the page loaded must not bring
      a moved file back as a second copy (L3-06). A path no event ever named is
      simply new, and is created. */
-  /* `opts.stamp`: the load the calling operation began from (opWriter). */
+  /* `opts.stamp`: the load the calling operation began from (opWriter).
+
+     And refuses, the same way, when the text process() hands over is not the
+     text this page holds for the file (rec.held, in the ledger above): a change
+     that is on disk and not yet reported. The comparison is made inside the
+     callback because that is the one place reading and writing are a single
+     step, the shape patchVaultFile has for Settings.md. The refusal itself is
+     raised after process() has given up, since raising it starts a reload. The
+     path is marked stale and unseen, so that reload reads the disk (readText,
+     below). A file
+     this page never read has nothing to compare and is written as before. */
   async function writeFile(rel, content, opts) {
     const stamp = opts ? opts.stamp : undefined;
     winEnter();
@@ -857,14 +888,37 @@ function makeIo(deps, { view = false } = {}) {
       await assertFresh(path, rel);
       assertSameBook(rel, path, stamp);
       const undo = ownRemember(path, hashText(content));
+      const k = keyOf(path);
+      let conflict = false, before, wrote;
       try {
         const f = vault.getFileByPath(path);
-        if (f) { await vault.process(f, () => content); }
-        else {
+        if (f) {
+          await vault.process(f, current => {
+            before = rec.held.get(k);
+            const disk = noBom(current);
+            if (before && disk !== before.text && disk !== noBom(content) && !isFreshWriter(rel)) {
+              conflict = true;
+              throw new Error('changed on disk');
+            }
+            /* Set here, not after the await: the next write of this file may
+               already be queued behind this one. */
+            hold(rec.held, path, content);
+            wrote = rec.held.get(k);
+            return content;
+          });
+        } else {
           await ensureFolder(path.split('/').slice(0, -1).join('/'));
           await vault.create(path, content);
+          hold(rec.held, path, content);
         }
-      } catch (e) { undo(); throw e; }
+      } catch (e) {
+        undo();
+        if (conflict) { rec.unseen.add(k); markStale(path, false); throw staleError(rel); }
+        if (wrote && rec.held.get(k) === wrote) {
+          if (before) rec.held.set(k, before); else rec.held.delete(k);
+        }
+        throw e;
+      }
       stampWrite();
     } finally { winLeave(); }
   }
@@ -975,6 +1029,7 @@ function makeIo(deps, { view = false } = {}) {
       assertSameBook(relOf(file.path), file.path, stamp);
       const undo = ownRemember(file.path, GONE);
       try { await vault.trash(file, false); } catch (e) { undo(); throw e; }
+      rec.held.delete(keyOf(file.path));   // nothing is there any more to compare a new file with
       stampWrite();
       return true;
     } finally { winLeave(); }
@@ -1123,13 +1178,31 @@ function makeIo(deps, { view = false } = {}) {
 
      Same per-io stale record as the live readers: a file read here is held
      current by this io, exactly as before. Published on the view ctx as
-     `readersAt(folder)`, folder in basePath()'s form. */
-  function readersAt(base) {
+     `readersAt(folder)`, folder in basePath()'s form.
+
+     `held` is where the texts read are noted (rec.held, in the ledger). The
+     live readers note them at once: their caller has them. A pinned reader
+     keeps its own until keep() is called, because a load's reads are what the
+     page holds only once that load has become the page. */
+  function readersAt(base, held = new Map()) {
     const rp = p => normalizePath(base() + '/' + p);
+    /* A path writeFile found changed is read from the DISK, once. cachedRead
+       answers from a copy that only a change Obsidian has noticed refreshes,
+       and writeFile found this one first (rec.unseen); vault.read refreshes
+       that copy too. Every other change was reported, so cachedRead has it. */
+    async function readText(f) {
+      const k = keyOf(f.path);
+      let text;
+      if (rec.unseen.has(k)) { text = await vault.read(f); rec.unseen.delete(k); }
+      else text = await vault.cachedRead(f);
+      hold(held, f.path, text);
+      return text;
+    }
+    const keep = () => { for (const [k, e] of held) rec.held.set(k, e); };
     async function readFile(rel) {
       const path = rp(rel);
       const f = vault.getFileByPath(path);
-      const text = f ? await vault.cachedRead(f) : null;
+      const text = f ? await readText(f) : null;
       /* The caller now holds this file's CURRENT bytes, so whatever it writes
          back is built on them: whatever made the path stale is no longer a
          reason to refuse. (Writers that read first — the rules file, the deleted
@@ -1207,7 +1280,7 @@ function makeIo(deps, { view = false } = {}) {
        the `rel` load.js keeps beside everything it reads, so a writer can
        address the file it came from. relUnder (top of this file), so a book at
        the vault root gets the path whole instead of minus its first letters. */
-    return { basePath: base, relPath: rp, relOf: p => relUnder(base(), p), readFile, mdFilesIn, mdFilesUnder, subfoldersIn, subfoldersUnder };
+    return { basePath: base, relPath: rp, relOf: p => relUnder(base(), p), readFile, readText, keep, mdFilesIn, mdFilesUnder, subfoldersIn, subfoldersUnder };
   }
 
   return {

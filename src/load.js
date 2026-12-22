@@ -265,8 +265,8 @@ module.exports = function registerLoad(ctx) {
 
   /* ADR-0007 · Reads in parallel, parsing serial. The wait is I/O round trips, not work.
      ADR-0007 · read() is declared where loadNotes can reach it. Not inside loadVault. */
-  const read = async files => {
-    const texts = await Promise.all(files.map(f => vault.cachedRead(f)));
+  const read = async (R, files) => {
+    const texts = await Promise.all(files.map(f => R.readText(f)));
     return files.map((file, i) => ({ file, text: texts[i] }));
   };
 
@@ -434,7 +434,7 @@ module.exports = function registerLoad(ctx) {
       T.settings.miles_rate = milesRate(fm.miles_rate);
     }
     T.categories = [];
-    for (const { file, text } of await read(R.mdFilesUnder('Categories'))) {
+    for (const { file, text } of await read(R, R.mdFilesUnder('Categories'))) {
       const { fm } = parseFrontmatter(text);
       // Prefer the exact name from frontmatter — filenames drop filesystem-illegal
       // chars, so the frontmatter `name` is the source of truth.
@@ -483,7 +483,7 @@ module.exports = function registerLoad(ctx) {
     /* ADR-0007 · Two accounts claiming one transaction folder. ISSUE 72: keyed the way
        accountForLabel keys; filled after the accounts loop below. */
     T.accountsDuplicated = [];
-    for (const { file: f, text: acctText } of await read(acctFiles)) {
+    for (const { file: f, text: acctText } of await read(R, acctFiles)) {
       const { fm, body, raw } = parseFrontmatter(acctText);
       /* An account file that OPENS a frontmatter block and never closes it:
          the fence is lost, not absent. A note with no `---` at all is a
@@ -580,7 +580,7 @@ module.exports = function registerLoad(ctx) {
     for (const f of budgetMds) {
       if (!/^\d{4}-\d{2}(-\d{2})?$/.test(f.basename)) unreadable.push({ rel: R.relOf(f.path), why: 'name' });
     }
-    for (const { file: f, text } of await read(budgetMds.filter(f => /^\d{4}-\d{2}(-\d{2})?$/.test(f.basename)))) {
+    for (const { file: f, text } of await read(R, budgetMds.filter(f => /^\d{4}-\d{2}(-\d{2})?$/.test(f.basename)))) {
       const period = f.basename;
       const { raw, body } = parseFrontmatter(text);
       // ISSUE 97 — `rel` beside the frontmatter: views/budgets.js writes the
@@ -674,7 +674,7 @@ module.exports = function registerLoad(ctx) {
       T.txFolders.push(folder.name);
       for (const f of months) txFiles.push({ acct: folder, f });
     }
-    const txTexts = await Promise.all(txFiles.map(({ f }) => vault.cachedRead(f)));
+    const txTexts = await Promise.all(txFiles.map(({ f }) => R.readText(f)));
     const parsedNow = new Map();
     txFiles.forEach(({ acct, f }, i) => {
       const month = f.basename;
@@ -791,7 +791,7 @@ module.exports = function registerLoad(ctx) {
     /* ADR-0007 · Plans: one file per plan, sliced by heading. The section names are
        load-bearing (plan.js writes them). */
     T.plans = {}; T.planDirty = false;
-    for (const { file: f, text } of await read(R.mdFilesUnder('Plans'))) {
+    for (const { file: f, text } of await read(R, R.mdFilesUnder('Plans'))) {
       const { fm, raw, body } = parseFrontmatter(text);
       // Money columns go through normalizeAmount for the reason the debt
       // balances do: a hand-typed "40 000,00" read as 40 would be written
@@ -876,7 +876,7 @@ module.exports = function registerLoad(ctx) {
        would be a divergence waiting to be discovered in production. */
     const taxYearFile = f => /^\d{4}$/.test(f.basename)
       && !/^\d{4}$/.test(f.path.split('/').slice(-2, -1)[0] || '');
-    for (const { file: f, text } of await read(R.mdFilesUnder('Tax').filter(taxYearFile))) {
+    for (const { file: f, text } of await read(R, R.mdFilesUnder('Tax').filter(taxYearFile))) {
       const { fm, raw, body } = parseFrontmatter(text);
       // The body holds three tables under "## Progress", "## Documents" and
       // "## Figures". parseMdTable reads every table row in the text it's
@@ -976,6 +976,7 @@ module.exports = function registerLoad(ctx) {
        to the end, so no render, write or second load can see half of it. */
     if (folder !== openFolder() || (committed && mySeq < committed.seq)) return false;
     Object.assign(S, T);
+    R.keep();                 // the texts this state came from: what a Save compares the disk with
     committed = Object.freeze({ folder, seq: mySeq, staleMark: began });
     txParsed = parsedNow;     // this book's month files, and only those
     setLanguage(language);
@@ -1016,7 +1017,7 @@ module.exports = function registerLoad(ctx) {
      readers; a standalone call (views/food.js) fills S from the committed book. */
   async function loadReceipts(into = S, R = committedReaders()) {
     const files = R.mdFilesUnder(RECEIPTS_DIR);
-    const texts = await Promise.all(files.map(f => vault.cachedRead(f).catch(() => null)));
+    const texts = await Promise.all(files.map(f => R.readText(f).catch(() => null)));
     const receipts = [];
     into.foodItems = new Map();
     files.forEach((f, i) => {
@@ -1032,6 +1033,7 @@ module.exports = function registerLoad(ctx) {
     });
     receipts.sort((a, b) => b.date.localeCompare(a.date) || String(b.time).localeCompare(String(a.time)));
     into.receipts = receipts;
+    if (into === S) R.keep();
   }
 
   /* ADR-0007 · A note that cannot be read is skipped. Per-file catch, so one bad note cannot
@@ -1042,7 +1044,7 @@ module.exports = function registerLoad(ctx) {
        tidied a folder of markdown, not deleted it, and the page must not go
        blank because of it. See mdFilesUnder in io.js. */
     const files = R.mdFilesUnder(NOTES_DIR);
-    const texts = await Promise.all(files.map(f => vault.cachedRead(f).catch(() => null)));
+    const texts = await Promise.all(files.map(f => R.readText(f).catch(() => null)));
     const notes = [];
     files.forEach((f, i) => {
       if (texts[i] == null) return;
@@ -1053,6 +1055,7 @@ module.exports = function registerLoad(ctx) {
       notes.push({ rel, name: f.name, ...parseNote(texts[i], rel) });
     });
     into.notes = sortNotes(notes);
+    if (into === S) R.keep();   // a full load keeps its own when it commits
   }
 
   /* ADR-0007 · An existing transaction folder wins verbatim. Only a never-written label
