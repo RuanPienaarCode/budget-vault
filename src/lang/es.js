@@ -513,6 +513,10 @@ module.exports = {
     one: '{count} fila pagada desde un fondo de ahorro está oculta',
     other: '{count} filas pagadas desde un fondo de ahorro están ocultas',
   },
+  'tx.returned.hidden': {
+    one: '{count} fila de una domiciliación devuelta está oculta',
+    other: '{count} filas de domiciliaciones devueltas están ocultas',
+  },
   'tx.count.window': {
     one: '{shown} de {total} fila',
     other: '{shown} de {total} filas',
@@ -814,7 +818,7 @@ module.exports = {
   'bx.doc.noteForeign': 'Las cuentas en {list} no se incluyen en ninguna cifra aquí — no hay tipo de cambio en este archivo para combinarlas.',
   'bx.doc.noteInProgress': '{period} todavía está en curso, así que sus cifras corresponden solo a una parte de un periodo y bajan el promedio.',
   'bx.doc.noteWide': 'Las columnas mes a mes no caben en una página para tantos periodos — las exportaciones de Excel y CSV incluyen todos los meses.',
-  'bx.doc.noteTx': 'Las filas que no forman parte de las cifras del presupuesto anteriores se siguen listando, y cada una indica su motivo en la columna Marca — excluida, transferencia, cuenta fuera del presupuesto, otra moneda, pagada desde un fondo, programada (con fecha posterior a hoy) u origen dividido.',
+  'bx.doc.noteTx': 'Las filas que no forman parte de las cifras del presupuesto anteriores se siguen listando, y cada una indica su motivo en la columna Marca — excluida, transferencia, cuenta fuera del presupuesto, otra moneda, pagada desde un fondo, domiciliación devuelta, programada (con fecha posterior a hoy) u origen dividido.',
   'bx.doc.amountsIn': 'Importes en {currency}.',
   'bx.doc.noteNoBudget': 'No se fijó presupuesto para este periodo, así que solo figuran los importes reales.',
   'bx.doc.exactHeading': 'Real por categoría · {from} a {to}',
@@ -1977,6 +1981,7 @@ module.exports = {
   'bx.doc.flagOutside': 'cuenta fuera del presupuesto',
   'bx.doc.flagForeign': 'otra moneda',
   'bx.doc.flagFund': 'pagada desde un fondo',
+  'bx.doc.flagReturned': 'domiciliación devuelta',
   'bx.doc.flagScheduled': 'programada',
   'bx.doc.inProgress': '(en curso)',
   'bx.problem.managedFolder': 'Esto está dentro de {folder}, una carpeta que gestiona esta aplicación y de la que vuelve a leer datos — las exportaciones se mantienen fuera de ella. Elige otra carpeta.',
@@ -2022,7 +2027,7 @@ module.exports = {
   'tx.filter.account': 'cuenta: {name}',
   'tx.filter.category': 'categoría: {name}',
   'tx.filter.search': 'búsqueda: «{text}»',
-  'tx.filter.dashboard': 'las filas que cuenta el Panel: dentro del presupuesto, moneda local, no pagadas desde un fondo de ahorro',
+  'tx.filter.dashboard': 'las filas que cuenta el Panel: dentro del presupuesto, moneda local, no pagadas desde un fondo de ahorro, sin domiciliaciones devueltas',
   'tx.filter.today': 'solo con fecha hasta hoy',
   'tx.bulk.failedNone': 'Se detuvo antes de cambiar ningún archivo ({error}) — no se eliminó nada',
   'tx.bulk.doneOneFile': '{count} filas eliminadas de 1 archivo · hay una copia en {path}',
@@ -2210,6 +2215,19 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filtros (activos)',
   'tx.ledger.done': 'Listo',
   'tx.ledger.exclTag': 'Excl.',
+  'tx.ledger.returnedTag': '¿Devuelta?',
+  /* A savings debit order the bank returned, filed elsewhere: asked about on
+     Transactions and in the import review (views/returned-ask.js), never
+     decided. `old` is the category the row is under now.
+     Machine-assisted translation, not native-reviewed. */
+  'tx.returned.chip': '¿Domiciliación devuelta?',
+  'tx.returned.aria': '¿Domiciliación devuelta? {desc}, {date}',
+  'tx.returned.title': '¿Es una domiciliación devuelta?',
+  'tx.returned.msg': 'Entraron {amount} el {date}, y el mismo importe salió de esta cuenta hacia {cat} el {outDate}. Si el banco devolvió esa domiciliación, pon también esta fila en {cat}. Las dos filas se anulan entonces: ninguna cuenta como gasto, como reembolso ni como dinero apartado. Ahora está en {old}. Si es otro dinero, déjala como está.',
+  'tx.returned.confirm': 'Poner en {cat}',
+  'tx.returned.keep': 'Dejarla como está',
+  'tx.returned.done': 'Puesta en {cat}. Guarda los cambios para conservarlo.',
+  'imp.returned.done': 'Puesta en {cat}. Se guarda cuando importes las filas.',
   'tx.ledger.splitTag': 'Dividida',
   'tx.ledger.hasNote': 'Tiene una nota',
   'tx.ledger.net': 'Neto {amount}',

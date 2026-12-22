@@ -30,6 +30,7 @@ name here, and each will be stamped on the row exactly once by the ledger:
 | `splitParent` | the split marker `parent` AND the row's Excluded tick (`supersededBySplit`, tx-role.js) | a row superseded by its parts; a `parent` cell on a row whose tick was removed by hand is an ordinary row again (2026-11-11) |
 | `splitPart` | the split marker, `part` | one of the parts that carry a split row's money |
 | `passthrough` | a matching opposite leg in another account in the same window | the second leg of money already counted once |
+| `returned` | an equal and opposite row on the same account, under the same savings/investment-typed category, within five days, found over the whole vault (added 2026-12-22, ADR-0007) | a contribution that came straight back: neither spent nor set aside |
 | `setAside` | an outflow under a savings/investment-typed category | money the household kept, not consumed |
 
 Two more stamps carry a row's classification rather than a veto: `catType`
@@ -43,7 +44,7 @@ uncategorised bucket as spending (see the amendment of that date). Three lenses
 cover every walk that exists on 1.38.0.
 
 **BUDGET** — "how did I do against my plan". Drops `excluded`, `nonBudget`,
-`foreign`, `earmarkedOut`, `transfer`. Gross sign rule: an outflow is spend in
+`foreign`, `earmarkedOut`, `transfer`, `returned`. Gross sign rule: an outflow is spend in
 full; a refund inside a category is a separate positive row, not netted. This
 is `summaryInRange` today, and it feeds the Dashboard hero, the Budget page,
 the Report and the deficit carry. `periodSpend` is the same lens under a net
@@ -51,7 +52,7 @@ sign rule and is what the trend chart and comparison column draw from; the two
 sign rules are the one documented difference between them.
 
 **HOUSEHOLD** — "what actually moved through this household". Drops `foreign`,
-`transfer`, `passthrough` and `splitParent`; keeps `excluded` and `nonBudget`
+`transfer`, `passthrough`, `splitParent` and `returned`; keeps `excluded` and `nonBudget`
 rows because a bill paid from a joint account the household marked out of the
 budget is still a bill the emergency fund must cover. Net sign rule per
 category, then flipped; the blank category is one more category here (amendment,

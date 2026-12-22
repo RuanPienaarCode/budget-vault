@@ -225,7 +225,7 @@ function nameRepeats(list) {
    the three renderings word in the household's language.
 
    The BUDGET lens's own vetoes (ledger.js, LENSES.BUDGET.drop: excluded,
-   nonBudget, foreign, earmarkedOut, transfer), read off the stamped row, in the
+   nonBudget, foreign, earmarkedOut, transfer, returned), read off the stamped row, in the
    lens's order — plus the two reasons the lens does not see: a split parent
    (superseded by its parts; the lens vetoes it as excluded already, but a
    parent is better named for what it is), and a row dated later than `today`,
@@ -504,7 +504,7 @@ const LABELS = {
   date: 'Date', description: 'Description', account: 'Account', subcategory: 'Subcategory', currency: 'Currency', amount: 'Amount', flag: 'Flag',
   excluded: 'excluded', splitParent: 'split parent', splitPart: 'split part',
   flagTransfer: 'transfer', flagOutside: 'non-budget account', flagForeign: 'other currency',
-  flagFund: 'paid from a fund', flagScheduled: 'scheduled', inProgress: '(in progress)', assumedRow: 'already spent', assumedNone: 'no transaction expected',
+  flagFund: 'paid from a fund', flagReturned: 'returned debit order', flagScheduled: 'scheduled', inProgress: '(in progress)', assumedRow: 'already spent', assumedNone: 'no transaction expected',
   subtotal: 'Total {type}',
   summaryHeading: 'Summary by category', transactionsHeading: 'Transactions',
   generated: 'Generated', range: 'Range', categories: 'Categories', allCategories: 'All categories',
@@ -513,7 +513,7 @@ const LABELS = {
   noteForeign: 'Accounts in {list} are not included in any figure here — there is no exchange rate in this file to combine them with.',
   noteInProgress: '{period} is still in progress, so its figures are for part of a period and pull the average down.',
   noteWide: 'The month-by-month columns do not fit on a page for this many periods — the Excel and CSV exports carry every month.',
-  noteTx: 'Rows that are not part of the budget figures above are still listed, and each carries its reason in the Flag column — excluded, a transfer, a non-budget account, another currency, paid from a fund, scheduled (dated after today), or a split parent.',
+  noteTx: 'Rows that are not part of the budget figures above are still listed, and each carries its reason in the Flag column — excluded, a transfer, a non-budget account, another currency, paid from a fund, a returned debit order, scheduled (dated after today), or a split parent.',
   amountsIn: 'Amounts in {currency}.',
   noteNoBudget: 'No budget was set for this period, so these are actual figures only.',
   exactHeading: 'Actual by category · {from} to {to}',
@@ -579,7 +579,7 @@ function periodCaveats(model) {
 
 const FLAG_LABEL = {
   excluded: 'excluded', splitParent: 'splitParent', splitPart: 'splitPart', nonBudget: 'flagOutside',
-  foreign: 'flagForeign', earmarkedOut: 'flagFund', transfer: 'flagTransfer', scheduled: 'flagScheduled',
+  foreign: 'flagForeign', earmarkedOut: 'flagFund', transfer: 'flagTransfer', returned: 'flagReturned', scheduled: 'flagScheduled',
 };
 /* A key this module has no word for (a veto added to the lens later) prints as
    the key itself: a visible unfamiliar word beats a row that is silently

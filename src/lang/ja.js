@@ -499,6 +499,9 @@ module.exports = {
   'tx.fund.hidden': {
     other: '貯蓄ファンドから支払われた {count} 件の行を非表示にしています',
   },
+  'tx.returned.hidden': {
+    other: '返却された口座振替の {count} 件の行を非表示にしています',
+  },
   'tx.count.window': { other: '{total} 行中 {shown} 行' },
   'tx.count.all': { other: '{count} 行' },
 
@@ -775,7 +778,7 @@ module.exports = {
   'bx.doc.noteForeign': '{list} の口座はここのどの数値にも含まれていません — このファイルにはそれらを合算するための為替レートがありません。',
   'bx.doc.noteInProgress': '{period} はまだ進行中のため、その数値は期間の一部だけのもので、平均を押し下げます。',
   'bx.doc.noteWide': 'これだけ多い期間だと月ごとの列が1ページに収まりません — ExcelとCSVの書き出しには毎月分が含まれます。',
-  'bx.doc.noteTx': '上の予算の数値に含まれない行も引き続き一覧表示され、それぞれの理由がフラグ列に示されます — 除外、振替、予算対象外の口座、別の通貨、資金からの支払い、予定（今日より後の日付）、分割元。',
+  'bx.doc.noteTx': '上の予算の数値に含まれない行も引き続き一覧表示され、それぞれの理由がフラグ列に示されます — 除外、振替、予算対象外の口座、別の通貨、資金からの支払い、返却された口座振替、予定（今日より後の日付）、分割元。',
   'bx.doc.amountsIn': '金額の単位: {currency}',
   'bx.doc.noteNoBudget': 'この期間には予算が設定されていないため、実績のみを表示しています。',
   'bx.doc.exactHeading': 'カテゴリ別実績 · {from}から{to}まで',
@@ -1888,6 +1891,7 @@ module.exports = {
   'bx.doc.flagOutside': '予算対象外の口座',
   'bx.doc.flagForeign': '別の通貨',
   'bx.doc.flagFund': '資金からの支払い',
+  'bx.doc.flagReturned': '返却された口座振替',
   'bx.doc.flagScheduled': '予定',
   'bx.doc.inProgress': '（進行中）',
   'bx.problem.managedFolder': 'これはこのアプリが管理しデータを読み戻すフォルダ「{folder}」の中にあります — エクスポートはここには保存できません。別のフォルダを選んでください。',
@@ -1926,7 +1930,7 @@ module.exports = {
   'tx.filter.account': '口座: {name}',
   'tx.filter.category': 'カテゴリ: {name}',
   'tx.filter.search': '検索: 「{text}」',
-  'tx.filter.dashboard': 'ダッシュボードが集計する行: 予算内、自国通貨、貯蓄ファンドから支払われていないもの',
+  'tx.filter.dashboard': 'ダッシュボードが集計する行: 予算内、自国通貨、貯蓄ファンドから支払われていないもの、返却された口座振替ではないもの',
   'tx.filter.today': '今日までの日付のみ',
   'tx.bulk.failedNone': 'どのファイルも変更される前に中断しました（{error}）— 何も削除していません',
   'tx.bulk.doneOneFile': '1 個のファイルから {count} 行を削除しました · 控えは {path} にあります',
@@ -2110,6 +2114,19 @@ module.exports = {
   'tx.ledger.filtersOn': 'フィルター（オン）',
   'tx.ledger.done': '完了',
   'tx.ledger.exclTag': '除外',
+  'tx.ledger.returnedTag': '返却？',
+  /* A savings debit order the bank returned, filed elsewhere: asked about on
+     Transactions and in the import review (views/returned-ask.js), never
+     decided. `old` is the category the row is under now.
+     Machine-assisted translation, not native-reviewed. */
+  'tx.returned.chip': '口座振替の返却？',
+  'tx.returned.aria': '口座振替の返却？ {desc}、{date}',
+  'tx.returned.title': 'これは返却された口座振替ですか？',
+  'tx.returned.msg': '{date} に {amount} の入金があり、同じ金額が {outDate} にこの口座から {cat} へ出ています。銀行がその口座振替を返却したのであれば、この行も {cat} に分類してください。2 つの行は打ち消し合い、どちらも支出、返金、積み立てとして数えられません。現在の分類は {old} です。別のお金であれば、そのままにしてください。',
+  'tx.returned.confirm': '{cat} に分類',
+  'tx.returned.keep': 'そのままにする',
+  'tx.returned.done': '{cat} に分類しました。残すには変更を保存してください。',
+  'imp.returned.done': '{cat} に分類しました。行を取り込むと保存されます。',
   'tx.ledger.splitTag': '分割',
   'tx.ledger.hasNote': 'メモあり',
   'tx.ledger.net': '差引 {amount}',

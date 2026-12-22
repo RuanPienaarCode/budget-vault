@@ -54,7 +54,7 @@ const DOC_LABEL_KEYS = [
   'title', 'titleSummary', 'category', 'type', 'total', 'average', 'budgeted', 'period', 'from', 'to',
   'budget', 'actual', 'remaining', 'used', 'notes', 'date', 'description', 'account', 'subcategory', 'currency', 'amount',
   'flag', 'excluded', 'splitParent', 'splitPart', 'subtotal', 'summaryHeading', 'transactionsHeading',
-  'flagTransfer', 'flagOutside', 'flagForeign', 'flagFund', 'flagScheduled', 'inProgress',
+  'flagTransfer', 'flagOutside', 'flagForeign', 'flagFund', 'flagReturned', 'flagScheduled', 'inProgress',
   'generated', 'range', 'categories', 'allCategories', 'periodLine', 'periodUncat',
   'noteFilter', 'noteForeign', 'noteInProgress', 'noteWide', 'noteTx',
   'amountsIn', 'noteNoBudget', 'exactHeading', 'noteExact', 'noteExactOnly', 'noteExactThrough',

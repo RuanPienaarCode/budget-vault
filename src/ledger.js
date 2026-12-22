@@ -81,6 +81,83 @@ function passthroughPairs(rows) {
   return drop;
 }
 
+/* The rows either pairing below may use, with the vault row each one stands
+   for. A caller stamps COPIES of the vault's rows (`{ ...r, label, _row: r }`),
+   so a pair found over the whole vault is remembered by the vault row and read
+   back through `_row`; a hand-built row with none stands for itself. A split's
+   rows are left out: the parent is superseded and the parts are the household's
+   own description, so neither is a line the bank printed. Rows with no real
+   date are out too: "came straight back" cannot be read off a missing date. */
+const vaultRow = r => r._row || r;
+const pairable = rows => (rows || []).filter(r => r && typeof r.amount === 'number' && r.amount
+  && isRealIsoDate(r.date) && !isSplitPart(r) && !supersededBySplit(r));
+/* Every outflow matched to at most one inflow of the same size, the nearest
+   dates first. `bucketOf` names what else the two must share, so a vault of
+   many thousand rows compares each row with a handful. `legal(out, back, gap)`
+   takes the signed gap in days, positive when the money left first. Equal gaps
+   go to money that left first, then to the earlier pair, so the answer does not
+   depend on the order the files were read in. */
+function matchLegs(rows, bucketOf, legal) {
+  const buckets = new Map();
+  for (const r of rows) {
+    const key = `${roundCents(Math.abs(r.amount))}|${bucketOf(r)}`;
+    if (!buckets.has(key)) buckets.set(key, { outs: [], backs: [] });
+    buckets.get(key)[r.amount < 0 ? 'outs' : 'backs'].push({ r, day: isoDayNumber(r.date) });
+  }
+  const cands = [];
+  for (const { outs, backs } of buckets.values()) {
+    for (const o of outs) {
+      for (const b of backs) {
+        const gap = b.day - o.day;
+        if (Math.abs(gap) <= PAIR_MAX_GAP_DAYS && legal(o.r, b.r, gap)) cands.push({ o, b, gap });
+      }
+    }
+  }
+  cands.sort((x, y) => Math.abs(x.gap) - Math.abs(y.gap) || y.gap - x.gap || x.o.day - y.o.day);
+  const used = new Set(), pairs = [];
+  for (const { o, b } of cands) {
+    if (used.has(o) || used.has(b)) continue;
+    used.add(o); used.add(b);
+    pairs.push([o.r, b.r]);
+  }
+  return pairs;
+}
+
+/* A contribution that came straight back (B1): a savings debit order the bank
+   returned. Both rows sit under one savings- or investment-typed category on
+   one account, equal and opposite, within PAIR_MAX_GAP_DAYS. Counted, the pair
+   read as spending and as money set aside, with a refund beside it that gross
+   spending never takes off.
+
+   The same ACCOUNT tells a return from the fund's own receiving leg, which
+   lands on another account and is a real saving. The same CATEGORY tells it
+   from an unrelated refund that happens to match: a return filed elsewhere is
+   asked about (suspectedReturns), never assumed. Excluded rows pair too,
+   because HOUSEHOLD keeps them.
+
+   Returns the vault rows. tests/ledger-returned-contribution.test.cjs. */
+function returnedPairs(rows, catType) {
+  const mine = pairable(rows).filter(r => r.cat && isSetAsideType(catType(r.cat)));
+  return new Set(matchLegs(mine, r => `${r.cat}|${r.label}`, () => true).flat().map(vaultRow));
+}
+
+/* What the app asks about rather than decides: money back on the account a
+   savings or investment debit left from, the same size, on the same day or up
+   to PAIR_MAX_GAP_DAYS later, filed under a DIFFERENT category or under none.
+   It may be the returned debit order; it may be a refund that happens to match.
+   Only the reader knows, so no figure moves until they re-file it.
+
+   `returned` is returnedPairs() over the same rows: a row already paired is not
+   asked about twice. A transfer-typed inflow is asked about like any other, as
+   a rule can file a reversal anywhere. Returns Map(inflow's vault row → the
+   debit row handed in). tests/returned-debit-question.test.cjs. */
+function suspectedReturns(rows, catType, returned) {
+  const free = pairable(rows).filter(r => !returned.has(vaultRow(r))
+    && (r.amount > 0 || (r.cat && isSetAsideType(catType(r.cat)))));
+  const pairs = matchLegs(free, r => r.label, (out, back, gap) => gap >= 0 && (back.cat || '') !== out.cat);
+  return new Map(pairs.map(([out, back]) => [vaultRow(back), out]));
+}
+
 /* Stamp every row once.
 
    env:
@@ -90,6 +167,12 @@ function passthroughPairs(rows) {
      catType(name)          the category file's live type, or null
      catKnown(name)         whether a category file answers to the name
      fixedCats        Set   category names flagged `fixed` (optional)
+     returnedRows     Set   returnedPairs() over the WHOLE vault. A debit order
+                            taken before payday comes back after it, so pairing
+                            only the rows handed in would fix neither period.
+                            ledgerEnv() always supplies it; the fallback, pairs
+                            among these rows alone, is for a caller outside the
+                            app that has no vault to read.
 
    Each stamped row keeps `row` (the original) and the fields a tally reads,
    so nothing downstream touches the raw row again. */
@@ -105,6 +188,7 @@ function stamp(rows, env) {
      foreign account's excluded row is not the other leg of anything the
      household's own figures count. */
   const paired = passthroughPairs((rows || []).filter(r => r && !foreign.has(r.label)));
+  const returned = e.returnedRows || returnedPairs(rows, catType);
   const out = [];
   for (const r of rows || []) {
     if (!r) continue;
@@ -137,6 +221,7 @@ function stamp(rows, env) {
       splitPart: isSplitPart(r),
       splitParent: supersededBySplit(r),
       passthrough: paired.has(r),
+      returned: returned.has(vaultRow(r)),
       setAside: amount < 0 && isSetAsideType(type),
       fixed: fixed.has(cat),
     });
@@ -155,8 +240,11 @@ function stamp(rows, env) {
    print. */
 const LENSES = Object.freeze({
   /* "How did I do against my plan." The Dashboard hero, the Budget page,
-     the Report, the deficit carry. summaryInRange's own vetoes, in order. */
-  BUDGET: Object.freeze({ name: 'BUDGET', drop: Object.freeze(['excluded', 'nonBudget', 'foreign', 'earmarkedOut', 'transfer']), sign: 'gross' }),
+     the Report, the deficit carry. summaryInRange's own vetoes, in order,
+     and `returned` (B1): a contribution that came straight back was neither
+     spent nor saved. TREND and HOUSEHOLD drop it for the same reason; ACCOUNT
+     and MERCHANT keep it, because the balance moved and the bank printed it. */
+  BUDGET: Object.freeze({ name: 'BUDGET', drop: Object.freeze(['excluded', 'nonBudget', 'foreign', 'earmarkedOut', 'transfer', 'returned']), sign: 'gross' }),
   /* The trend chart, the comparison column and the money rail's category
      map: BUDGET's rows under a net sign rule. Until 2026-09-03 this lens
      lacked the earmarkedOut veto — ISSUE 41 taught summaryInRange that an
@@ -164,7 +252,7 @@ const LENSES = Object.freeze({
      periodSpend — so the trend counted fund-paid spending the hero excluded.
      Ruan closed the gap on 2026-09-03 (ADR-0006, Phase 2 findings): the two
      lenses now keep the same rows and differ only by sign rule. */
-  TREND: Object.freeze({ name: 'TREND', drop: Object.freeze(['excluded', 'nonBudget', 'foreign', 'earmarkedOut', 'transfer']), sign: 'net' }),
+  TREND: Object.freeze({ name: 'TREND', drop: Object.freeze(['excluded', 'nonBudget', 'foreign', 'earmarkedOut', 'transfer', 'returned']), sign: 'net' }),
   /* "What actually moved through this household." The Score's pillars.
      Keeps excluded and non-budget rows — a bill paid from a joint account the
      household marked out of the budget is still a bill the emergency fund
@@ -186,7 +274,7 @@ const LENSES = Object.freeze({
      maps and disclose uncategorised money beside them (uncatSpend /
      uncatIncome), as before.
      tests/household-essential-counts-uncategorised.test.cjs. */
-  HOUSEHOLD: Object.freeze({ name: 'HOUSEHOLD', drop: Object.freeze(['foreign', 'transfer', 'passthrough', 'splitParent']), sign: 'net', uncategorised: 'spend' }),
+  HOUSEHOLD: Object.freeze({ name: 'HOUSEHOLD', drop: Object.freeze(['foreign', 'transfer', 'passthrough', 'splitParent', 'returned']), sign: 'net', uncategorised: 'spend' }),
   /* "What did this one account do." Every row moves the balance, whatever
      the budget thinks of it; only a split's superseded parent is not money.
      The Accounts page's flow chips and sparkline. */
@@ -240,10 +328,11 @@ function tally(stamped, lens) {
     /* Disclosures come off the rows the lens is ABOUT to drop, before the
        drop: the foreign accounts that actually contributed rows, and the
        spend a fund paid for. summaryInRange named both; the identity in
-       tests/summary-conservation.test.cjs needs the second. */
+       tests/summary-conservation.test.cjs needs the second. A returned debit
+       is not spend a fund paid for: the fund has its money back. */
     if (!s.excluded && !s.nonBudget) {
       if (dropsForeign && s.foreign) foreignHere.set(s.label, s.symbol);
-      if (dropsEarmarked && !s.foreign && s.earmarkedOut && !s.transfer) {
+      if (dropsEarmarked && !s.foreign && s.earmarkedOut && !s.transfer && !s.returned) {
         fundedFromSavings.spend += -s.amount; fundedFromSavings.count++;
       }
     }
@@ -383,4 +472,4 @@ function lensDifference(stamped, a, b) {
   return out;
 }
 
-module.exports = { stamp, tally, subcategoryTotals, LENSES, lensDifference, passthroughPairs, PAIR_MAX_GAP_DAYS, keeps, dropsAnyOf, isRefund };
+module.exports = { stamp, tally, subcategoryTotals, LENSES, lensDifference, passthroughPairs, returnedPairs, suspectedReturns, PAIR_MAX_GAP_DAYS, keeps, dropsAnyOf, isRefund };

@@ -25,6 +25,8 @@ const { prepareRules, autoCategorise, matchRule } = require('../rules');
 const { setRowCategory, subcategoryOf } = require('../subcategories');
 const { buildIndex, addToIndex, flagItems, signInVault } = require('../dedupe');
 const { confirmModal } = require('../modal');
+const { askReturnedDebit, returnedChip, returnedChips } = require('./returned-ask');
+const { returnedPairs, suspectedReturns } = require('../ledger');
 const { splitRole, SPLIT_PARENT, splitPartsOf, splitParentsSharingKey } = require('../tx-role');
 const { isCreditCard } = require('../committed');
 const { symbolOf, isForeign, formatSigned } = require('../currency');
@@ -1122,6 +1124,47 @@ module.exports = function registerImport(ctx) {
   // The label as the dedupe index holds it: the folder commitImport writes to, folded.
   const dedupLabel = label => txSegment(label || '').trim().toLowerCase();
 
+  /* ----------------------- "Returned debit order?" --------------------------
+     The question Transactions asks (transactions.js returnedButton), asked here
+     first, where most returns arrive and where a rule files them under fees.
+
+     Read over the account's rows in the vault and the rows this review will add
+     (ticked, not a duplicate), because the debit is as often last month's row
+     as this file's. Only rows of this file are asked about: Map(item → debit).
+     Empty until an account is chosen, since "the same account" means nothing
+     before that. */
+  function returnedAsks(p) {
+    const asks = new Map();
+    if (!p.label || typeof ctx.catType !== 'function') return asks;
+    const lab = dedupLabel(p.label);
+    const as = r => ({ ...r, label: lab, _row: r });
+    const items = p.items.filter(it => it.include && !it.dup);
+    const rows = [...Object.values(S.txFiles).filter(f => dedupLabel(f.label) === lab).flatMap(f => f.rows), ...items].map(as);
+    const found = suspectedReturns(rows, ctx.catType, returnedPairs(rows, ctx.catType));
+    for (const it of items) if (found.has(it)) asks.set(it, found.get(it));
+    return asks;
+  }
+  /* A yes files this one row and nothing else. `manual` is dropped with it: that
+     mark is what "remember new categorisations" learns from, and one returned
+     debit order is no rule for every row that reads like it. `refiled` keeps the
+     two things `manual` also said: that a rule no longer explains the category,
+     and that there is work here to lose. */
+  async function fileReturned(p, it, i) {
+    const debit = returnedAsks(p).get(it);
+    if (debit) {
+      const go = await askReturnedDebit(ctx, { back: it, debit, amount: previewMoney(it.amount) });
+      // The review may have been closed, replaced or committed under the dialog.
+      if (!go || S.pendingImport !== p) return;
+      if (inFlight) return toast(i18n.t('imp.err.busy'), true);
+      setRowCategory(it, debit.cat);
+      it.manual = false;
+      it.refiled = true;
+      toast(i18n.t('imp.returned.done', { cat: debit.cat }));
+    }
+    renderImportReview();
+    refocus($('#impTable'), [`ret:${i}`, `row:${i}`]);
+  }
+
   function renderImportReview() {
     const p = S.pendingImport;
     if (!p) return;
@@ -1476,6 +1519,9 @@ module.exports = function registerImport(ctx) {
       el('th', { scope: 'col', class: 'num' }, i18n.t('bud.col.amount')), el('th', { scope: 'col' }, i18n.t('bud.col.category')), el('th', { scope: 'col' }, i18n.t('imp.col.excl')))));
     const body = el('tbody', {});
     const visible = p.items.slice(0, importShown);
+    /* A tick can bring the question or take it away as well as a category can:
+       a debit left out of the import is not one its return can mirror. */
+    const asks = returnedChips(() => returnedAsks(p), (it, i) => returnedChip(it, i, () => fileReturned(p, it, i)));
     for (const [i, it] of visible.entries()) {
       const cls = (it.dup ? 'imp-dup' : it.near || it.pending ? 'imp-near' : '') + (inCurrent(it) ? ' imp-current' : '');
       // Spelled out rather than left to the badge: the row is unticked, and the
@@ -1521,9 +1567,9 @@ module.exports = function registerImport(ctx) {
                line counts what will be written, so it follows the tick. */
             ...(it.include ? { checked: '' } : {}),
             'data-focus-key': `inc:${i}`,
-            onchange: e => { it.include = e.target.checked; it.manualInclude = true; writeStats(); legRedraw(it, `inc:${i}`); } }))),
+            onchange: e => { it.include = e.target.checked; it.manualInclude = true; writeStats(); legRedraw(it, `inc:${i}`); asks.sync(); } }))),
         el('td', { class: 'text-muted', style: 'white-space:nowrap' }, it.date),
-        el('td', {}, it.desc, ...(it.near ? [
+        asks.add(it, i, el('td', {}, it.desc, ...(it.near ? [
           el('span', { class: 'category-badge badge-near', title: nearWhy }, i18n.t('imp.badge.likelyDup')),
           el('div', { class: 'imp-near-why' }, nearWhy),
         ] : []), ...(p.miles && it.note ? [
@@ -1563,23 +1609,26 @@ module.exports = function registerImport(ctx) {
               i18n.t('imp.transfer.noLeg', { account: it.transferTo, days: TRANSFER_LEG_DAYS }) + ' '
                 + i18n.t(it.excluded ? 'imp.transfer.noLegExcluded' : 'imp.transfer.noLegCounted'),
               'category-badge badge-transfer badge-chip'),
-        ] : []), ...(speaksForLeg(it) ? [legNote(it, i, writeStats)] : [])),
+        ] : []), ...(speaksForLeg(it) ? [legNote(it, i, writeStats)] : []))),
         el('td', { class: `num${it.amount >= 0 ? ' text-success' : ''}`, style: 'white-space:nowrap;font-weight:600' }, previewFlow(it.amount)),
         el('td', {}, it.dup ? (it.cat || '') : deferredCatSelect(it.cat, v => {
           /* setRowCategory, the one door for a category change: the rule's
              subcategory belonged to the old category, so it goes with it. */
           setRowCategory(it, v);
           it.manual = true;
+          it.refiled = false;
           if (subNote && !subcategoryOf(it)) subNote.remove();
+          asks.sync();
         }, i18n.t('imp.aria.category', { desc: it.desc })),
           ...(subNote ? [subNote] : []),
           // Named, not silent: a rule that fires wrong is only fixable if the
           // reader can tell WHICH rule fired — otherwise the only way to find
           // it is opening Data/Categorisation Rules.csv, which this screen
           // never mentions. Dropped once the reader has typed their own
-          // category over it (it.manual): the hint would then describe a rule
+          // category over it (it.manual) or answered the returned debit order
+          // question (it.refiled): the hint would then describe a rule
           // that no longer explains what's in the cell.
-          ...(it.matchedPattern && !it.manual ? [el('div', { class: 'text-muted', style: 'font-size:0.8em' },
+          ...(it.matchedPattern && !it.manual && !it.refiled ? [el('div', { class: 'text-muted', style: 'font-size:0.8em' },
             i18n.t('imp.matched', { pattern: it.matchedPattern }))] : [])),
         // `checked` reflects the model: after a partial-failure re-render the
         // ticks used to vanish while the rows stayed excluded.
@@ -1591,6 +1640,7 @@ module.exports = function registerImport(ctx) {
           'data-focus-key': `exc:${i}`,
           onchange: e => { it.excluded = e.target.checked; it.manualExclude = true; writeStats(); legRedraw(it, `exc:${i}`); } })))));
     }
+    asks.sync();
     if (p.items.length > visible.length) {
       const rest = p.items.length - visible.length;
       const more = el('button', { class: 'btn-ghost', style: 'width:100%;padding:0.6rem', 'data-focus-key': 'more' },
@@ -2300,7 +2350,7 @@ module.exports = function registerImport(ctx) {
     // Only ask when there is hand work to lose. A file dropped by mistake must
     // close in one tap; a review someone has spent ten minutes categorising
     // must not vanish on a mis-tap.
-    if (p.items.some(it => it.manual)) {
+    if (p.items.some(it => it.manual || it.refiled)) {
       const go = await confirmModal(app, {
         title: i18n.t('imp.discard.title'),
         message: i18n.t('imp.discard.message', { file: p.filename }),

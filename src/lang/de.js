@@ -512,6 +512,10 @@ module.exports = {
     one: '{count} aus einem Sparfonds bezahlte Zeile ist ausgeblendet',
     other: '{count} aus einem Sparfonds bezahlte Zeilen sind ausgeblendet',
   },
+  'tx.returned.hidden': {
+    one: '{count} Zeile einer Rücklastschrift ist ausgeblendet',
+    other: '{count} Zeilen von Rücklastschriften sind ausgeblendet',
+  },
   'tx.count.window': {
     one: '{shown} von {total} Zeile',
     other: '{shown} von {total} Zeilen',
@@ -813,7 +817,7 @@ module.exports = {
   'bx.doc.noteForeign': 'Konten in {list} sind in keiner Zahl hier enthalten — es gibt keinen Wechselkurs in dieser Datei, um sie damit zu kombinieren.',
   'bx.doc.noteInProgress': '{period} läuft noch, daher gelten seine Zahlen nur für einen Teil eines Zeitraums und senken den Durchschnitt.',
   'bx.doc.noteWide': 'Die Monat-für-Monat-Spalten passen bei so vielen Zeiträumen nicht auf eine Seite — die Excel- und CSV-Exporte enthalten jeden Monat.',
-  'bx.doc.noteTx': 'Zeilen, die nicht Teil der obigen Budgetzahlen sind, werden weiterhin aufgeführt, und jede nennt ihren Grund in der Spalte Markierung — ausgeschlossen, Umbuchung, Konto außerhalb des Budgets, andere Währung, aus einem Fonds bezahlt, geplant (Datum nach heute) oder Aufteilungsursprung.',
+  'bx.doc.noteTx': 'Zeilen, die nicht Teil der obigen Budgetzahlen sind, werden weiterhin aufgeführt, und jede nennt ihren Grund in der Spalte Markierung — ausgeschlossen, Umbuchung, Konto außerhalb des Budgets, andere Währung, aus einem Fonds bezahlt, Rücklastschrift, geplant (Datum nach heute) oder Aufteilungsursprung.',
   'bx.doc.amountsIn': 'Beträge in {currency}.',
   'bx.doc.noteNoBudget': 'Für diesen Zeitraum wurde kein Budget festgelegt, daher stehen hier nur Ist-Werte.',
   'bx.doc.exactHeading': 'Tatsächlich nach Kategorie · {from} bis {to}',
@@ -1976,6 +1980,7 @@ module.exports = {
   'bx.doc.flagOutside': 'Konto außerhalb des Budgets',
   'bx.doc.flagForeign': 'andere Währung',
   'bx.doc.flagFund': 'aus einem Fonds bezahlt',
+  'bx.doc.flagReturned': 'Rücklastschrift',
   'bx.doc.flagScheduled': 'geplant',
   'bx.doc.inProgress': '(laufend)',
   'bx.problem.managedFolder': 'Das liegt innerhalb von {folder}, einem Ordner, den diese App verwaltet und aus dem sie Daten zurückliest — Exporte bleiben daraus fern. Wähle einen anderen Ordner.',
@@ -2021,7 +2026,7 @@ module.exports = {
   'tx.filter.account': 'Konto: {name}',
   'tx.filter.category': 'Kategorie: {name}',
   'tx.filter.search': 'Suche: „{text}“',
-  'tx.filter.dashboard': 'die Zeilen, die die Übersicht zählt: innerhalb des Budgets, Heimatwährung, nicht aus einem Sparfonds bezahlt',
+  'tx.filter.dashboard': 'die Zeilen, die die Übersicht zählt: innerhalb des Budgets, Heimatwährung, nicht aus einem Sparfonds bezahlt, keine Rücklastschrift',
   'tx.filter.today': 'nur bis heute datiert',
   'tx.bulk.failedNone': 'Abgebrochen, bevor eine Datei geändert wurde ({error}) — es wurde nichts gelöscht',
   'tx.bulk.doneOneFile': '{count} Zeilen aus 1 Datei gelöscht · eine Kopie liegt in {path}',
@@ -2209,6 +2214,19 @@ module.exports = {
   'tx.ledger.filtersOn': 'Filter (aktiv)',
   'tx.ledger.done': 'Fertig',
   'tx.ledger.exclTag': 'Ausg.',
+  'tx.ledger.returnedTag': 'Rücklastschrift?',
+  /* A savings debit order the bank returned, filed elsewhere: asked about on
+     Transactions and in the import review (views/returned-ask.js), never
+     decided. `old` is the category the row is under now.
+     Machine-assisted translation, not native-reviewed. */
+  'tx.returned.chip': 'Rücklastschrift?',
+  'tx.returned.aria': 'Rücklastschrift? {desc}, {date}',
+  'tx.returned.title': 'Ist das eine Rücklastschrift?',
+  'tx.returned.msg': '{amount} sind am {date} eingegangen, und derselbe Betrag ging am {outDate} von diesem Konto an {cat}. Wenn die Bank diese Lastschrift zurückgegeben hat, ordne auch diese Zeile {cat} zu. Dann heben sich die beiden Zeilen auf: Keine zählt als Ausgabe, als Erstattung oder als zurückgelegtes Geld. Jetzt steht sie unter {old}. Wenn das anderes Geld ist, lass sie so.',
+  'tx.returned.confirm': '{cat} zuordnen',
+  'tx.returned.keep': 'So lassen',
+  'tx.returned.done': '{cat} zugeordnet. Speichere die Änderungen, um das zu behalten.',
+  'imp.returned.done': '{cat} zugeordnet. Gespeichert wird es, wenn du die Zeilen importierst.',
   'tx.ledger.splitTag': 'Aufgeteilt',
   'tx.ledger.hasNote': 'Hat eine Notiz',
   'tx.ledger.net': 'Netto {amount}',
