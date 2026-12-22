@@ -72,9 +72,11 @@ class BudgetPlugin extends Plugin {
       callback: () => {
         // Needs the vault already read into memory — the cleanup is decided by
         // replaying real transaction descriptions, which only an open (and
-        // unlocked) view has. Nothing is written without the preview's OK.
+        // unlocked) view has: a view behind its privacy screen is passed over,
+        // so with no other this says to open the budget first. Nothing is
+        // written without the preview's OK.
         let ran = false;
-        this.forEachView(ctl => { if (!ran) { ran = true; ctl.cleanupRules(); } });
+        this.forEachView(ctl => { if (!ran && !ctl.isLocked()) { ran = true; ctl.cleanupRules(); } });
         if (!ran) new Notice(i18n.t('plugin.notice.openFirst'), 5000);
       },
     });

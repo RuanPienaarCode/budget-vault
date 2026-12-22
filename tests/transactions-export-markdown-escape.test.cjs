@@ -17,8 +17,8 @@
    The audit's default: GENERATED notes are escaped now; the vault's own month files
    keep their format (their escape pair must round-trip through unescMd, and
    ADR-0003's golden gate pins those bytes) — so a month file still holds the
-   household's text as before, bar a live `![` or `[[`, which escMd now writes
-   inert as an exact pair (2026-12 audit; see section 3) — and the CSV, which
+   household's text as before, bar a live `![`, `[[` or `<tag`, which escMd now
+   writes inert as an exact pair (2026-12 and 1.67.0 audits; see section 3) — and the CSV, which
    is not Markdown, keeps it raw (behind its formula guard).
 
    Pinned:
@@ -31,7 +31,7 @@
         "#22c55e" was a tag);
      3. end to end through the REAL loader and exportTransactions: nothing
         active survives in either Markdown file, the CSV keeps the raw text,
-        and the month file is written exactly as it was read.
+        and the month file is written as it was read, bar what is now inert.
      node tests/transactions-export-markdown-escape.test.cjs */
 
 const assert = require('assert');
@@ -136,9 +136,15 @@ const ACTIVE = [DESC, '![x](', '<Garden>', '[[Smart Budget]]', '%%', '<img'];
        it too: escMd now writes a live `![` and `[[` inert (2026-12 audit,
        tests/escape-pair-round-trips.test.cjs), so the one row holding
        `![x](...)` is healed on this save and every other byte is as it was
-       read. Read back, it is the same description. */
+       read. Read back, it is the same description.
+
+       A `<` that starts a tag is written inert as well since the 1.67.0 audit
+       (O2), so the category "Home <Garden>" heals too: Obsidian's HTML parser
+       used to swallow "<Garden>" in this file as it did in the export. */
+    const { escMd } = require('../src/markdown');
     const saved = ctx.vault._store.get(MONTH);
-    eq(saved, TEXT.replace(DESC, require('../src/markdown').escMd(DESC)), 'and the month file is written as it was read, bar the live ![ now written inert');
+    eq(saved, TEXT.replace(DESC, escMd(DESC)).split(CAT).join('Home &#60;Garden>'), 'and the month file is written as it was read, bar the live ![ and <tag now written inert');
+    ok(!/<[A-Za-z/!?]/.test(saved), 'no live tag is left in it');
     ok(saved.includes('!\\[x](https://attacker.example/p.png)') && !saved.includes('![x]'), 'the remote image in the month file no longer fetches');
     ctx.S.txFiles['Cheque/2026-09'].dirty = true;
     await ctx.saveTransactions();

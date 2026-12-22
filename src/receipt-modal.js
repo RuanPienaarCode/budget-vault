@@ -13,7 +13,9 @@
    be saved (the reader may know the slip is right and one line is
    unreadable), but the Save button then says so in its own words. */
 
-const { Modal, Setting } = require('obsidian');
+const { Setting } = require('obsidian');
+// Obsidian's Modal, held while the privacy screen is up (budget-modal.js).
+const { BudgetModal: Modal } = require('./budget-modal');
 const { el } = require('./dom');
 const { normalizeAmount, roundCents } = require('./amount');
 const { askFields } = require('./modal');

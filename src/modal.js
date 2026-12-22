@@ -2,7 +2,9 @@
 /* Input modal — replaces window.prompt(), which Electron (and therefore
    Obsidian) does not support. One modal can collect several fields at once. */
 
-const { Modal, Setting } = require('obsidian');
+const { Setting } = require('obsidian');
+// Obsidian's Modal, held while the privacy screen is up (budget-modal.js).
+const { BudgetModal: Modal } = require('./budget-modal');
 const { el } = require('./dom');
 const { normalizeAmount } = require('./amount');
 // Namespaced, as everywhere in src/ — `t` is a local in half these files.

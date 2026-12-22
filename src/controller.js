@@ -7,6 +7,7 @@ const { Notice } = require('obsidian');
 const { el, setIco, setInert } = require('./dom');
 const { SHELL_HTML } = require('./shell');
 const { confirmModal } = require('./modal');
+const { setDialogGate, dropDialogGate } = require('./budget-modal');
 const { localeFor } = require('./locale');
 const { applyDom } = require('./i18n');
 // Namespaced import, not a bare `t` — this file already uses `t` as a local
@@ -1069,6 +1070,7 @@ function mountApp(view) {
 
   async function connectVault() {
     applyBooks().catch(() => {});
+    if (unopened()) return;
     try {
       await doReloadFromDisk();
     } catch (e) {
@@ -1124,6 +1126,27 @@ function mountApp(view) {
      runs on unlock. A later re-lock (Obsidian backgrounded) covers the already-
      rendered view instead: unsaved edits and the current period survive it. */
   let locked = false;
+  let entered = false;             // has this view ever been let in to read?
+  const dialogGate = {};           // this view, to budget-modal.js
+  /* A reload that came due behind the gate, for unlockGate to settle: '' none,
+     'soft' a change on disk (it gives way to unsaved edits and open dialogs,
+     as any watcher reload does), 'now' a Save refused as stale (it does not:
+     makeRefusalHandler has already told the reader the edit is dropped).
+
+     The setting promises "Nothing is read from the vault until you tap". One
+     synced file used to load the whole budget behind the cover (1.67.0 audit,
+     O3). */
+  let reloadOwed = '';
+  function oweReload(kind) { if (reloadOwed !== 'now') reloadOwed = kind; }
+  /* Locked with nothing loaded: every road to a read stops here, the watcher's
+     and a settings change's alike, and the tap reads it all. Owed all the same,
+     for a lock that came up while the first read was still running: that read
+     may already be past the file that changed. */
+  function unopened() {
+    if (!locked || S.loaded) return false;
+    oweReload('soft');
+    return true;
+  }
   /* The gate clips its own drifting background layers, which makes it a scroll
      container whose scrollHeight exceeds its height. Plain .focus() then scrolls
      the splash content up out of sight to "reveal" the button it just focused.
@@ -1145,6 +1168,9 @@ function mountApp(view) {
     if (typeof plugin.setBudgetUnlocked === 'function') plugin.setBudgetUnlocked(false);
     closeDrawer();
     $('#splashGate').classList.remove('hidden');
+    // The dialogs, which are not in this pane and which it does not cover.
+    // Before focusEnter below: an open dialog holds the keyboard.
+    setDialogGate(dialogGate, true);
     // inert, not just visually covered — otherwise Tab walks through the
     // hidden table behind the gate and a screen reader reads out the balances.
     // setInert, not the bare attribute: `inert` is Safari 15.5+ and this
@@ -1159,18 +1185,27 @@ function mountApp(view) {
   async function unlockGate() {
     if (!locked) return;
     locked = false;
+    entered = true;
     // lockGate's hook, the other way: the headless API answers again.
     if (typeof plugin.setBudgetUnlocked === 'function') plugin.setBudgetUnlocked(true);
     $('#splashGate').classList.add('hidden');
     setInert($('.topbar'), false);
     setInert($('.bud-scroll'), false);
     setInert($('#bvDock'), false);
+    const dialogBack = setDialogGate(dialogGate, false);
+    const owed = reloadOwed;
+    reloadOwed = '';
     // First unlock: this is where the vault is actually read. Later unlocks
     // land back on the view that was already rendered. Either way focus has to
     // be moved off the gate button that just went away — returning early on the
     // first unlock left it on <body>, so the very first Tab after opening the
     // plugin started from the top of Obsidian rather than from the view.
+    // The first read has whatever changed meanwhile in it, so it settles any
+    // reload owed; after that, what came due behind the gate runs now.
     if (!S.loaded) await connectVault();
+    else if (owed === 'now') await reloadForChange();
+    else if (owed) reloads.schedule(50);
+    if (dialogBack) return;          // the dialog that came back has the focus
     const h = $(`#view-${S.view} h1`);
     if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
   }
@@ -1222,8 +1257,21 @@ function mountApp(view) {
     await connectVault();
     if (S.loaded) toast(i18n.t('ctl.toast.reloadedChanged'));
   }
-  const reloads = makeReloadScheduler({ hasDirty, isEditing, reload: reloadForChange });
+  /* Behind the privacy gate the reload is owed rather than run (reloadOwed,
+     above). Asked when it comes due, not when it was scheduled, so one already
+     waiting out its debounce when the lock came up waits as well. */
+  const reloadUnlessLocked = kind => async () => {
+    if (locked) { oweReload(kind); return; }
+    await reloadForChange();
+  };
+  const reloads = makeReloadScheduler({ hasDirty, isEditing, reload: reloadUnlessLocked('soft') });
   const onFsChange = (file, oldPath) => {
+    /* Never entered: not even the changed file is read. observeChange reads it
+       to ask whose edit it was, and there is no page for the answer to matter
+       to. Once entered it is always asked, loaded or not: a lock can come up
+       while the first read is still running, and a file changed after that
+       read passed it has to be marked, or a Save would write over it. */
+    if (unopened() && !entered) return;
     if (!fsChangeInBudget(ctx.basePath(), file, oldPath)) return;
     ctx.observeChange(file, oldPath).then(r => {
       if (!r.own) reloads.schedule(800);
@@ -1245,7 +1293,7 @@ function mountApp(view) {
   const offStale = ctx.onStaleWrite(makeRefusalHandler({
     tell: rel => new Notice(i18n.t('io.stale.notice', { file: rel }), 12000),
     cancel: () => reloads.cancel(),
-    reload: reloadForChange,
+    reload: reloadUnlessLocked('now'),
   }));
 
   /* An account or category note renamed in Obsidian's OWN file explorer.
@@ -1511,6 +1559,8 @@ function mountApp(view) {
       applyTheme();
       applyCurrencyClass();
       if (plugin.settings.privacyLock) { lockGate(); return; }
+      entered = true;
+      setDialogGate(dialogGate, false);
       await connectVault();
     },
     /* Called from BudgetView.onClose. These timers are scheduled by hand
@@ -1528,6 +1578,7 @@ function mountApp(view) {
     destroy: () => {
       reloads.cancel();
       offStale();
+      dropDialogGate(dialogGate);
       clearTimeout(S._q);
       clearTimeout(S._acctQ);
       clearTimeout(S._noteQ);
@@ -1589,6 +1640,9 @@ function mountApp(view) {
        one of these screens forever explaining itself to users who never need
        it. Reads the loaded state, so it needs a view that has connected. */
     cleanupRules: () => ctx.cleanupRules(),
+    /* For a command that works on the open budget: behind the privacy gate
+       there is none, whatever was loaded before it came up (1.67.0 audit, O4). */
+    isLocked: () => locked,
     /* The command palette's route to the import screen — see applyInputMode
        above for why manual mode has to leave one open.
 

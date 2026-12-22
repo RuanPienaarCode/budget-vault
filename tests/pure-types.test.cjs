@@ -68,6 +68,7 @@ const HOST_SIDE = new Map([
   ['settings-tab.js',        'Obsidian PluginSettingTab'],
   ['onboarding.js',          'renders the first-run flow; writes through Obsidian'],
   ['modal.js',               'builds modals in the DOM'],
+  ['budget-modal.js',        "the base of the budget's dialogs, held while the privacy screen is up — require('obsidian')"],
   ['budget-export-modal.js', "an Obsidian modal — require('obsidian')"],
   ['receipt-modal.js',       "an Obsidian modal — require('obsidian')"],
   ['dom.js',                 'DOM helpers'],

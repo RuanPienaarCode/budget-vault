@@ -280,4 +280,79 @@ eq(rowsChecked, all.length, `every one of ${all.length} strings checked`);
 eq(unchanged > 0 && unchanged === all.filter(s => !touchedShape(s)).length, true,
   `and every one holding neither shape (${unchanged}) was held to the shipped bytes, not skipped`);
 
-console.log(`PASS — every escaped cell reads back through the escape's inverse, and stays put across saves (${checks} checks, ${rowsChecked} strings swept).`);
+/* ---- 6. an HTML tag in a month file (1.67.0 audit, O2) ------------------ */
+
+/* Section 5 closed `![` and `[[`. A Description of
+   `EFT <img src="https://attacker.example/p.png">` still reached the month
+   note as a live tag, and an <iframe> the same way. The `<` that starts a tag
+   is now written `&#60;`, which Obsidian shows as `<` and does not act on, and
+   unescMd reverses exactly that. */
+const IMG = 'EFT <img src="https://attacker.example/p.png">';
+eq(escMd(IMG), 'EFT &#60;img src="https://attacker.example/p.png">', 'an image tag is written inert');
+eq(unescMd(escMd(IMG)), IMG, 'and reads back as typed');
+eq(escMd('<iframe src=x></iframe>'), '&#60;iframe src=x>&#60;/iframe>', 'an opening and a closing tag');
+eq(escMd('<!-- a --> <?b?>'), '&#60;!-- a --> &#60;?b?>', 'a comment and a processing instruction');
+eq(escMd('5 < 6, a <3 b, <- c, ends <'), '5 < 6, a <3 b, <- c, ends <', 'a < that starts no tag keeps the byte it had');
+eq(escMd('one\ntwo'), 'one<br>two', 'the app\'s own <br> stays live');
+eq(escMd('one<br>two'), 'one<br>two', 'and so does one already in the text');
+eq(unescMd(IMG), IMG, 'a raw tag on disk still loads as it always did');
+eq(escMd(unescMd(IMG)), escMd(IMG), 'and its next save writes the inert form');
+eq(unescMd(escMd('&#60;img>')), '&#60;img>', 'a typed &#60; is not mistaken for the escape');
+eq(escMd('&#60;img>') !== escMd('<img>'), true, 'and is written differently from <');
+eq(unescMd('&lt;b> &#60; 5 &amp; &#38;'), '&lt;b> &#60; 5 &amp; &#38;', 'no other entity, and no &#60; short of a tag, is touched');
+eq(cellsOf(`| x | ${escMd('<img src=a|b>')} | y |`).length, 3, 'a pipe inside a tag is still one cell');
+eq(unescMd(cellsOf(`| x | ${escMd('<img src=a|b>')} | y |`)[1]), '<img src=a|b>', 'and reads back');
+
+/* Exhaustive again, over the symbols that matter to a tag and to everything it
+   can sit beside. escMd as section 5 left it is frozen here, for the two halves
+   of "existing notes read back identically": a value with no tag is written
+   byte for byte as before, and whatever the previous release wrote loads as
+   the value it was. The one string that reads differently is a cell holding
+   the characters `&#60;` right before a tag name, which Obsidian was already
+   showing as `<`; it is not in what follows because nothing here writes it. */
+const TAG_ALPHABET = ['<', 'b', '/', '>', '<br>', '&#60;', '&#38;', '\\', '|', '!', '[', '\n', ' '];
+const TAG = /[A-Za-z/!?]/;
+/* The oracle: a `<` a renderer would act on. A backslash before it (an odd
+   run) makes it text already. */
+const liveTagAt = (s, at) => {
+  if (s[at] !== '<' || !TAG.test(s[at + 1] || '') || s.startsWith('<br>', at)) return false;
+  let b = at; while (b > 0 && s[b - 1] === '\\') b--;
+  return (at - b) % 2 === 0;
+};
+const hasLiveTag = s => [...s].some((c, i) => liveTagAt(s, i));
+const PREV_ESC = s => {        // 1.67.0's escMd, frozen: never update it
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '\\') {
+      let j = i; while (s[j] === '\\') j++;
+      const run = s.slice(i, j);
+      out += s[j] === '|' || (s[j] === '[' && activeBracketAt(s, j)) ? run + run : run;
+      i = j - 1;
+    } else if (s[i] === '|') out += '\\|';
+    else if (s[i] === '[' && activeBracketAt(s, i)) out += '\\[';
+    else if (s[i] === '\r') { if (s[i + 1] === '\n') i++; out += '<br>'; }
+    else out += s[i] === '\n' ? '<br>' : s[i];
+  }
+  return out.trim();
+};
+const ENTITY_TAG = /&(?:#38;)*#60;(?!br>)[A-Za-z/!?]/;
+let level = [''], tagRows = 0, tagSame = 0;
+for (let len = 1; len <= 5; len++) {
+  level = level.flatMap(p => TAG_ALPHABET.map(c => p + c));
+  for (const s of level) {
+    const e = escMd(s);
+    const row = `| x | ${e} | y |`;
+    assert.ok(!hasLiveTag(e), `no live tag is left in the output — ${JSON.stringify(s)} -> ${JSON.stringify(e)}`);
+    assert.strictEqual(commonMarkCells(row).length, 3, `one cell — ${JSON.stringify(s)}`);
+    assert.strictEqual(unescMd(cellsOf(row)[1]), norm(s), `read back as typed — ${JSON.stringify(s)}`);
+    if (!ENTITY_TAG.test(s)) {
+      const disk = PREV_ESC(s);
+      if (!hasLiveTag(s)) { assert.strictEqual(e, disk, `no tag: the bytes 1.67.0 wrote — ${JSON.stringify(s)}`); tagSame++; }
+      assert.strictEqual(unescMd(disk), norm(s), `a cell 1.67.0 wrote still loads as the value it was — ${JSON.stringify(s)}`);
+    }
+    tagRows++;
+  }
+}
+eq(tagRows > 400000 && tagSame > 0, true, `${tagRows} strings swept, ${tagSame} of them held to 1.67.0's bytes`);
+
+console.log(`PASS — every escaped cell reads back through the escape's inverse, and stays put across saves (${checks} checks, ${rowsChecked + tagRows} strings swept).`);

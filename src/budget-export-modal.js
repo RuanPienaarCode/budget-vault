@@ -27,7 +27,9 @@
    under their OWN class names — a modal is mounted on document.body, outside
    .budget-app-root, so none of the app's scoped pill styles reach it. */
 
-const { Modal, Setting } = require('obsidian');
+const { Setting } = require('obsidian');
+// Obsidian's Modal, held while the privacy screen is up (budget-modal.js).
+const { BudgetModal: Modal } = require('./budget-modal');
 const { el } = require('./dom');
 const { RANGE_KEYS } = require('./budget-export');
 const i18n = require('./i18n');
