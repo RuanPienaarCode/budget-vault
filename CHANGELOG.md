@@ -3,6 +3,43 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.69.0 — 2026-12-22
+
+A savings or investment debit order that the bank sends straight back no
+longer looks like money saved.
+
+### Fixed
+
+- **Returned debit orders.** When a bank returned a savings or investment debit
+  order, the money going out counted as spending and as money set aside, and
+  the same money coming back counted as a refund. A month in which nothing was
+  saved could read as a good one. The two rows now cancel out in the budget,
+  trend and Score figures, also when the return lands in the next period.
+  Account balances still show both, because the money did move. The two rows
+  must be on the same account, under the same savings or investment category,
+  for the same amount and no more than five days apart.
+- **The rows behind a Dashboard figure** leave out a returned pair as well, and
+  the list says how many rows are hidden. Exports flag both rows as "returned
+  debit order".
+
+### Added
+
+- **"Returned debit order?"** on Transactions and in the import review. When the
+  money coming back is under another category, or none, nothing changes until
+  you say yes. Yes files that one row under the debit order's category, and it
+  is kept when you save or import. No rule is learned from it.
+
+### Good to know
+
+- A real payment into savings and a real withdrawal of the same amount, within
+  five days and under the same category and account, are treated as a returned
+  pair without asking.
+- A return is not matched when a fee was taken off it, when it comes more than
+  five days later, or when it comes back in two parts.
+- If you answer no, the question stays on the row.
+- The new messages are in all twelve languages. The non-English wording has not
+  yet been checked by a first-language speaker.
+
 ## 1.68.0 — 2026-12-22
 
 Fixes from the December 2026 audit: four figures that could read wrong, the
