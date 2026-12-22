@@ -3,6 +3,39 @@
 All notable changes to Budget Vault. Versions match the plugin version in
 `manifest.json` and the release tag exactly (no `v` prefix).
 
+## 1.71.0 — 2026-12-22
+
+One new optional setting, for budgets that run on a number of days (weekly or
+fortnightly, for example) in a household paid once a month.
+
+### Added
+
+- **Salary day of the month**, in the plugin settings. Say which day of the
+  month your salary is paid, from 1 to 31. A day the month does not have means
+  its last day, and a payday on a weekend is expected the working day before.
+  Leaving it empty changes nothing.
+
+### Fixed
+
+- **The income average on the Debt page.** On a weekly or fortnightly budget,
+  the three months it looks at could hold only two month-end salaries, so
+  10 000 a month read as 6 667. With the salary day filled in, three are
+  counted. This closes the month-end case left open in 1.70.0.
+
+### Good to know
+
+- Public holidays are not known. A salary moved by one, or paid on another day
+  for any other reason, can still be counted once too many or too few when the
+  three months begin or end within those few days.
+- All income shares the same three months. On the few dates where the setting
+  moves their start, a second income paid close to the salary day can be
+  counted once too many or too few.
+- The setting moves no budget period, and is not used when a period is a
+  calendar month.
+- The new wording is in all twelve languages. The non-English wording has not
+  yet been checked by a first-language speaker, and the setting has not yet
+  been tried by hand in Obsidian or on a phone.
+
 ## 1.70.0 — 2026-12-22
 
 More fixes from the December 2026 audit: a monthly income that could read a
