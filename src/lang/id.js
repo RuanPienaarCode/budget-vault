@@ -129,6 +129,9 @@ module.exports = {
   'settings.anchor.name': 'Gajian terakhir',
   'settings.anchor.desc': 'Kapan Anda terakhir menerima gaji? Tanggal gajian mana pun yang belum lama berlalu bisa dipakai — yang penting hanya posisinya di dalam siklus, jadi yang lebih awal atau lebih akhir memberi hasil yang sama. Diabaikan kalau panjang periodenya bulanan.',
   'settings.anchor.invalid': 'Pakai tanggal yang benar dalam bentuk YYYY-MM-DD, misalnya 2026-08-07.',
+  'settings.payday.name': 'Tanggal gaji setiap bulan',
+  'settings.payday.desc': 'Tanggal gaji Anda dibayarkan setiap bulan, 1–31. Tanggal yang tidak ada di bulan itu berarti hari terakhirnya, dan gajian yang jatuh di akhir pekan dianggap masuk pada hari kerja sebelumnya. Hanya dipakai kalau periode berupa jumlah hari, supaya pendapatan bulanan di halaman Utang menghitung satu gaji per bulan. Tidak menggeser periode apa pun. Biarkan kosong kalau Anda tidak digaji sekali sebulan.',
+  'settings.payday.invalid': 'Pilih tanggal antara 1 dan 31, atau biarkan kosong.',
 
   'settings.country.name': 'Negara',
   'settings.country.desc': 'Menentukan cara penulisan angka, urutan tanggal pada rekening koran, dan daftar periksa di halaman Pajak (disesuaikan dengan otoritas pajak negara Anda). Tahun pajak yang sudah ada tetap menyimpan datanya — hanya label dan isi awal tahun baru yang berubah. Terpisah dari bahasa antarmuka di bawah.',

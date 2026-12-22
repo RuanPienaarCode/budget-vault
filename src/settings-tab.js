@@ -15,6 +15,7 @@ const { PROFILES, COUNTRY_ORDER } = require('./locale');
 const i18n = require('./i18n');
 const { setLanguage, LANGUAGE_NAMES, LANGUAGE_ORDER } = i18n;
 const { periodDaysOrZero } = require('./dates');
+const { paydayOrZero } = require('./pay-window');
 const { yamlStr } = require('./markdown');
 const { parseOwners } = require('./owners');
 const { parseGroups, parseNonEssential, typeOrder } = require('./groups');
@@ -52,7 +53,7 @@ const CADENCE_OPTIONS = () => ({
   monthly: i18n.t('settings.rateRefresh.monthly'),
 });
 
-const MD_KEYS = new Set(['household', 'owners', 'month_start_day', 'country', 'language', 'currency', 'currency_code', 'exchange_rates', 'rate_refresh', 'input_mode', 'period_days', 'period_anchor', 'overspend_lag', 'emergency_target_months', 'miles_rate', 'groups', 'nonessential_groups']);
+const MD_KEYS = new Set(['household', 'owners', 'month_start_day', 'country', 'language', 'currency', 'currency_code', 'exchange_rates', 'rate_refresh', 'input_mode', 'period_days', 'period_anchor', 'payday', 'overspend_lag', 'emergency_target_months', 'miles_rate', 'groups', 'nonessential_groups']);
 
 /* Shared by display() and getSettingDefinitions(), same as OWNERS_DESC below.
    It has to say what the setting HIDES as well as what it stores: choosing
@@ -127,6 +128,13 @@ const OVERSPEND_LAG_DESC = 'How many periods back the Budget page reads when you
    and a reader who has not found that control yet would have no way to learn
    the two belong together. */
 const EMERGENCY_TARGET_DESC = 'How many months of essential spending your emergency fund is aiming to cover — the target the Dashboard\'s Financial health card measures against. 6 is the usual goal, 3 the common first milestone. Essential spending is everything except luxuries, giving, savings and investments. Mark which account holds the fund with "Emergency fund" on the Accounts page — until you do, the card has nothing to measure. 1–24.';
+
+/* What was typed, as a payday: 0 or blank is "not set", null is not a day at
+   all. Shared by both tabs so neither accepts what the loader would refuse. */
+function paydayTyped(v) {
+  const s = String(v ?? '').trim();
+  return paydayOrZero(s) || (!s || Number(s) === 0 ? 0 : null);
+}
 
 class BudgetSettingTab extends PluginSettingTab {
   constructor(app, plugin) {
@@ -557,6 +565,27 @@ class BudgetSettingTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
+      .setName(i18n.t('settings.payday.name'))
+      .setDesc(i18n.t('settings.payday.desc'))
+      .addText(t => {
+        // Text, not number: a number field reports text it cannot read as '',
+        // which would switch the payday off without a word.
+        t.inputEl.inputMode = 'numeric';
+        t.setValue(String(paydayOrZero(md.payday) || ''));
+        t.onChange(v => {
+          this.typed('payday', async book => {
+            const n = paydayTyped(v);
+            if (n === null) {
+              new Notice(i18n.t('settings.payday.invalid'), 6000);
+              return;
+            }
+            await this.plugin.updateBudgetSettingsMd('payday', String(n), book);
+            this.plugin.reloadViews();
+          });
+        });
+      });
+
+    new Setting(containerEl)
       .setName(i18n.t('settings.country.name'))
       // The key's English carries one more sentence than the hardcoded string
       // it replaces ("Independent of the interface language below.") — kept,
@@ -841,6 +870,7 @@ class BudgetSettingTab extends PluginSettingTab {
     // about what the app is running rather than what the file happens to say.
     if (key === 'period_days') return String(periodDaysOrZero(md.period_days));
     if (key === 'period_anchor') return (md.period_anchor ?? '').toString().trim();
+    if (key === 'payday') return String(paydayOrZero(md.payday) || '');
     if (key === 'currency') return md.currency ?? 'R';
     // Normalised on the way out, like country and input_mode above: the field
     // shows the code the app will actually SEND, not whatever was typed. A
@@ -954,6 +984,7 @@ class BudgetSettingTab extends PluginSettingTab {
       : key === 'miles_rate' ? String(milesRate(value))
       : key === 'period_days' ? String(periodDaysOrZero(value))
       : key === 'period_anchor' ? String(value).trim()
+      : key === 'payday' ? String(paydayOrZero(value))
       : key === 'country' ? String(value)
       : key === 'input_mode' ? inputMode(value)
       : key === 'language' ? i18n.resolveLanguage(value)
@@ -1328,6 +1359,14 @@ class BudgetSettingTab extends PluginSettingTab {
             const s = String(v).trim();
             return !s || isRealIsoDate(s) ? undefined : i18n.t('settings.anchor.invalid');
           },
+        },
+      },
+      {
+        name: i18n.t('settings.payday.name'),
+        desc: i18n.t('settings.payday.desc'),
+        control: {
+          type: 'text', key: 'payday',
+          validate: v => (paydayTyped(v) === null ? i18n.t('settings.payday.invalid') : undefined),
         },
       },
       {

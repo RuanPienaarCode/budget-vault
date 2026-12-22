@@ -113,6 +113,9 @@ module.exports = {
   'settings.anchor.name': 'Laaste betaaldag',
   'settings.anchor.desc': 'Wanneer is jy laas betaal? Enige onlangse betaaldag werk — net die dag waarop dit binne die siklus val, maak saak, dus gee \'n vroeër of later een dieselfde uitkoms. Word geïgnoreer wanneer die tydperklengte maandeliks is.',
   'settings.anchor.invalid': 'Gebruik \'n werklike datum as JJJJ-MM-DD, bv. 2026-08-07.',
+  'settings.payday.name': 'Salarisdag van die maand',
+  'settings.payday.desc': 'Die dag van die maand waarop jou salaris betaal word, 1–31. ’n Dag wat die maand nie het nie, beteken sy laaste dag, en ’n betaaldag op ’n naweek word die vorige werksdag verwag. Word net gebruik wanneer ’n tydperk ’n aantal dae is, sodat die maandelikse inkomste op die Skuld-bladsy een salaris per maand tel. Dit skuif geen tydperk nie. Los dit leeg as jy nie een keer per maand betaal word nie.',
+  'settings.payday.invalid': 'Kies ’n dag tussen 1 en 31, of los dit leeg.',
 
   'settings.country.name': 'Land',
   'settings.country.desc': 'Dryf bedragformatering, die datumvolgorde van bankstate en die Belasting-aansig se kontrolelys (toegespits op jou land se belastingowerheid). Bestaande belastingjare behou hul data — net etikette en nuwejaarsaanvangswaardes verander. Onafhanklik van die koppelvlaktaal hieronder.',

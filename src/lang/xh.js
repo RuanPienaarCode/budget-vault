@@ -122,6 +122,9 @@ module.exports = {
   'settings.anchor.name': 'Usuku lomvuzo lokugqibela',
   'settings.anchor.desc': 'Ugqibele nini ukuhlawulwa? Naluphi na usuku lomvuzo lwakutshanje luyasebenza — into ebalulekileyo lusuku eluwela kulo kumjikelo, ngoko olunye olungaphambili okanye olulandelayo lunika isiphumo esifanayo. Ayihoywa xa ubude bexesha buyinyanga.',
   'settings.anchor.invalid': 'Sebenzisa umhla wokwenene ngolu hlobo YYYY-MM-DD, umz. 2026-08-07.',
+  'settings.payday.name': 'Usuku lomvuzo enyangeni',
+  'settings.payday.desc': 'Usuku lwenyanga ohlawulwa ngalo umvuzo wakho, 1–31. Usuku inyanga engenalo luthetha usuku lwayo lokugqibela, kwaye umvuzo owela ngempelaveki ulindeleke ngosuku lomsebenzi olungaphambili. Lusetyenziswa kuphela xa ixesha liyinani leentsuku, ukuze ingeniso yenyanga kwiphepha lamatyala ibale umvuzo omnye ngenyanga. Alushenxisi naliphi na ixesha. Shiya kungenanto ukuba awuhlawulwa kanye ngenyanga.',
+  'settings.payday.invalid': 'Khetha usuku phakathi ko-1 no-31, okanye ushiye kungenanto.',
 
   'settings.country.name': 'Ilizwe',
   'settings.country.desc': 'Ilawula indlela imali ebonakaliswa ngayo, ulandelelwano lwemihla kwisitheyitmenti sebhanki nolwahlulo lwemibuzo yeRhafu (elungiselelwe igunya lerhafu lelizwe lakho). Iminyaka yerhafu ekhoyo igcina idatha yayo — kutshintsha amagama kunye nembewu yonyaka omtsha kuphela. Ayixhomekekanga kulwimi lomsebenzisi olungezantsi.',

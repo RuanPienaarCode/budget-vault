@@ -131,6 +131,9 @@ module.exports = {
   'settings.anchor.name': 'Último pagamento',
   'settings.anchor.desc': 'Quando você recebeu pela última vez? Qualquer pagamento recente serve — só importa em que ponto do ciclo ele cai, então um mais antigo ou mais recente dá o mesmo resultado. Ignorado quando a duração do período é mensal.',
   'settings.anchor.invalid': 'Use uma data real no formato AAAA-MM-DD, por exemplo 2026-08-07.',
+  'settings.payday.name': 'Dia do mês do salário',
+  'settings.payday.desc': 'O dia do mês em que seu salário é pago, 1–31. Um dia que o mês não tem significa o último dia dele, e um pagamento que cai no fim de semana é esperado no dia útil anterior. Usado apenas quando o período é um número de dias, para que a renda mensal da página de dívidas conte um salário por mês. Não move nenhum período. Deixe em branco se você não recebe uma vez por mês.',
+  'settings.payday.invalid': 'Escolha um dia entre 1 e 31, ou deixe em branco.',
 
   'settings.country.name': 'País',
   'settings.country.desc': 'Define a formatação dos valores, a ordem das datas na leitura de extratos bancários e a lista de verificação da página Impostos (feita para a autoridade fiscal do seu país). Os anos fiscais existentes mantêm os seus dados — só os rótulos e o ponto de partida de um ano novo mudam. Independente do idioma da interface abaixo.',

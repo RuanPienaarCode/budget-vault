@@ -38,7 +38,7 @@ If it can be pure, it is: no DOM, no `require('obsidian')`, `today` injected
 rather than read off the clock — so it runs in bare node under a guard test.
 Existing ones: `dates` `amount` `markdown` `csv` `debt-math` `loan-math`
 `savings-math` `owed-math` `reconcile` `recurring` `worth` `dedupe` `tx-role`
-`misfiled` `render-pass` `subcategories`.
+`misfiled` `pay-window` `render-pass` `subcategories`.
 
 **Nothing derived is kept across a moment the reader could have edited in.** A
 figure must move on an edit that never reloads (an unsaved row, an account

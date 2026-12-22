@@ -223,7 +223,7 @@
   <table>
     <thead><tr><th>File</th><th>Read as</th><th>Lands on</th><th>Line</th></tr></thead>
     <tbody>
-      <tr><td>Settings.md</td><td>frontmatter: month_start_day (1-28), period_days + period_anchor (dropped together if the anchor is not a real date), currency, currency_code, exchange_rates, rate_refresh, country, language, input_mode, household, owners, groups, nonessential_groups, overspend_lag, emergency_target_months</td><td><code>S.settings</code></td><td>:100-190</td></tr>
+      <tr><td>Settings.md</td><td>frontmatter: month_start_day (1-28), period_days + period_anchor (dropped together if the anchor is not a real date), payday (1-31, 0 = not set), currency, currency_code, exchange_rates, rate_refresh, country, language, input_mode, household, owners, groups, nonessential_groups, overspend_lag, emergency_target_months</td><td><code>S.settings</code></td><td>:100-190</td></tr>
       <tr><td>Categories/*.md</td><td>name (preferred over basename), type, color, assume_spent, fixed, interest, type_stated</td><td><code>S.categories</code></td><td>:191-254</td></tr>
       <tr><td>Accounts/*.md</td><td>frontmatter + body + verbatim raw; name is the filename; balance via strict parseNum keeping balanceRaw; budget → in_budget; emergency_fund tri-state; goal, invested, starting_amount, inception_date, settle_*, credit_limit, tx_label, owner, currency</td><td><code>S.accounts</code></td><td>:256-349</td></tr>
       <tr><td>Budgets/YYYY-MM.md and YYYY-MM-DD.md</td><td>first table Category | Type | Amount | Notes; frontmatter kept</td><td><code>S.budgets</code>, <code>S.budgetMeta</code></td><td>:351-366</td></tr>
