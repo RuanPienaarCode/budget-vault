@@ -1239,14 +1239,19 @@ module.exports = function registerAccounts(ctx) {
         ? el('div', { class: 'acct-hero-converted' },
           i18n.t('acct.hero.convertedTotal', { amount: money(conv.total) }))
         : '',
-      el('div', { class: 'hero-sub' },
-        i18n.t('acct.hero.sub', { assets: money(assets), liabilities: money(liabilities) })
-        + (elsewhere ? i18n.t('acct.hero.elsewhere') : '')
-        + (conv ? convLine : heldLine)
+      /* One sentence to a span: inline on a wide window, where they read as the
+         one paragraph they always were, and a line each on a phone, where the
+         paragraph was five lines of 15px under the figure
+         (statement/phone-layout.css). */
+      el('div', { class: 'hero-sub' }, ...[
+        i18n.t('acct.hero.sub', { assets: money(assets), liabilities: money(liabilities) }),
+        elsewhere ? i18n.t('acct.hero.elsewhere') : '',
+        conv ? convLine : heldLine,
         // TODO(i18n): acct.hero.unreadable — "{count} account balance could
         // not be read and is left out of this total." (plural: "balances").
-        + (unreadable.length ? i18n.t('acct.hero.unreadable', { count: unreadable.length }) : '')
-        + heroDriftLine));
+        unreadable.length ? i18n.t('acct.hero.unreadable', { count: unreadable.length }) : '',
+        heroDriftLine,
+      ].filter(Boolean).map(line => el('span', { class: 'acct-hero-line' }, line))));
 
     const facts = el('div', { class: 'acct-hero-facts' });
     const fact = (label, value, cls) => facts.append(el('div', { class: 'acct-fact' },

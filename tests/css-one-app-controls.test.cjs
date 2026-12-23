@@ -254,7 +254,7 @@ for (const [label, p] of [
 ]) {
   want(label, p, 'padding', v => side(v) === '44px');
   want(`${label} at 700px`, p, 'padding', v => side(v) === '20px', { width: 700, pointer: 'fine' });
-  want(`${label} on a phone`, p, 'padding', v => side(v) === '20px', { width: 375, pointer: 'coarse', hover: 'none' });
+  want(`${label} on a phone`, p, 'padding', v => side(v) === '16px', { width: 375, pointer: 'coarse', hover: 'none' });
 }
 want('Plan bucket header', [...page('plan'), node('div', ['plan-env-head'])], 'align-items', 'center');
 want('Plan bucket rows sit on the 44px line (28px + the row\'s 16px)', [...page('plan'), node('div', ['mini-grid'], { id: 'planEnvelopes' })], 'padding', v => side(v) === '28px');
@@ -275,7 +275,10 @@ for (const [env, base] of [[PHONE, ROOT('phone')], [LAND, ROOT('phone')]]) {
   const ord = id => val([...rail, node('button', ['btn-ghost'], { id })], 'order', PHONE).value;
   ok(ord('budSave') === '-1' && ord('budAddCat') === undefined && ord('budCopyPrev') === '1' && ord('budExport') === '2',
     `375px phone: Save budget, New category, Copy previous period, Export (orders ${ord('budSave')}, ${ord('budAddCat')}, ${ord('budCopyPrev')}, ${ord('budExport')})`);
-  want('375px phone Budget rail', rail, 'mask-image', v => /linear-gradient\(to right/.test(v || ''), PHONE);
+  // Two by two since Dec 2026: every button on screen, so no edge to fade and nothing to scroll.
+  want('375px phone Budget buttons', rail, 'grid-template-columns', 'repeat(2, minmax(0, 1fr))', PHONE);
+  want('375px phone Budget buttons', rail, 'mask-image', v => v === undefined, PHONE);
+  want('375px phone Budget buttons', rail, 'overflow-x', v => v === undefined || v === 'visible', PHONE);
   want('desktop Budget header row has no mask', rail.map(n => n.tag === 'body' ? node('body') : n), 'mask-image', v => v === undefined, DESK);
 }
 

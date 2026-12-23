@@ -304,33 +304,13 @@
   .budget-app-root .bud-total:last-child { grid-column: 1 / -1; }
   .budget-app-root .bud-total:nth-child(2) { border-left: 1px solid var(--border-color); }
 
-  /* The four header buttons wrapped to two rows of 44px. One sideways rail
-     instead, to the card's edges (14px = .card-h's side padding).
-
-     The order is the reader's, not the markup's (Export, Copy previous
-     period, New category, Save budget): Save first, so the one button that
-     matters is not the last thing on a scroller, then New category and Copy
-     previous period, the two that build a budget, and Export last. New
-     category used to sit past the right edge of a 375px screen (2026-11-25
-     audit, VIS-1). Tab order is the markup's and unchanged (`order` moves
-     boxes, not focus). The fading right edge and its end spacer are the
-     Transactions rail's (transactions.css, section 4, says why a mask). */
-  .budget-app-root #view-budgets .card-h > .row {
-    flex: 1 1 100%;
-    min-width: 0;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    margin: 0 -14px;
-    padding: 0 14px 2px;
-    -webkit-mask-image: linear-gradient(to right, var(--text-primary) calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, var(--text-primary) calc(100% - 24px), transparent);
-  }
-  .budget-app-root #view-budgets .card-h > .row::-webkit-scrollbar { display: none; }
-  .budget-app-root #view-budgets .card-h > .row::after { content: ''; flex: none; width: 12px; order: 99; }
-  .budget-app-root #view-budgets .card-h > .row > * { flex: none; white-space: nowrap; }
+  /* The four header buttons, in the reader's order rather than the markup's
+     (Export, Copy previous period, New category, Save budget): Save first,
+     then New category and Copy previous period, the two that build a budget,
+     and Export last. Tab order is the markup's and unchanged (`order` moves
+     boxes, not focus). They were one sideways rail; its third button ran off
+     the right edge of a 390px screen, so phone-layout.css sets them two by
+     two and nothing scrolls. */
   .budget-app-root #view-budgets .card-h > .row > #budSave { order: -1; }
   .budget-app-root #view-budgets .card-h > .row > #budCopyPrev { order: 1; }
   .budget-app-root #view-budgets .card-h > .row > #budExport { order: 2; }
@@ -937,4 +917,38 @@
   body.is-phone .budget-app-root #budTable tbody tr.bud-has-pace > td.bud-pace-cell { display: block; grid-column: 1 / -1; grid-row: 3; padding: 2px 0 6px; border: 0; }
   body.is-phone .budget-app-root #budTable tbody tr.bud-has-pace > td:nth-child(5) { grid-row: 4; }
   body.is-phone .budget-app-root #budTable tbody tr.bud-has-pace > td:nth-child(6) { grid-row: 5; }
+}
+
+/* The compact Budget row, landscape: the twin of phone-layout.css section 4,
+   mirrored one for one, so turning the phone does not turn the row back into
+   the 314px card. The four shared values its rules read are repeated for it. */
+@media (min-width: 601px) {
+  body.is-phone .budget-app-root { --ph-pad: 16px; --ph-label: 14px; --ph-small: 13px; --ph-control: 44px; }
+  body.is-phone .budget-app-root #view-budgets .table-responsive { margin: 0 calc(-1 * var(--ph-pad)); padding: 0 var(--ph-pad); }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody tr:not(.type-row) { position: relative; grid-template-columns: minmax(0, 1fr) 124px; grid-template-rows: auto 1fr; gap: 0 12px; align-items: start; padding: 12px 36px 12px 0; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td[data-label]::before { display: none; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td:nth-child(1):not([colspan]) { grid-column: 1; grid-row: 1; font-size: 15px; line-height: 1.3; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody tr:not(.type-row) td[colspan] { margin-right: -36px; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td:nth-child(4) { display: block; grid-column: 1; grid-row: 2; text-align: left; font-size: var(--ph-label); line-height: 1.35; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td:nth-child(4)[data-label]::before { display: block; margin: 0; white-space: normal; font-size: var(--ph-small); font-weight: 400; color: var(--text-muted); }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td.num .bud-assumed-note { white-space: normal; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td:nth-child(3) .bud-amt-wrap { width: 100%; align-items: flex-end; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td:nth-child(3) input.form-control { width: 100%; height: var(--ph-control); min-height: var(--ph-control); padding: 0 12px; font-size: 16px; box-sizing: border-box; }
+  body.is-phone .budget-app-root #view-budgets #budTable .bud-remaining { margin-top: 4px; font-size: var(--ph-small); line-height: 1.3; text-align: right; white-space: normal; }
+  body.is-phone .budget-app-root #view-budgets #budTable .bud-pull { width: 100%; height: auto; min-height: var(--ph-control); margin-top: 6px; padding: 4px 8px; justify-content: center; line-height: 1.2; text-align: center; white-space: normal; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td.bud-pace-cell { grid-row: 3; margin-right: -36px; padding: 10px 0 0; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td:nth-child(2),
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td:nth-child(5),
+  body.is-phone .budget-app-root #view-budgets #budTable tbody td:nth-child(6) { display: none; margin-right: -36px; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody tr:is(.is-open, .has-note) td:nth-child(5) { display: flex; align-items: center; gap: 10px; grid-column: 1 / -1; grid-row: 4; padding-top: 10px; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody tr td:nth-child(5) input.form-control { flex: 1 1 0; width: 100%; min-width: 0; max-width: none; height: var(--ph-control); min-height: var(--ph-control); font-size: 16px; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody tr:is(.is-open, .has-note) td:nth-child(5)[data-label]::before { display: block; flex: none; margin: 0; font-size: var(--ph-small); font-weight: 400; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody tr.is-open td:nth-child(2) { display: block; grid-column: 1; grid-row: 5; align-self: center; margin: 0; padding-top: 10px; text-align: left; }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody tr.is-open td:nth-child(6) { display: flex; grid-column: 1 / -1; grid-row: 6; flex-wrap: nowrap; justify-content: flex-end; gap: 4px; padding-top: 10px; }
+  body.is-phone .budget-app-root #view-budgets #budTable .bud-more { display: grid; place-items: center; position: absolute; top: 12px; right: -10px; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text-muted); cursor: pointer; }
+  body.is-phone .budget-app-root #view-budgets #budTable .bud-more .ico svg { width: 18px; height: 18px; }
+  body.is-phone .budget-app-root #view-budgets #budTable tr.is-open .bud-more .ico { transform: rotate(180deg); }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody tr.type-row { margin: 0 calc(-1 * var(--ph-pad)); }
+  body.is-phone .budget-app-root #view-budgets #budTable tbody tr.type-row td { padding: 8px var(--ph-pad); }
 }

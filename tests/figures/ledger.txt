@@ -555,10 +555,10 @@ number	1	-	acctOwners/button.acct-seg[1]/span.acct-seg-n
 number	1	-	acctOwners/button.acct-seg[2]/span.acct-seg-n
 number	1	-	acctOwners/button.acct-seg[3]/span.acct-seg-n
 money	R 28 900,00	28900	acctSummary/div.card[0]/div.hero-num[1]
-money	R 28 900,00	28900	acctSummary/div.card[0]/div.hero-sub[2]
-money	R 0,00	0	acctSummary/div.card[0]/div.hero-sub[2]
-money	$ 1 000	1000	acctSummary/div.card[0]/div.hero-sub[2]
-money	R 6 100,00	6100	acctSummary/div.card[0]/div.hero-sub[2]
+money	R 28 900,00	28900	acctSummary/div.card[0]/div.hero-sub[2]/span.acct-hero-line[0]
+money	R 0,00	0	acctSummary/div.card[0]/div.hero-sub[2]/span.acct-hero-line[0]
+money	$ 1 000	1000	acctSummary/div.card[0]/div.hero-sub[2]/span.acct-hero-line[2]
+money	R 6 100,00	6100	acctSummary/div.card[0]/div.hero-sub[2]/span.acct-hero-line[3]
 number	3	-	acctSummary/div.card[0]/div.acct-hero-facts[3]/div.acct-fact[0]/div.acct-fact-v[1]
 number	3	-	acctSummary/div.card[0]/div.acct-hero-facts[3]/div.acct-fact[1]/div.acct-fact-v[1]
 number	1	-	acctSummary/div.card[0]/div.acct-hero-facts[3]/div.acct-fact[2]/div.acct-fact-v[1]

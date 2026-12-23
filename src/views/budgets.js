@@ -26,6 +26,7 @@ const { moneyLeft, printedMoneyLeft, allocationState } = require('../money-left'
    so a bare `t` from i18n would be shadowed inside renderBudgets(). */
 const i18n = require('../i18n');
 const { createBudgetPace } = require('./budget-pace');
+const { placeBudget, wirePhoneOrder } = require('./phone-order');
 
 /* THE Actual an assume-spent category reads, on every surface that shows one.
 
@@ -872,6 +873,11 @@ module.exports = function registerBudgets(ctx) {
   /* typeGroupLabel — the group heading's words — is module-level now (see
      above), shared with the Dashboard's budget table. */
 
+  /* The rows the reader has opened on a phone, by category, for as long as the
+     view is mounted: every amount edit redraws this table, and a row that shut
+     itself under the finger would be a new row to find. */
+  const openRows = new Set();
+
   function renderBudgets() {
     $('#budPeriodLabel').textContent = `${periodMonthName(S.period)} · ${periodTitle(S.period)}`;
     renderShapeNote();
@@ -998,9 +1004,24 @@ module.exports = function registerBudgets(ctx) {
         const actualTd = el('td', { class: `num${overActual ? ' text-danger' : assumed ? ' bud-actual-assumed' : ' text-muted'}`, style: 'white-space:nowrap' },
           money(actual),
           assumed && row.realSpend <= 0 ? el('div', { class: 'bud-assumed-note' }, i18n.t('bud.assumed.note')) : '');
-        const rowTr = el('tr', { 'data-focus-key': `row:${at}` },
+        /* A phone's row prints the name, the actual, the amount and what is left;
+           the type, an empty note and the buttons are one press away
+           (statement/phone-layout.css; the button is not drawn on a wider
+           window). A glyph and an aria-label, no text of its own: this cell
+           reads as the category's name. The words are Plan's bucket's, which
+           asks the same question in all twelve languages. */
+        const moreLabel = () => i18n.t(openRows.has(cat) ? 'plan.env.collapseAria' : 'plan.env.expandAria', { name: cat });
+        const moreBtn = el('button', { class: 'bud-more', type: 'button', 'aria-label': moreLabel(), 'aria-expanded': String(openRows.has(cat)), 'data-focus-key': `more:${cat}`,
+          onclick: () => {
+            if (!openRows.delete(cat)) openRows.add(cat);
+            rowTr.classList.toggle('is-open', openRows.has(cat));
+            moreBtn.setAttribute('aria-label', moreLabel());
+            moreBtn.setAttribute('aria-expanded', String(openRows.has(cat)));
+          } }, icoEl(['chevron-down']));
+        const rowTr = el('tr', { 'data-focus-key': `row:${at}`, class: [openRows.has(cat) && 'is-open', d.notes && 'has-note'].filter(Boolean).join(' ') },
           el('td', {}, d.category,
-            assumed ? el('div', { class: 'bud-assumed-tag' }, i18n.t('bud.assumed.tag')) : ''),
+            assumed ? el('div', { class: 'bud-assumed-tag' }, i18n.t('bud.assumed.tag')) : '',
+            moreBtn),
           // Deliberately the RAW stored cell, not `type` — this is the one
           // place on the row that shows what the file actually says, so a
           // mismatch against the group this row landed in (computed from
@@ -1052,7 +1073,7 @@ module.exports = function registerBudgets(ctx) {
             }, i18n.t('bud.pull.label')) : '')),
           actualTd,
           el('td', {}, el('input', { type: 'text', class: 'form-control form-control-sm', value: d.notes, style: 'width:230px',
-            'aria-label': i18n.t('bud.aria.notes', { category: d.category }), onchange: e => { d.notes = e.target.value; mark(); } })),
+            'aria-label': i18n.t('bud.aria.notes', { category: d.category }), onchange: e => { d.notes = e.target.value; if (d.notes) rowTr.classList.add('has-note'); /* an emptied field stays until the next redraw: hiding it here took the focus with it */ mark(); } })),
           el('td', { style: 'white-space:nowrap' },
             // Only a spending row can be "already spent" (period.js budgetBucket,
             // the predicate budgetUsed and the per-row table read): income and
@@ -1157,8 +1178,10 @@ module.exports = function registerBudgets(ctx) {
                 /* A row that stays (this period's file still names the category) no longer
                    has a Delete — its category is gone, BUD-10a — so the reader is put
                    on its Clear, the one button left in that cell. */
-                refocus(t, [`del:${cat}`, `clear:${cat}`, at + 1 < shown.length ? `del:${shown[at + 1]}` : null,
-                  at > 0 ? `del:${shown[at - 1]}` : null, $('#budAddCat')]);
+                refocus(t, [`del:${cat}`, `clear:${cat}`,
+                  /* On a phone a closed row draws no Delete, so its expander stands in. */
+                  ...(at + 1 < shown.length ? [`del:${shown[at + 1]}`, `more:${shown[at + 1]}`] : []),
+                  ...(at > 0 ? [`del:${shown[at - 1]}`, `more:${shown[at - 1]}`] : []), $('#budAddCat')]);
               }
             } }, icoEl(['trash-2', 'trash']))));
         body.append(rowTr);
@@ -1482,6 +1505,8 @@ module.exports = function registerBudgets(ctx) {
     budgetDraft().push({ category: cat.name, type: cat.type, amount: 0, notes: '', inFile: false });
     renderBudgets();
   }
+
+  wirePhoneOrder(ctx, placeBudget);
 
   // ISSUE 92: freshPeriodNote and typeGroupLabel used to be provided here too,
   // on the same "worth pinning directly" reasoning as strandedPeriodDays below
