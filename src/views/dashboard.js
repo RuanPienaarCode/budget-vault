@@ -1,11 +1,12 @@
 'use strict';
 /* Dashboard — hero card, spending-trend SVG, category split, budget-vs-actual. */
 
-const { el, icoEl, longFig } = require('../dom');
+const { el, icoEl, longFig, tableCells } = require('../dom');
 const { safeSeg } = require('../vault-path');
 const { typeOrder, typeRank } = require('../groups');
 /* Namespace import: this file binds `t` as a local (`const t = $('#dashBudget')`). */
 const i18n = require('../i18n');
+const { placeHome, wirePhoneOrder } = require('./phone-order');
 const { stalenessSummary, isStale } = require('../reconcile');
 const { whatsLeft, printedChain, isSettleCard, statementsStopShort } = require('../committed');
 /* How far the statements reach: the health card's own rule and window. */
@@ -2186,6 +2187,9 @@ module.exports = function registerDashboard(ctx) {
     }
     if (!sorted.length) body.append(el('tr', {}, el('td', { colspan: '5', class: 'text-muted' }, i18n.t('dash.table.empty'))));
     t.append(body);
+    /* A phone's rows are grids (statement/phone-layout.css), and a grid <tr> is
+       no longer a row to VoiceOver. No labels: the columns keep their heading. */
+    tableCells(t, []);
   }
 
   /* ---------------------------- trend chart -----------------------------
@@ -3002,7 +3006,7 @@ module.exports = function registerDashboard(ctx) {
       ];
       /* "Other" is a bucket of categories, so neither action has a single
          target to point at — it stays an inert row. */
-      if (x.other) { legend.append(el('li', {}, face())); return; }
+      if (x.other) { legend.append(el('li', { class: 'dl-other' }, face())); return; }
       const noteBtn = () => el('button', {
         type: 'button', class: 'dl-note',
         'aria-label': i18n.t('dash.split.noteAria', { cat: x.cat }),
@@ -3210,6 +3214,7 @@ module.exports = function registerDashboard(ctx) {
      remembered). Wrapped here rather than given a second hook in the
      controller, so the controller does not learn what the Dashboard keeps. */
   const replayDashMotion = () => { splitOpen.clear(); motion.replay(); };
+  wirePhoneOrder(ctx, placeHome);
   ctx.provide({ renderDashboard, renderTrend: guardedTrend, renderSplit: guardedSplit, renderSplitOn, unreadableNote, replayDashMotion });
 };
 

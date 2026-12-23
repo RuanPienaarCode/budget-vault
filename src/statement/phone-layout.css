@@ -1,0 +1,429 @@
+/* Statement lane: the phone layout — one margin, gap, padding and size per kind of thing on Home, Transactions, Budget, Accounts and Plan. */
+/* Each of the five pages had settled its own numbers on a phone. Measured at
+   390px (Dec 2026): side margins of 0, 5, 12, 14, 16 and 20px, headline figures
+   of 38, 49, 52 and 56px, second figures of 19 and 28px, a Budget row 314px
+   tall. This file is where the five agree. It changes sizes, spacing and
+   placement only: every colour, fill, border and shadow is the lanes' own.
+
+   After plan.css and before the palettes (scripts/css-sources.cjs), all of it
+   inside the one phone breakpoint, scoped to the five pages by their section
+   id. The other pages keep what they have.
+
+     --ph-side     from the edge of the screen to a card
+     --ph-gap      between two cards
+     --ph-pad      inside a card, all four sides
+     --ph-radius   a card's corner (the Budget totals' own 24px)
+     --ph-main     the one figure a page is about; -long when it has seven
+                   digits or more (dom.js longFig, Plan's own test)
+     --ph-second   every other headline figure
+     --ph-label    the words naming a figure, a heading's second line, buttons
+     --ph-small    notes
+     --ph-control  a field or a button: 44px, Apple's floor for a finger
+
+   The Budget rows (every #budTable rule) have a twin in phone.css for a phone
+   on its side; tests/phone-375.test.cjs holds the two together. The rest of
+   the file is portrait only.
+
+   tests/phone-layout.test.cjs. */
+
+/* The Budget row's expander (views/budgets.js) belongs to the phone row. */
+.budget-app-root .bud-more { display: none; }
+.budget-app-root .bud-more:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -4px; border-radius: var(--st-control-radius); }
+@supports not selector(:focus-visible) {
+  .budget-app-root .bud-more:focus { outline: 2px solid var(--color-primary); outline-offset: -4px; border-radius: var(--st-control-radius); }
+}
+
+@media (max-width: 600px) {
+  .budget-app-root {
+    --ph-side: 12px;
+    --ph-gap: 12px;
+    --ph-pad: 16px;
+    --ph-radius: 24px;
+    --ph-main: 40px;
+    --ph-main-long: 32px;
+    --ph-second: 22px;
+    --ph-label: 14px;
+    --ph-small: 13px;
+    --ph-control: 44px;
+  }
+
+  /* ----------------------------------------------------------------
+     1. THE PAGE: title, cards, headings, buttons
+     ---------------------------------------------------------------- */
+  .budget-app-root :is(#view-dashboard, #view-budgets, #view-accounts, #view-plan) .financial-period-banner {
+    margin: 0;
+    padding: 4px calc(var(--ph-side) + var(--ph-pad)) var(--ph-gap);
+  }
+  .budget-app-root :is(#view-budgets, #view-accounts, #view-plan) .financial-period-banner .sub-note { margin-top: 6px; font-size: var(--ph-label); line-height: 1.45; }
+
+  /* Every section is a card inset from both edges, as Budget's totals and
+     chart already were. The full-bleed band of src/styles.css squares the
+     corners and drops the side borders; both come back here. */
+  .budget-app-root :is(#view-dashboard, #view-budgets, #view-accounts, #view-plan) .card,
+  .budget-app-root #view-budgets .bud-trend {
+    margin: 0 var(--ph-side) var(--ph-gap);
+    border-left: 1px solid var(--border-color);
+    border-right: 1px solid var(--border-color);
+    border-radius: var(--ph-radius);
+  }
+  .budget-app-root.bud-dark :is(#view-dashboard, #view-budgets, #view-accounts, #view-plan) .card { border-left-color: var(--line-soft); border-right-color: var(--line-soft); }
+  .budget-app-root :is(#view-dashboard, #view-budgets, #view-accounts, #view-plan) .card::after { border-radius: var(--ph-radius) var(--ph-radius) 0 0; }
+
+  .budget-app-root :is(#view-dashboard, #view-budgets, #view-accounts, #view-plan) .card-h { padding: var(--ph-pad) var(--ph-pad) 0; gap: 12px; }
+  .budget-app-root :is(#view-dashboard, #view-budgets, #view-accounts, #view-plan) .body-pad { padding: 12px var(--ph-pad) var(--ph-pad); }
+  .budget-app-root :is(#view-dashboard, #view-budgets, #view-accounts, #view-plan) :is(.card-h, .section-h, .plan-env-head) .sub { margin-top: 4px; font-size: var(--ph-label); line-height: 1.4; }
+
+  /* One button size in the pages' own toolbars. */
+  .budget-app-root :is(#view-budgets, #view-accounts, #view-plan) :is(.btn-ghost, .btn-gradient):not(.bud-act):not(.plan-del-ico) { min-height: var(--ph-control); font-size: var(--ph-label); }
+
+  /* A chart's key on one line: four entries, two of them two words long. The
+     20px gaps and 22px swatches pushed the last to a line of its own. A
+     language too long for that still wraps, and wraps close. */
+  .budget-app-root :is(#view-dashboard, #view-budgets) .legend { gap: 4px 8px; font-size: 12px; letter-spacing: 0; }
+  .budget-app-root :is(#view-dashboard, #view-budgets) .legend span { gap: 4px; }
+  .budget-app-root :is(#view-dashboard, #view-budgets) .legend i { width: 10px; }
+  .budget-app-root :is(#view-dashboard, #view-budgets) .legend i.legend-dash { width: 12px; }
+  .budget-app-root :is(#view-dashboard, #view-budgets) .card-h-controls { gap: 10px; }
+
+  /* A loose note and its button, on the cards' own text line. */
+  .budget-app-root :is(#view-dashboard, #view-accounts) .kpi-caveat { margin: 0 calc(var(--ph-side) + var(--ph-pad)) var(--ph-gap); }
+  .budget-app-root :is(#view-dashboard, #view-accounts) .kpi-caveat-txt { padding-left: 0; padding-right: 0; font-size: var(--ph-small); }
+
+  /* ----------------------------------------------------------------
+     2. HOME
+     ---------------------------------------------------------------- */
+  .budget-app-root #view-dashboard .hero { padding: var(--ph-pad); }
+  .budget-app-root #view-dashboard #heroCard .hero-greet { margin-bottom: 12px; }
+  .budget-app-root #view-dashboard #heroCard .hero-lbl { font-size: var(--ph-label); }
+  .budget-app-root #view-dashboard #heroCard .hero-num { margin-top: 6px; font-size: var(--ph-main); line-height: 1; }
+  .budget-app-root #view-dashboard #heroCard .hero-num.is-long { font-size: var(--ph-main-long); }
+  .budget-app-root #view-dashboard #heroCard .hero-sub { margin-top: 12px; font-size: var(--ph-label); }
+  .budget-app-root #view-dashboard #heroCard .hero-sub--ahead { margin-top: 2px; font-size: var(--ph-small); }
+  .budget-app-root #view-dashboard #heroCard .hero-meter { margin-top: 14px; }
+  .budget-app-root #view-dashboard #heroCard .hero-next { margin-top: 14px; }
+  .budget-app-root #view-dashboard .hero-grid { gap: 16px; }
+
+  /* The name and its figure share a line; the note takes the next one, across
+     the card. As two flex columns the note's width squeezed the name until
+     "Total income" broke in two beside it. */
+  .budget-app-root #view-dashboard #heroCard .stat:not(.stat-note) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 12px 0;
+    text-align: left;
+  }
+  .budget-app-root #view-dashboard #heroCard .stat:not(.stat-note):first-child { padding-top: 0; }
+  .budget-app-root #view-dashboard #heroCard .stat:not(.stat-note):last-child { padding-bottom: 0; }
+  .budget-app-root #view-dashboard #heroCard .stat:not(.stat-note) > div:last-child { display: contents; }
+  .budget-app-root #view-dashboard #heroCard .stat .sl { font-size: var(--ph-label); }
+  .budget-app-root #view-dashboard #heroCard .stat .sv { font-size: var(--ph-second); line-height: 1.2; white-space: nowrap; }
+  .budget-app-root #view-dashboard #heroCard .stat:not(.stat-note) .st { grid-column: 1 / -1; margin-top: 0; text-align: left; font-size: var(--ph-small); }
+
+  /* "Money left this period": the same line for the figures that lead to the
+     answer, and the answer in its own box below them. */
+  .budget-app-root #view-dashboard #leftBody .left-grid { gap: 0; }
+  .budget-app-root #view-dashboard #leftBody .left-fig:not(.is-free):not(.is-short) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 0 0 12px;
+  }
+  .budget-app-root #view-dashboard #leftBody .left-fig:not(.is-free):not(.is-short) .ll { grid-column: 1; grid-row: 1; margin: 0; font-size: var(--ph-label); }
+  .budget-app-root #view-dashboard #leftBody .left-fig:not(.is-free):not(.is-short) .lv { grid-column: 2; grid-row: 1; font-size: var(--ph-second); line-height: 1.2; white-space: nowrap; }
+  .budget-app-root #view-dashboard #leftBody .left-fig:not(.is-free):not(.is-short) .lm { grid-column: 1 / -1; margin: 0; font-size: var(--ph-small); }
+  .budget-app-root #view-dashboard #leftBody :is(.left-fig.is-free, .left-fig.is-short) { padding: var(--ph-pad); }
+  .budget-app-root #view-dashboard #leftBody :is(.left-fig.is-free, .left-fig.is-short) .lv { font-size: var(--ph-main); line-height: 1; }
+  .budget-app-root #view-dashboard #leftBody :is(.left-fig.is-free, .left-fig.is-short) .lv.is-long { font-size: var(--ph-main-long); }
+  .budget-app-root #view-dashboard #leftBody :is(.left-fig.is-free, .left-fig.is-short) .ll { margin-top: 6px; font-size: 15px; }
+  .budget-app-root #view-dashboard #leftBody .left-owed { padding-left: 0; padding-right: 0; }
+
+  .budget-app-root #view-dashboard #healthBody .health-fig { padding: var(--ph-pad); }
+  .budget-app-root #view-dashboard #healthBody .health-fig.is-score .lv { font-size: var(--ph-main); line-height: 1; }
+  .budget-app-root #view-dashboard #healthBody .health-fig.is-score .ll { margin-top: 6px; font-size: var(--ph-label); }
+  .budget-app-root #view-dashboard #healthBody .health-band { margin-top: 12px; }
+  .budget-app-root #view-dashboard #healthBody .health-panel { padding: 12px var(--ph-pad) var(--ph-pad); }
+  .budget-app-root #view-dashboard #healthBody .health-row { padding: 10px; }
+
+  .budget-app-root #view-dashboard .donut-wrap,
+  .budget-app-root #view-budgets .donut-wrap { gap: 12px; }
+
+  /* "Where it went": the name and what was spent on the first line, the usual
+     and the change under them. Five columns left the name 66px, and "Debt
+     Repayments" broke inside its second word. The rows are the same height:
+     their button was already 44px tall. */
+  .budget-app-root :is(#view-dashboard, #view-budgets) .donut-legend--linked :is(.dl-link, .donut-legend-head, .dl-other) {
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 2px 8px;
+  }
+  /* These two have no note button at their end; its width keeps the figures in
+     one column. */
+  .budget-app-root :is(#view-dashboard, #view-budgets) .donut-legend--linked :is(.donut-legend-head, .dl-other) { padding: 7px 39px 7px 0; }
+  .budget-app-root :is(#view-dashboard, #view-budgets) .donut-legend--linked .dl-name { grid-column: 2; grid-row: 1; }
+  .budget-app-root :is(#view-dashboard, #view-budgets) .donut-legend--linked .dl-chev { grid-column: 3; grid-row: 1; }
+  .budget-app-root :is(#view-dashboard, #view-budgets) .donut-legend--linked .dl-val { grid-column: 4; grid-row: 1; text-align: right; white-space: nowrap; }
+  .budget-app-root :is(#view-dashboard, #view-budgets) .donut-legend--linked .dl-base { grid-column: 2; grid-row: 2; width: auto; text-align: left; }
+  .budget-app-root :is(#view-dashboard, #view-budgets) .donut-legend--linked .dl-delta { grid-column: 3 / -1; grid-row: 2; min-width: 0; }
+
+  /* "Budget vs actual": the name on a line of its own, its three figures under
+     it, the headings the same way. As one line the table was 362px in a 348px
+     card and lost the end of Remaining; the figures of a bigger household
+     would lose more. A row that used to wrap is no taller. The row carries the
+     card's last 8px, so the group bars run a little wider than the words. */
+  .budget-app-root #view-dashboard .body-pad-tight { padding-left: 8px; padding-right: 8px; }
+  .budget-app-root #view-dashboard #dashBudget[role='table'],
+  .budget-app-root #view-dashboard #dashBudget[role='table'] :is(thead, tbody) { display: block; }
+  .budget-app-root #view-dashboard #dashBudget[role='table'] tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 8px;
+    padding: 8px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .budget-app-root #view-dashboard #dashBudget[role='table'] tr > * { min-width: 0; padding: 0; border: 0; }
+  .budget-app-root #view-dashboard #dashBudget[role='table'] tr > :first-child { grid-column: 1 / -1; }
+  .budget-app-root #view-dashboard #dashBudget[role='table'] tr > :nth-child(2) { text-align: left; }
+  .budget-app-root #view-dashboard #dashBudget[role='table'] tbody tr:last-child { border-bottom: 0; }
+  .budget-app-root #view-dashboard #dashBudget[role='table'] tr.type-row { padding: 0; border-bottom: 0; }
+  .budget-app-root #view-dashboard #dashBudget[role='table'] tr.type-row > td { padding: 8px; }
+
+  .budget-app-root #view-dashboard .section-h { margin: 0 0 var(--ph-gap); padding: 8px calc(var(--ph-side) + var(--ph-pad)) 0; }
+  .budget-app-root #view-dashboard #dashPositionCard { margin-bottom: 0; }
+  .budget-app-root #view-dashboard #dashPositionKpis { margin: 0 var(--ph-side) var(--ph-gap); gap: var(--ph-gap); }
+  .budget-app-root #view-dashboard #dashPositionKpis .mini {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 12px var(--ph-pad);
+    border-radius: var(--ph-radius);
+  }
+  .budget-app-root #view-dashboard #dashPositionKpis .mini > * { grid-column: 1 / -1; margin: 0; }
+  .budget-app-root #view-dashboard #dashPositionKpis .mini > .l { grid-column: 1; font-size: var(--ph-label); }
+  .budget-app-root #view-dashboard #dashPositionKpis .mini > .v { grid-column: 2; width: auto; font-size: var(--ph-second); line-height: 1.2; text-align: right; white-space: nowrap; }
+
+  /* ----------------------------------------------------------------
+     3. TRANSACTIONS
+     The search bar is the page's toolbar and stays edge to edge (it sticks,
+     and rows scroll beneath it); its own padding is the shared margin. The
+     ledger under it is the card.
+     ---------------------------------------------------------------- */
+  .budget-app-root.tx-phone #view-transactions .card { border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .budget-app-root.tx-phone #view-transactions .card::after { content: none; }
+  .budget-app-root.tx-phone #view-transactions .tx-head { padding: 0 var(--ph-side); }
+  .budget-app-root.tx-phone #view-transactions .tx-head .tx-filters #txSearch { border-radius: var(--st-control-radius); }
+  .budget-app-root.tx-phone #view-transactions .tx-head .tx-actions > #txFilterBtn { border-radius: var(--st-control-radius); }
+  .budget-app-root.tx-phone #view-transactions .tx-head .tx-actions > #txAdd { font-size: var(--ph-label); }
+  .budget-app-root.tx-phone #view-transactions .tx-ledger {
+    margin: var(--ph-gap) var(--ph-side);
+    border: 1px solid var(--border-color);
+    border-radius: var(--ph-radius);
+  }
+  .budget-app-root.tx-phone #view-transactions .txm-dayh { padding: 0 var(--ph-pad); }
+  .budget-app-root.tx-phone #view-transactions .txm-day:first-child .txm-dayh { border-top: 0; border-radius: var(--ph-radius) var(--ph-radius) 0 0; }
+  .budget-app-root.tx-phone #view-transactions .txm-row { min-height: 52px; padding: 8px var(--ph-pad); }
+  .budget-app-root.tx-phone #view-transactions .txm-day:last-child .txm-row:last-child { border-bottom: 0; border-radius: 0 0 var(--ph-radius) var(--ph-radius); }
+
+  /* ----------------------------------------------------------------
+     4. BUDGET
+     ---------------------------------------------------------------- */
+  .budget-app-root #view-budgets .bud-totals {
+    margin: 0 var(--ph-side) var(--ph-gap);
+    padding: var(--ph-pad) 0;
+    gap: var(--ph-pad) 0;
+    border-radius: var(--ph-radius);
+  }
+  .budget-app-root #view-budgets .bud-totals-bottom { margin: 12px 0 0; }
+  .budget-app-root #view-budgets .bud-total { padding: 0 var(--ph-pad); }
+  .budget-app-root #view-budgets .bud-total-l,
+  .budget-app-root #view-budgets .bud-total-left:is(.is-pos, .is-over) .bud-total-l { font-size: var(--ph-label); }
+  .budget-app-root #view-budgets .bud-total-v { margin-top: 2px; font-size: var(--ph-second); line-height: 1.2; }
+  .budget-app-root #view-budgets .bud-total-v.is-long:not(.is-left) { font-size: 18px; }
+  .budget-app-root #view-budgets #budTotalsTop .bud-total-v.is-left { margin-top: 6px; font-size: var(--ph-main); line-height: 1; }
+  .budget-app-root #view-budgets #budTotalsTop .bud-total-v.is-left.is-long { font-size: var(--ph-main-long); }
+  .budget-app-root #view-budgets #budTotalsBottom .bud-total-v.is-left { font-size: var(--ph-second); line-height: 1.2; }
+  .budget-app-root #view-budgets .bud-total-n { margin-top: 4px; font-size: var(--ph-small); }
+
+  /* Money left leads: it is the figure the page is opened for, and it is plain
+     text, so `order` leaves no control out of step. Its box had 20px below the
+     words and nothing above them: phone.css zeroes padding-top on every tile
+     after the first, this one included. */
+  .budget-app-root #view-budgets .bud-total-left { order: -1; }
+  .budget-app-root #view-budgets .bud-total-left:is(.is-pos, .is-over) { margin: 0 var(--ph-pad); padding: var(--ph-pad); }
+  .budget-app-root #view-budgets .bud-total-left.is-over { padding: 0; }
+
+  /* Four buttons, two by two, all on screen. They were a sideways rail whose
+     third ran off the right edge. The order is
+     phone.css's. */
+  .budget-app-root #view-budgets .card-h > .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .budget-app-root #view-budgets .card-h > .row > * { min-width: 0; height: auto; justify-content: center; padding: 6px 10px; line-height: 1.2; white-space: normal; }
+
+  /* The group bars and the expander reach into the card's padding, and the
+     scroller around the table clips there: the table slid 16px sideways under a
+     thumb, and the outer 10px of every expander could not be pressed. */
+  .budget-app-root #view-budgets .table-responsive { margin: 0 calc(-1 * var(--ph-pad)); padding: 0 var(--ph-pad); }
+
+  /* A row: name and actual on the left, amount and what is left on the right,
+     the expander at the end. */
+  .budget-app-root #view-budgets #budTable tbody tr:not(.type-row) {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) 124px;
+    gap: 0 12px;
+    align-items: start;
+    padding: 12px 36px 12px 0;
+  }
+  .budget-app-root #view-budgets #budTable tbody td[data-label]::before { display: none; }
+  .budget-app-root #view-budgets #budTable tbody td:nth-child(1):not([colspan]) { grid-column: 1; grid-row: 1; font-size: 15px; line-height: 1.3; }
+  .budget-app-root #view-budgets #budTable tbody tr:not(.type-row) td[colspan] { margin-right: -36px; }
+  /* The label and the figure wrap apart: seven digits, or German's longer
+     label, used to run on under the amount box. */
+  .budget-app-root #view-budgets #budTable tbody td:nth-child(4) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; grid-column: 1; grid-row: 2; text-align: left; font-size: var(--ph-label); }
+  .budget-app-root #view-budgets #budTable tbody td:nth-child(4)[data-label]::before { display: inline; min-width: 0; margin: 0; white-space: normal; font-size: var(--ph-small); font-weight: 400; color: var(--text-muted); }
+  .budget-app-root #view-budgets #budTable tbody td.num .bud-assumed-note { flex: 1 1 100%; min-width: 0; white-space: normal; }
+  .budget-app-root #view-budgets #budTable tbody td:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
+  .budget-app-root #view-budgets #budTable tbody td:nth-child(3) .bud-amt-wrap { width: 100%; align-items: flex-end; }
+  .budget-app-root #view-budgets #budTable tbody td:nth-child(3) input.form-control { width: 100%; height: var(--ph-control); min-height: var(--ph-control); padding: 0 12px; font-size: 16px; box-sizing: border-box; }
+  .budget-app-root #view-budgets #budTable .bud-remaining { margin-top: 4px; font-size: var(--ph-small); line-height: 1.3; text-align: right; white-space: normal; }
+  /* "Fill from overspend" is wider than the amount it fills, and ran back over
+     the Actual beside it. It takes the amount's width and two lines. */
+  .budget-app-root #view-budgets #budTable .bud-pull { width: 100%; height: auto; min-height: var(--ph-control); margin-top: 6px; padding: 4px 8px; justify-content: center; line-height: 1.2; text-align: center; white-space: normal; }
+  .budget-app-root #view-budgets #budTable tbody td.bud-pace-cell { grid-row: 3; margin-right: -36px; padding: 10px 0 0; }
+
+  .budget-app-root #view-budgets #budTable tbody td:nth-child(2),
+  .budget-app-root #view-budgets #budTable tbody td:nth-child(5),
+  .budget-app-root #view-budgets #budTable tbody td:nth-child(6) { display: none; margin-right: -36px; }
+  .budget-app-root #view-budgets #budTable tbody tr:is(.is-open, .has-note) td:nth-child(5) { display: block; grid-column: 1 / -1; grid-row: 4; padding-top: 10px; }
+  .budget-app-root #view-budgets #budTable tbody tr td:nth-child(5) input.form-control { width: 100%; height: var(--ph-control); min-height: var(--ph-control); font-size: 16px; }
+  .budget-app-root #view-budgets #budTable tbody tr.is-open td:nth-child(5)[data-label]::before { display: block; margin-bottom: 4px; font-size: var(--ph-small); font-weight: 400; }
+  .budget-app-root #view-budgets #budTable tbody tr.is-open td:nth-child(2) { display: block; grid-column: 1; grid-row: 5; align-self: center; margin: 0; padding-top: 10px; text-align: left; }
+  .budget-app-root #view-budgets #budTable tbody tr.is-open td:nth-child(6) { display: flex; grid-column: 1 / -1; grid-row: 6; flex-wrap: nowrap; justify-content: flex-end; gap: 4px; padding-top: 10px; }
+
+  /* The expander. Out of the grid, so the category cell stays the name; 44px
+     square around a small arrow at the card's edge. */
+  .budget-app-root #view-budgets #budTable .bud-more {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 12px;
+    right: -10px;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .budget-app-root #view-budgets #budTable .bud-more .ico svg { width: 18px; height: 18px; }
+  .budget-app-root #view-budgets #budTable tr.is-open .bud-more .ico { transform: rotate(180deg); }
+
+  .budget-app-root #view-budgets #budTable tbody tr.type-row { margin: 0 calc(-1 * var(--ph-pad)); }
+  .budget-app-root #view-budgets #budTable tbody tr.type-row td { padding: 8px var(--ph-pad); }
+
+  /* ----------------------------------------------------------------
+     5. ACCOUNTS
+     ---------------------------------------------------------------- */
+  .budget-app-root #view-accounts #acctSummary { gap: 0; margin: 0; }
+  .budget-app-root #view-accounts .acct-hero { padding: var(--ph-pad); }
+  .budget-app-root #view-accounts .acct-hero .hero-lbl { font-size: var(--ph-label); }
+  .budget-app-root #view-accounts .acct-hero .hero-num { margin-top: 6px; font-size: var(--ph-main); line-height: 1; white-space: nowrap; }
+  .budget-app-root #view-accounts .acct-hero .hero-sub { margin-top: 12px; font-size: var(--ph-small); line-height: 1.4; }
+  .budget-app-root #view-accounts .acct-hero-line { display: block; }
+  .budget-app-root #view-accounts .acct-hero-line + .acct-hero-line { margin-top: 4px; }
+  .budget-app-root #view-accounts .acct-hero-line:first-child { font-size: var(--ph-label); }
+  /* Three or four facts, always two to a row: as a wrapping line they broke
+     three and one. */
+  .budget-app-root #view-accounts .acct-hero-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; padding-top: 12px; }
+  .budget-app-root #view-accounts .acct-fact { min-width: 0; }
+  .budget-app-root #view-accounts .acct-fact-l { font-size: var(--ph-small); }
+  .budget-app-root #view-accounts .acct-fact-v { margin-top: 2px; white-space: normal; overflow-wrap: break-word; font-size: var(--ph-second); line-height: 1.2; }
+
+  /* The rows' own 10px (their pressed fill needs it) comes out of the card's
+     padding, so names line up under the heading. */
+  .budget-app-root #view-accounts .acct-owner-row { width: calc(100% + 20px); margin: 0 -10px; padding: 8px 9px; }
+  .budget-app-root #view-accounts :is(.acct-owner-name, .acct-owner-net) { font-size: 15px; }
+  .budget-app-root #view-accounts .acct-owner-name { min-width: 0; }
+  .budget-app-root #view-accounts .acct-owner-net { flex: none; white-space: nowrap; }
+  .budget-app-root #view-accounts .acct-owner-sub { font-size: var(--ph-small); }
+  .budget-app-root #view-accounts .acct-ring-body { gap: 8px; }
+  .budget-app-root #view-accounts .acct-ring-legend { font-size: var(--ph-label); }
+
+  .budget-app-root #view-accounts :is(#acctDeck, #acctOwners, .acct-strip) { margin: 0 var(--ph-side) var(--ph-gap); }
+  .budget-app-root #view-accounts #acctDeck { padding: 12px var(--ph-pad); border-radius: var(--ph-radius); }
+  .budget-app-root #view-accounts .acct-deck-banner-txt { font-size: var(--ph-label); white-space: normal; }
+  .budget-app-root #view-accounts .acct-deck-btn { font-size: var(--ph-label); }
+  .budget-app-root #view-accounts .acct-segs { max-width: none; box-sizing: border-box; }
+  .budget-app-root #view-accounts .acct-seg { font-size: var(--ph-label); }
+  .budget-app-root #view-accounts .acct-strip { gap: var(--ph-gap) 8px; }
+  .budget-app-root #view-accounts .acct-strip #acctFilters { flex: 1 1 100%; min-width: 0; margin: 0; }
+  .budget-app-root #view-accounts .acct-strip .acct-search { flex: 1 1 100%; }
+  .budget-app-root #view-accounts .acct-strip .acct-search input { width: 100%; height: var(--ph-control); box-sizing: border-box; }
+  .budget-app-root #view-accounts .acct-strip > .btn-ghost { flex: 1 1 auto; justify-content: center; }
+
+  .budget-app-root #view-accounts .acct-list { padding-left: 8px; padding-right: 8px; }
+  .budget-app-root #view-accounts #acctTable[role='table'] tr > :first-child { padding-left: 8px; }
+  .budget-app-root #view-accounts .acct-insp { margin: 0 8px 8px; padding: 12px var(--ph-pad) var(--ph-pad); border-radius: 18px; }
+
+  /* ----------------------------------------------------------------
+     6. PLAN
+     ---------------------------------------------------------------- */
+  .budget-app-root #view-plan .plan-strip { margin: 0 var(--ph-side) var(--ph-gap); padding: 0 var(--ph-pad); }
+  .budget-app-root #view-plan .plan-hero { padding-bottom: var(--ph-pad); }
+  .budget-app-root #view-plan .pot { padding: var(--ph-pad) var(--ph-pad) 0; }
+  .budget-app-root #view-plan .pot-top { gap: 12px; }
+  .budget-app-root #view-plan :is(.pot-eyebrow, .pot-stat-l) { font-size: var(--ph-label); }
+  .budget-app-root #view-plan .pot-fig { font-size: var(--ph-main); }
+  .budget-app-root #view-plan .pot-fig.pot-fig-long { font-size: var(--ph-main-long); }
+  .budget-app-root #view-plan .pot-sub { margin-top: 6px; font-size: var(--ph-small); }
+  .budget-app-root #view-plan .pot-stat-v { font-size: var(--ph-second); line-height: 1.2; }
+  .budget-app-root #view-plan .pot-stat-n { justify-self: start; font-size: var(--ph-small); white-space: normal; }
+  .budget-app-root #view-plan .plan-split { margin-top: 16px; }
+  .budget-app-root #view-plan :is(.plan-free, .plan-free.is-over) { margin: 0; padding: 12px var(--ph-pad) 0; }
+  .budget-app-root #view-plan .plan-free .free-acts { gap: 8px; }
+  .budget-app-root #view-plan .plan-actions-v2 { flex-wrap: wrap; }
+  .budget-app-root #view-plan :is(.plan-env-head, .plan-money-in .card-h) { padding: var(--ph-pad) var(--ph-pad) 8px; }
+  /* The button drops under the title when a longer language makes it wide: in
+     German it left the title 113px at 375, five lines beside one button. */
+  .budget-app-root #view-plan .plan-env-head { flex-wrap: wrap; }
+  .budget-app-root #view-plan .plan-env-head > :first-child { flex: 1 1 170px; }
+  .budget-app-root #view-plan #planEnvelopes { padding: 0 8px 8px; }
+  .budget-app-root #view-plan .env-sum { min-height: 0; padding: 12px 8px; }
+  .budget-app-root #view-plan .env-sum-name { white-space: normal; overflow-wrap: break-word; }
+
+  /* The bar's length is the bucket's share of the largest one (plan-math.js
+     bucketScale), so a short bar means a small bucket. With nothing behind it a
+     short one read as a bar that had failed to fill; a track the width of the
+     largest gives it something to be short of. */
+  .budget-app-root #view-plan .env-sum-bar { height: 8px; border-radius: 999px; background: var(--line-soft); }
+
+  .budget-app-root #view-plan :is(.env, .env:hover, .env:focus-within) { margin: 0 0 8px; }
+  .budget-app-root #view-plan .env-body { padding: 0 8px 8px; }
+  .budget-app-root #view-plan .env-amt-row { flex-wrap: nowrap; }
+  .budget-app-root #view-plan .env-amt-btn { flex: 1 1 auto; min-width: 0; height: var(--ph-control); justify-content: center; border-radius: var(--st-control-radius); }
+  .budget-app-root #view-plan .env-amt { font-size: var(--ph-second); }
+  .budget-app-root #view-plan .env-rail { margin-top: 4px; }
+  .budget-app-root #view-plan .env-rail-note { margin-top: 0; font-size: var(--ph-small); }
+  .budget-app-root #view-plan .env-items { margin-top: 12px; }
+  .budget-app-root #view-plan .env-item-add { flex-wrap: nowrap; }
+  .budget-app-root #view-plan .env-item-add input.env-add-name { flex: 1 1 0; min-width: 0; }
+  .budget-app-root #view-plan .env-item-add input.env-add-amt { flex: 0 1 96px; width: 96px; }
+  .budget-app-root #view-plan .env-add { min-height: var(--ph-control); font-size: var(--ph-label); }
+  .budget-app-root #view-plan .env-foot { margin-top: 8px; }
+  .budget-app-root #view-plan .env-note { font-size: var(--ph-small); }
+
+  .budget-app-root #view-plan #planSources { padding: 0 var(--ph-pad); }
+  .budget-app-root #view-plan .src2-row { padding: 12px 0; }
+  .budget-app-root #view-plan .plan-src-foot { padding: 4px var(--ph-pad) var(--ph-pad); }
+}

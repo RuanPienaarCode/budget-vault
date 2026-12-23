@@ -309,9 +309,10 @@ want(`${R} .bud-total-left`, 'grid-column', [PORTRAIT], v => v === '1 / -1', 'gi
 
 {
   const RAIL = `${R} #view-budgets .card-h > .row`;
-  want(RAIL, 'flex-wrap', [PORTRAIT], v => v === 'nowrap', 'make the Budget header actions one rail');
-  want(RAIL, 'overflow-x', [PORTRAIT], v => v === 'auto', 'scroll the Budget header rail sideways');
-  want(`${RAIL} > #budSave`, 'order', [PORTRAIT], v => v === '-1', 'put Save first on the rail');
+  want(RAIL, 'display', [PORTRAIT], v => v === 'grid', 'lay the Budget header actions out as a grid');
+  want(RAIL, 'grid-template-columns', [PORTRAIT], v => v === 'repeat(2, minmax(0, 1fr))', 'put them two to a row, none wider than its half');
+  ok(!last(RAIL, 'overflow-x', [PORTRAIT]), 'and nothing there scrolls sideways (the third button ran off the edge of a 390px screen)');
+  want(`${RAIL} > #budSave`, 'order', [PORTRAIT], v => v === '-1', 'put Save first');
 }
 
 /* ---- 13. THE LANDSCAPE TWIN OF THE STACKED CARDS --------------------------------------

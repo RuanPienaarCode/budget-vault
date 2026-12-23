@@ -29,7 +29,11 @@
                    editing the same file. They win over foundation by being
                    later; none of them wins over another because no two lanes
                    share a class.
-     5. presets    src/styles-presets.css, generated palette blocks. Last, as it
+     5. phone layout  src/statement/phone-layout.css: one side margin, one gap,
+                   one card padding and one size per kind of figure on the five
+                   main pages of a phone. After every lane, because it settles
+                   what each of them had chosen for itself.
+     6. presets    src/styles-presets.css, generated palette blocks. Last, as it
                    has always been: they carry the palette class on top of the
                    root, so they win on specificity too, and keeping the
                    generated half at the end keeps the file readable.
@@ -55,6 +59,7 @@ const CSS_SOURCES = [
   'src/statement/phone.css',
   'src/statement/phone-tables.css',
   'src/statement/plan.css',
+  'src/statement/phone-layout.css',
   'src/styles-presets.css',
 ];
 
