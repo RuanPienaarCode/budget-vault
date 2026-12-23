@@ -94,7 +94,18 @@ class FakeEl {
     }
   }
   appendChild(k) { this.append(k); return k; }
-  insertBefore(k, _ref) { this.append(k); return k; }
+  /* In its place, or last when there is no such child — a table that puts a
+     row back under its own row is only right if the order is. */
+  insertBefore(k, ref) {
+    this.append(k);
+    const at = ref ? this.children.indexOf(ref) : -1;
+    if (at !== -1) this.children.splice(at, 0, this.children.pop());
+    return k;
+  }
+  get nextSibling() {
+    const kin = this._parent ? this._parent.children : [];
+    return kin[kin.indexOf(this) + 1] || null;
+  }
   removeChild(k) { this.children = this.children.filter(c => c !== k); return k; }
   remove() { if (this._parent) this._parent.removeChild(this); }
   replaceChildren(...kids) { this.children = []; this._text = ''; this.append(...kids); }

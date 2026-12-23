@@ -3,7 +3,7 @@
    Budgets/<period>.md. */
 
 const { opWriterOf } = require('../io');
-const { el, icoEl, tableCells, longFig, caveatChip, refocus } = require('../dom');
+const { el, icoEl, tableCells, longFig, caveatChip, refocus, holdPlace } = require('../dom');
 const { parseFrontmatter } = require('../markdown');
 /* The Budgets/<period>.md format lives in one pure module, shared with the
    setup wizard — see the header of budget-file.js for why it stopped being
@@ -874,21 +874,51 @@ module.exports = function registerBudgets(ctx) {
      above), shared with the Dashboard's budget table. */
 
   /* The rows the reader has opened on a phone, by category, for as long as the
-     view is mounted: every amount edit redraws this table, and a row that shut
-     itself under the finger would be a new row to find. */
+     view is mounted: a clear, a delete or a save redraws this table, and a row
+     that shut itself under the finger would be a new row to find. */
   const openRows = new Set();
 
   function renderBudgets() {
     $('#budPeriodLabel').textContent = `${periodMonthName(S.period)} · ${periodTitle(S.period)}`;
     renderShapeNote();
     const draft = budgetDraft();
-    /* The Dashboard table's rows, over the unsaved draft. */
-    const rowOf = new Map(budgetVsActualRows(S.period, { rows: draft }).map(r => [r.cat, r]));
-    /* A bar per category, built after the rows it reads. Behind a guard: a
-       throw here must cost the reader the bars, never the table. */
-    let barFor = () => null;
-    try { barFor = pace.categoryBars(S.period, draft, rowOf); } catch (e) { console.error('Budget: the spending bars could not be built', e); }
+    let rowOf, barFor;
+    const readFigures = () => {
+      /* The Dashboard table's rows, over the unsaved draft. */
+      rowOf = new Map(budgetVsActualRows(S.period, { rows: draft }).map(r => [r.cat, r]));
+      /* A bar per category, built after the rows it reads. Behind a guard: a
+         throw here must cost the reader the bars, never the table. */
+      barFor = () => null;
+      try { barFor = pace.categoryBars(S.period, draft, rowOf); } catch (e) { console.error('Budget: the spending bars could not be built', e); }
+    };
+    readFigures();
     const t = $('#budTable'); t.empty();
+    /* What is under the finger, for redrawFigures below. A key says the last
+       press is over: an amount committed from the keyboard holds its own row. */
+    let pressed = null;
+    t.onpointerdown = e => { pressed = e.target; };
+    t.onkeydown = () => { pressed = null; };
+    /* AN AMOUNT EDIT REDRAWS THE FIGURES, NEVER THE CONTROLS. Pressing a button
+       takes focus off the amount field, so the field's `change` arrives between
+       the finger going down and coming up. This table used to be emptied and
+       built again right there: the button pressed was no longer on the page,
+       the browser had nothing to click, and the first tap was lost (Dec 2026).
+       So each row leaves a function here that redraws what depends on an
+       amount, and every row runs its own: the bars share one scale, and a
+       category on two rows of the file shares one figure.
+       The pressed control also has to stay where it is (dom.js holdPlace): a
+       "left" line appearing in the row above it moves it off the finger, and
+       the click with it. */
+    const rowFigures = [];
+    const redrawFigures = (field, drawField) => holdPlace(pressed && pressed.isConnected ? pressed : field, () => {
+      drawField();
+      readFigures();
+      for (const draw of rowFigures) draw();
+      labelCells();
+      renderShapeNote();
+      renderBudgetTotals();
+      renderPaceCharts(draft);
+    });
     /* The statement stylesheet addresses this table by class (see budget.css). */
     t.classList.add('bud-table');
     t.append(el('thead', {}, el('tr', {},
@@ -953,7 +983,7 @@ module.exports = function registerBudgets(ctx) {
            and printed an income category's budget as "already spent" beside a
            Dashboard row reading what had really arrived. `over`, `unbudgeted`
            and `remaining` are budgetRowStatus's, the Dashboard's own. */
-        const row = rowOf.get(d.category);
+        let row = rowOf.get(d.category);
         const cat = d.category;
         const at = shown.push(cat) - 1;
         /* The loader reads an amount cell it cannot parse as 0 and keeps the
@@ -971,11 +1001,8 @@ module.exports = function registerBudgets(ctx) {
            export. See load.js for why `fixed` is its own flag rather than a
            guess from `type`. */
         const fixed = S.categories.find(c => c.name === d.category)?.fixed === true;
-        const actual = row.actual;
-        const overActual = row.over && !isIncome;
-        /* Live "remaining" line under the amount input. Typing an amount
-           re-renders the page, which rebuilds the draft rows, so the line
-           moves with the edit before anything is saved. Red when overspent,
+        /* Live "remaining" line under the amount input: it moves with the edit
+           (redrawFigures) before anything is saved. Red when overspent,
            never for income: earning above target is fine, and reads as a
            surplus ("more than planned") rather than a negative "left". An
            assumed row that has not overrun its provision reads the static
@@ -992,18 +1019,16 @@ module.exports = function registerBudgets(ctx) {
           remainingEl.className = 'bud-remaining' + (r.over ? ' over st-over' : r.assumed ? ' bud-remaining-assumed' : '');
         };
         updateRemaining();
-        /* Actual cell — kept as element references so an amount edit can
-           update its text and class in place. It used to only refresh
-           updateRemaining() and the totals strip on the amount input's
-           onchange, leaving this cell (which for an assume-spent row IS a
-           function of the amount, via the max() above) showing the FIGURE
-           the row had before the edit while the totals below had already
-           moved on. A full row re-render is simplest and safe here — onchange
-           fires on blur, not per keystroke, so it never fights the user's
-           typing. */
-        const actualTd = el('td', { class: `num${overActual ? ' text-danger' : assumed ? ' bud-actual-assumed' : ' text-muted'}`, style: 'white-space:nowrap' },
-          money(actual),
-          assumed && row.realSpend <= 0 ? el('div', { class: 'bud-assumed-note' }, i18n.t('bud.assumed.note')) : '');
+        /* Actual cell. For an assume-spent row it IS a function of the amount
+           (the max() above), so an amount edit redraws it too: it once kept
+           the figure from before the edit while the totals had moved on. */
+        const actualTd = el('td', { style: 'white-space:nowrap' });
+        const drawActual = () => {
+          actualTd.className = `num${row.over && !isIncome ? ' text-danger' : assumed ? ' bud-actual-assumed' : ' text-muted'}`;
+          actualTd.textContent = money(row.actual);
+          if (assumed && row.realSpend <= 0) actualTd.append(el('div', { class: 'bud-assumed-note' }, i18n.t('bud.assumed.note')));
+        };
+        drawActual();
         /* A phone's row prints the name, the actual, the amount and what is left;
            the type, an empty note and the buttons are one press away
            (statement/phone-layout.css; the button is not drawn on a wider
@@ -1018,6 +1043,45 @@ module.exports = function registerBudgets(ctx) {
             moreBtn.setAttribute('aria-label', moreLabel());
             moreBtn.setAttribute('aria-expanded', String(openRows.has(cat)));
           } }, icoEl(['chevron-down']));
+        let chip = unreadableAmt ? caveatChip(i18n.t('bud.amount.unreadableChip'), i18n.t('bud.amount.unreadable', { raw: d.amountRaw })) : null;
+        const amountEl = el('input', { ...(unreadableAmt
+          /* A number input cannot hold text it cannot parse — the browser
+             shows it blank — so a cell the loader could not read is shown
+             in a text field, verbatim, with the reason beside it. The
+             same handler below retypes it: a valid entry replaces the raw,
+             and until then a save writes the reader's own text back. */
+          ? { type: 'text', inputmode: 'decimal', class: 'form-control form-control-sm', value: d.amountRaw, 'aria-invalid': 'true' }
+          : { type: 'number', step: '0.01', class: 'form-control form-control-sm', value: d.amount || '' }),
+          'aria-label': i18n.t('bud.aria.amount', { category: d.category }),
+          'data-focus-key': `amount:${cat}`,
+          /* normalizeAmount, not `parseFloat(...) || 0` — the guard
+             views/assets.js documents. An empty field is what a plain
+             number input reports when an SA-locale keypad writes
+             "15 000 000,00" into it, and reading that as 0 while clearing
+             amountRaw beside it erases the reader's own text on save.
+             Two existing keys composed rather than a thirteenth invented:
+             both already carry all twelve translations.
+
+             Either way the field stays and shows the figure the row now
+             holds: Enter commits without leaving it, and the next keystroke
+             belongs here. */
+          onchange: e => {
+            const v = normalizeAmount(e.target.value);
+            if (v === null) { toast(i18n.t('acct.err.notNumber', { field: i18n.t('bud.col.amount') }), true); drawAmount(); return; }
+            d.amount = v; d.amountRaw = null; mark();
+            redrawFigures(amountEl, drawAmount);
+          } });
+        /* The field as a redraw would build it, on the field that is there. */
+        const drawAmount = () => {
+          const unread = amountUnreadable(d);
+          if (chip && !unread) {
+            chip.remove(); chip = null;
+            amountEl.setAttribute('type', 'number'); amountEl.setAttribute('step', '0.01');
+            amountEl.removeAttribute('inputmode'); amountEl.removeAttribute('aria-invalid');
+          }
+          const shows = String(unread ? d.amountRaw : d.amount || '');
+          amountEl.setAttribute('value', shows); amountEl.value = shows;
+        };
         const rowTr = el('tr', { 'data-focus-key': `row:${at}`, class: [openRows.has(cat) && 'is-open', d.notes && 'has-note'].filter(Boolean).join(' ') },
           el('td', {}, d.category,
             assumed ? el('div', { class: 'bud-assumed-tag' }, i18n.t('bud.assumed.tag')) : '',
@@ -1029,34 +1093,8 @@ module.exports = function registerBudgets(ctx) {
           // stale and the category file is where to fix it.
           el('td', {}, typeBadge(d.type)),
           el('td', { class: 'num' }, el('div', { class: 'bud-amt-wrap' },
-            el('input', { ...(unreadableAmt
-              /* A number input cannot hold text it cannot parse — the browser
-                 shows it blank — so a cell the loader could not read is shown
-                 in a text field, verbatim, with the reason beside it. The
-                 same handler below retypes it: a valid entry replaces the raw,
-                 and until then a save writes the reader's own text back. */
-              ? { type: 'text', inputmode: 'decimal', class: 'form-control form-control-sm', value: d.amountRaw, 'aria-invalid': 'true' }
-              : { type: 'number', step: '0.01', class: 'form-control form-control-sm', value: d.amount || '' }),
-              'aria-label': i18n.t('bud.aria.amount', { category: d.category }),
-              'data-focus-key': `amount:${cat}`,
-              /* normalizeAmount, not `parseFloat(...) || 0` — the guard
-                 views/assets.js documents. An empty field is what a plain
-                 number input reports when an SA-locale keypad writes
-                 "15 000 000,00" into it, and reading that as 0 while clearing
-                 amountRaw beside it erases the reader's own text on save.
-                 Two existing keys composed rather than a thirteenth invented:
-                 both already carry all twelve translations.
-
-                 Either way the table is redrawn, and this field with it: the
-                 reader is put back in the row's amount, on the figure it now
-                 holds. Enter commits without leaving the field, and until
-                 this the next keystroke went to <body>. */
-              onchange: e => {
-                const v = normalizeAmount(e.target.value);
-                if (v === null) { toast(i18n.t('acct.err.notNumber', { field: i18n.t('bud.col.amount') }), true); renderBudgets(); refocus(t, `amount:${cat}`); return; }
-                d.amount = v; d.amountRaw = null; mark(); renderBudgets(); refocus(t, `amount:${cat}`);
-              } }),
-            unreadableAmt ? caveatChip(i18n.t('bud.amount.unreadableChip'), i18n.t('bud.amount.unreadable', { raw: d.amountRaw })) : '',
+            amountEl,
+            chip || '',
             remainingEl,
             // Only offered where it means something. On an ordinary row the
             // figure would be written into a budget that transactions will then
@@ -1191,12 +1229,19 @@ module.exports = function registerBudgets(ctx) {
            a second card. The other copy is display:none, which already takes
            it out of what a screen reader hears — neither carries aria-hidden,
            or the one on screen would be silent. */
-        const wideBar = barFor(cat);
-        if (wideBar) {
-          rowTr.classList.add('bud-has-pace');
-          rowTr.append(el('td', { class: 'bud-pace-cell' }, barFor(cat)));
-          body.append(el('tr', { class: 'bud-pace-row' }, el('td', { colspan: '6' }, wideBar)));
-        }
+        let bars = [];
+        const drawBars = () => {
+          for (const b of bars) b.remove();
+          const wideBar = barFor(cat);
+          rowTr.classList.toggle('bud-has-pace', !!wideBar);
+          bars = wideBar ? [el('td', { class: 'bud-pace-cell' }, barFor(cat)),
+            el('tr', { class: 'bud-pace-row' }, el('td', { colspan: '6' }, wideBar))] : [];
+          if (!wideBar) return;
+          rowTr.append(bars[0]);
+          body.insertBefore(bars[1], rowTr.nextSibling);
+        };
+        drawBars();
+        rowFigures.push(() => { row = rowOf.get(cat); updateRemaining(); drawActual(); drawBars(); });
       }
     }
     // Mirrors dashboard.js's renderBudgetTable: a vault with no categories at
@@ -1217,8 +1262,9 @@ module.exports = function registerBudgets(ctx) {
     }
     t.append(body);
     /* Phone width stacks each row into a card (dom.js tableCells). */
-    tableCells(t, [i18n.t('bud.col.category'), i18n.t('bud.col.type'), i18n.t('bud.col.amount'),
+    const labelCells = () => tableCells(t, [i18n.t('bud.col.category'), i18n.t('bud.col.type'), i18n.t('bud.col.amount'),
       i18n.t('bud.col.actual'), i18n.t('bud.col.notes'), null]);
+    labelCells();
     renderBudgetTotals();
     renderPaceCharts(draft);
   }
