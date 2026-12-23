@@ -129,11 +129,38 @@ for (const id of ['dashboard', 'budgets', 'accounts']) {
   }
   // Seven digits, a long name, German: what 375px showed cut, broken or overlapping.
   const actual = [...page('budgets'), node('div', ['card']), node('table', ['table', 'bud-table'], { id: 'budTable' }), node('tbody'), node('tr'), node('td', ['num'], { nth: 4, of: 6 })];
-  eq([val(actual, 'display'), val(actual, 'flex-wrap')], ['flex', 'wrap'], 'the Actual drops under its label rather than under the amount box');
+  eq(val(actual, 'display'), 'block', 'the Actual has its label above it in every row, whatever its length');
   eq(val([...page('accounts'), node('button', ['acct-owner-row']), node('span', ['acct-owner-net', 'num'])], 'white-space'), 'nowrap', "an owner's total never breaks inside the number");
   eq(val([...page('plan'), node('button', ['env-sum']), node('span', ['env-sum-main']), node('span', ['env-sum-name'])], 'white-space'), 'normal', 'a long bucket name wraps instead of ending in dots');
   const pull = [...page('budgets'), node('div', ['card']), node('table', ['table', 'bud-table'], { id: 'budTable' }), node('tbody'), node('tr'), node('td', ['num'], { nth: 3, of: 6 }), node('button', ['btn-ghost', 'btn-ghost-sm', 'bud-pull'])];
   eq([val(pull, 'width'), val(pull, 'white-space')], ['100%', 'normal'], '"Fill from overspend" stays under the amount it fills');
+}
+
+/* ---- 4c. fields as big as what is in them, and nothing hidden sideways ---- */
+{
+  const amt = [...page('plan'), node('div', ['env', 'is-open']), node('div', ['env-body']), node('div', ['env-amt-row']), node('button', ['env-amt-btn'])];
+  eq([val(amt, 'flex'), val(amt, 'height')], ['0 1 auto', 'var(--ph-control)'], "a bucket's amount box is as wide as its amount");
+  const item = [...page('plan'), node('ul', ['env-items']), node('li', ['env-item', 'env-item-add'])];
+  eq(val(item, 'flex-wrap'), 'wrap', 'the new item line can take two rows');
+  eq(val([...item, node('input', ['env-add-name'], { attrs: { type: 'text' } })], 'flex-basis'), '100%', 'so its name field has a row of its own, wide enough for the example in it');
+
+  const low = [...page('budgets'), node('div', ['card']), node('div', ['bud-totals', 'bud-totals-bottom'], { id: 'budTotalsBottom' })];
+  eq(val(low, 'grid-template-columns'), 'minmax(0, 1fr)', 'the closing totals are one to a line, so their notes have the width');
+  eq(val([...low, node('div', ['bud-total']), node('div', ['bud-total-n'])], 'grid-column'), '1 / -1', 'and a note runs under both the label and the figure');
+
+  for (const cls of [['acct-segs'], ['acct-segs', 'acct-segs--owner', 'acct-rail']]) {
+    const seg = [...page('accounts'), node('div', cls)];
+    eq([val(seg, 'flex-wrap'), val(seg, 'overflow-x')], ['wrap', 'visible'], `${cls[cls.length - 1]}: every filter is on screen`);
+  }
+  const noted = cls => [...page('budgets'), node('div', ['card']), node('table', ['table', 'bud-table'], { id: 'budTable' }), node('tbody'), node('tr', cls), node('td', [], { nth: 5, of: 6, attrs: { 'data-label': 'Notes' } })];
+  for (const cls of [['has-note'], ['is-open']]) eq(val(noted(cls), 'display'), 'flex', `${cls}: the word Notes stands beside the field`);
+  // budget.css caps this field at 10rem for the desktop table. Turned sideways, a phone cut the note at "Overspending carr".
+  for (const f of ['phone-layout.css', 'phone.css']) {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../src/statement', f), 'utf8');
+    ok(/#budTable tbody tr td:nth-child\(5\) input\.form-control \{[^}]*max-width: none;/.test(src), `${f}: the note field takes the row, not the desktop's 10rem`);
+  }
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../src/statement/phone-layout.css'), 'utf8');
+  ok(/tr:is\(\.is-open, \.has-note\) td:nth-child\(5\)\[data-label\]::before \{ display: block;/.test(css), 'on a closed row too, where the field stood with no word on it');
 }
 
 /* ---- 5a. the Budget row in the stylesheet ---- */
