@@ -92,6 +92,19 @@ function keepScroll(elm, rebuild) {
   if (box) box.scrollLeft = left;
 }
 
+/* Hold one element where it is on the screen while the page around it is
+   redrawn, by taking whatever it moved out of the scroll. For a redraw that
+   runs under a press: a click goes to what the finger comes up on, so a button
+   that moved in between is not clicked. It cannot scroll past the top, and an
+   element the redraw replaced has no place left to hold: it measures 0, and
+   the page would jump by all of where it was. */
+function holdPlace(anchor, redraw) {
+  const box = anchor.closest('.bud-scroll');
+  const top = box ? anchor.getBoundingClientRect().top : 0;
+  redraw();
+  if (box && anchor.isConnected) box.scrollTop += anchor.getBoundingClientRect().top - top;
+}
+
 /* Put focus back after a rebuild took it away.
 
    Nearly every page here redraws by emptying a container and building it
@@ -398,4 +411,4 @@ function watchInert(elms, still) {
   return () => watcher.disconnect();
 }
 
-module.exports = { el, dateInput, keepScroll, refocus, setIco, icoEl, caveatChip, kpiTiles, setInert, watchInert, tableCells, longFig };
+module.exports = { el, dateInput, keepScroll, holdPlace, refocus, setIco, icoEl, caveatChip, kpiTiles, setInert, watchInert, tableCells, longFig };
